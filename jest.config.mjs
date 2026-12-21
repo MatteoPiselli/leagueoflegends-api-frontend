@@ -3,14 +3,32 @@ import nextJest from "next/jest.js";
 // next/jest loads next.config.ts and the .env files, and sets up the SWC transform.
 const createJestConfig = nextJest({ dir: "./" });
 
-/** @type {import('jest').Config} */
-const config = {
-  testEnvironment: "jsdom",
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
-  testMatch: ["<rootDir>/tests/**/*.test.{ts,tsx}"],
+const shared = {
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
 };
 
-export default createJestConfig(config);
+// Server code (.test.ts) runs in Node, components (.test.tsx) in jsdom.
+const [server, components] = await Promise.all([
+  createJestConfig({
+    ...shared,
+    displayName: "server",
+    testEnvironment: "node",
+    testMatch: ["<rootDir>/tests/**/*.test.ts"],
+  })(),
+  createJestConfig({
+    ...shared,
+    displayName: "components",
+    testEnvironment: "jsdom",
+    setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+    testMatch: ["<rootDir>/tests/**/*.test.tsx"],
+  })(),
+]);
+
+/** @type {import('jest').Config} */
+const config = {
+  projects: [server, components],
+};
+
+export default config;
