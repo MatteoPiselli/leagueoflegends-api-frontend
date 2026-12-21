@@ -10,6 +10,31 @@ Maquettes : canevas « SummonerFinder — maquettes de refonte » (https://claud
 - Polices : Space Grotesk (titres, chiffres), Inter (texte).
 - Cibles tactiles de 44 px minimum, contrastes AA.
 
+### Thème
+
+Les couleurs sont des variables du thème Tailwind, dans `src/app/globals.css`. La palette par défaut de Tailwind est retirée : seuls ces noms existent (`bg-surface`, `text-ink-muted`, `border-line`…).
+
+| Rôle | Noms | Valeurs |
+|---|---|---|
+| Fonds | `canvas`, `surface`, `raised`, `inset` | `#0E0E10`, `#16161A`, `#1B1B1F`, `#26262B` |
+| Bordures | `line`, `line-strong` | `#222226`, `#2E2E34` |
+| Texte | `ink`, `ink-secondary`, `ink-muted` | `#F2F2F3`, `#C9C9CF`, `#9A9AA3` |
+| Marque | `brand`, `brand-hover`, `brand-soft`, `brand-on-soft`, `brand-text` | `#DD1029`, `#C50E24`, `#3A0F18`, `#FFD6DC`, `#FF8A99` |
+| En-tête de l'accueil | `hero`, `hero-line` | `#140A0D`, `#2A1218` |
+| Résultat | `win`, `win-surface`, `loss`, `loss-surface` | `#7DB0FF`, `#141B29`, `#FF8A8F`, `#24161A` |
+| Discord | `discord`, `discord-hover` | `#5865F2`, `#4752C4` |
+| Blanc | `white` | `#FFFFFF` |
+
+Le rouge de la marque sert à l'action principale et à la sélection. Les polices sont chargées par `next/font` : `font-sans` (Inter) par défaut, `font-display` (Space Grotesk) pour les titres de page et les chiffres. Les titres de carte restent en Inter, comme sur les maquettes.
+
+### Composants de base
+
+Dans `src/components/ui/` : `Logo` (emblème avec ou sans le texte, à plat sous 32 px), `Button` (`primary`, `secondary`, `ghost`, `discord` ; 44 ou 52 px de haut) et `buttonClasses` pour un lien qui a l'allure d'un bouton, `Card`, `Skeleton`, `ErrorState`.
+
+- Le `className` d'un composant sert au placement (largeur, marges). Une autre apparence passe par une variante : sans fusion de classes, deux classes de fond ou de padding se départagent par leur ordre dans le CSS, pas par l'ordre d'écriture.
+- `ErrorState` n'a pas de cadre : il se place dans une `Card`, à la place du contenu qui n'a pas pu se charger. Il n'est annoncé aux lecteurs d'écran (`announce`) que s'il suit une action de l'utilisateur.
+- À prévoir avec les écrans : un champ de saisie en 16 px sur mobile (Safari zoome en dessous), une bordure de champ plus contrastée que `line-strong`, et ne pas placer `brand-text` près d'un résultat, sa teinte est proche de `loss`. L'icône de l'onglet est `src/app/icon.svg`.
+
 ## Écrans
 
 | Écran | Route | Contenu |
@@ -63,6 +88,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-21 : « Regarder le stream » pointe vers lolesports.com ; « International » regroupe Worlds et MSI.
 - 2026-12-21 : Lien de match en `?match=<id>` sur le profil, sans page dédiée.
 - 2026-12-21 : Logo dessiné en SVG d'après les maquettes, validé par Matteo au premier arrêt.
+- 2026-12-22 : Palette par défaut de Tailwind retirée, seules les couleurs des maquettes sont disponibles. L'ancien `favicon.ico` (ancien logo) est remplacé par `icon.svg`.
 
 ## Questions ouvertes
 

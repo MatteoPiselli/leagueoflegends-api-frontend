@@ -35,6 +35,7 @@ Le backend doit tourner à côté (port 3000 par défaut) et partager le même `
 
 ```
 src/app/         pages et layouts (App Router)
+src/components/ui/  composants de base (logo, bouton, carte, squelette, état d'erreur)
 src/lib/         code partagé ; les textes de l'interface sont dans lib/i18n/fr.ts
 tests/           tests, même arborescence que src/
 docs/            conception
