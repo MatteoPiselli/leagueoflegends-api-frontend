@@ -2,13 +2,13 @@
 
 Conception : [architecture.md](../docs/architecture.md) et [ecrans.md](../docs/ecrans.md). Accès et esport : `leagueoflegends-api-backend/docs/acces.md` et `esport.md`.
 
-## Phase 0 : socle (en cours, PR à ouvrir)
+## Phase 0 : socle (PR ouverte, en revue)
 
 - [x] Annuler la réorganisation non commitée (`git restore --staged .` puis `git restore .`), garder `docs/` et `tasks/`
 - [x] Revenir sur `main` et supprimer la branche locale `dev`
 - [x] Créer la branche `refonte` depuis `main` et la pousser
 - [x] Branche `chore/phase-0-socle` depuis `refonte`, commiter `docs/` et `tasks/`
-- [ ] `/simplify` puis `/security-review`, commit, PR `chore/phase-0-socle` vers `refonte`, en français
+- [x] `/simplify` puis `/security-review`, commit, PR `chore/phase-0-socle` vers `refonte`, en français
 
 ## Phase 2 : réécriture frontend (sur `refonte`, une PR par tâche)
 
@@ -39,4 +39,4 @@ Conception : [architecture.md](../docs/architecture.md) et [ecrans.md](../docs/e
 - Branche locale `dev` supprimée (même commit que l'ancien `main`, jamais poussée).
 - `main` local était en retard de 9 commits sur `origin/main` (README, petits correctifs) : avance rapide avant de créer `refonte`, poussée sur GitHub.
 - `yarn build` de `main` passe (Next 12.1.6, Node 22.14), donc CI corrigée : install + build seulement, déclenchée sur `main` et `refonte`, droits en lecture seule. Retirés : les `test -f` sur d'anciens chemins, la recherche de `console.log`, le démarrage du serveur de dev.
-- Reste à faire : commit, PR `chore/phase-0-socle` vers `refonte` liée à celle du backend. Rien ne sera fusionné, variables Vercel inchangées.
+- PR [MatteoPiselli/leagueoflegends-api-frontend#1](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/1) ouverte vers `refonte`, liée à [MatteoPiselli/leagueoflegends-api-backend#1](https://github.com/MatteoPiselli/leagueoflegends-api-backend/pull/1) (fusionnée). CI verte sur la PR. Job CI gardé sous le nom `test` pour la phase 2. Variables Vercel inchangées.
