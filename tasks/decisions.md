@@ -12,3 +12,12 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-21 | Riot ID en un seul champ `Nom#TAG`, 5 recherches récentes en `localStorage` | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-21 | Accueil : recherche, notes du patch et bloc esport ; pas de bloc méta | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-21 | Profil : reprises de DPM.lol en V1, détail de match en une vue, LP par match si certain, pas de courbe des LP | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-21 | Phase 2 : une PR par tâche vers `refonte`, fusionnée par Claude quand la CI est verte ; trois arrêts de revue (après connexion, accueil, profil) ; retour sur `refonte` après chaque fusion | [architecture.md](../docs/architecture.md) |
+| 2026-12-21 | Pile phase 2 : Next 16.5, React 19.3, Tailwind 4.3, TypeScript 6.0, Jest 30, ESLint 9 ; ancien code supprimé dès la tâche 1 ; CI complète dès la tâche 1 | [architecture.md](../docs/architecture.md) |
+| 2026-12-21 | Connexion par Discord seul ; lien magique e-mail reporté (pas de domaine d'envoi) ; remplace la décision « Discord ou lien magique » | [architecture.md](../docs/architecture.md) |
+| 2026-12-21 | Session de 30 jours, accès revérifié auprès du backend toutes les 2 minutes au plus | [architecture.md](../docs/architecture.md) |
+| 2026-12-21 | Demandes d'accès : une personne non autorisée envoie une demande en se connectant, Matteo l'accepte ou la refuse dans `/admin` ; l'identifiant Discord reste la clé et n'est jamais affiché | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-21 | 5 recherches récentes dans un cookie, par navigateur ; remplace `localStorage` | [architecture.md](../docs/architecture.md) |
+| 2026-12-21 | Profil à `/summoner/Nom-TAG`, coupé au dernier tiret ; lien de match en `?match=<id>` sur le profil | [architecture.md](../docs/architecture.md) |
+| 2026-12-21 | « International » regroupe Worlds et MSI ; « Regarder le stream » pointe vers lolesports.com | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-21 | Logo « S ruban rouge » dessiné en SVG d'après les maquettes | [ecrans.md](../docs/ecrans.md) |

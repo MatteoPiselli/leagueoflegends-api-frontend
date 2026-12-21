@@ -2,7 +2,7 @@
 
 Conception : [architecture.md](../docs/architecture.md) et [ecrans.md](../docs/ecrans.md). Accès et esport : `leagueoflegends-api-backend/docs/acces.md` et `esport.md`.
 
-## Phase 0 : socle (PR ouverte, en revue)
+## Phase 0 : socle (terminée, PR #1 fusionnée)
 
 - [x] Annuler la réorganisation non commitée (`git restore --staged .` puis `git restore .`), garder `docs/` et `tasks/`
 - [x] Revenir sur `main` et supprimer la branche locale `dev`
@@ -12,19 +12,28 @@ Conception : [architecture.md](../docs/architecture.md) et [ecrans.md](../docs/e
 
 ## Phase 2 : réécriture frontend (sur `refonte`, une PR par tâche)
 
-- [ ] Nouveau squelette Next App Router + TypeScript + Tailwind + ESLint + Jest (versions vérifiées sur Context7), `.env.example`
-- [ ] Thème Tailwind (couleurs, polices) et `components/ui` (boutons, cartes, squelettes, états d'erreur)
-- [ ] `lib/backend.ts` (server-only, `X-Internal-Token`) et `lib/ddragon.ts`
-- [ ] Auth.js : Discord, lien magique e-mail (Resend), `middleware.ts`, page `/connexion`
-- [ ] Page `/admin` : liste d'accès (ajout, expiration, retrait), propriétaire seulement
-- [ ] Accueil : recherche `Nom#TAG`, 5 recherches récentes, lien vers les notes du patch
-- [ ] Accueil : bloc esport (en direct, prochains matchs, résultats, classement, 6 ligues), masqué si la source ne répond pas
-- [ ] Profil : en-tête et Server Action « Mettre à jour »
-- [ ] Profil : ranked, champions par file, maîtrises, performance par rôle, « Joué avec »
-- [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
-- [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match »
-- [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
-- [ ] Tests Jest + Testing Library, CI lint + typage + tests + build, preview Vercel protégée par la connexion
+Plan validé par Matteo le 2026-12-21.
+
+Protocole de chaque tâche : branche temporaire depuis `refonte`, tests écrits avec le code, `yarn lint`, `yarn typecheck`, `yarn test`, `yarn build`, app lancée et regardée, `/simplify` puis `/security-review`, PR en français vers `refonte`, CI et check Vercel verts, fusion, retour sur `refonte`, case cochée dans un commit de suivi.
+
+Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prête) : après les tâches 4, 7 et 11.
+
+1. [ ] Nouveau squelette Next App Router + TypeScript + Tailwind + ESLint + Jest (versions vérifiées sur Context7), `.env.example`, ancien code supprimé, CI lint + typage + tests + build
+2. [ ] Thème Tailwind (couleurs, polices), logo « S ruban rouge » en SVG et `components/ui` (boutons, cartes, squelettes, états d'erreur)
+3. [ ] `lib/backend.ts` (server-only, `X-Internal-Token`, `X-User-Id`) et `lib/ddragon.ts` ; deux projets Jest (node pour le code serveur, jsdom pour les composants)
+4. [ ] Auth.js : Discord seul, `proxy.ts`, page `/connexion`, page « Accès non autorisé » qui envoie une demande d'accès, session de 30 jours, accès revérifié toutes les 2 minutes au plus. **Arrêt 1.**
+   - Avant : PR backend des demandes d'accès (voir le todo backend), et application OAuth Discord créée par Matteo
+5. [ ] Page `/admin` : demandes en attente (accepter avec une durée, refuser) et liste d'accès (nom, expiration, retrait), propriétaire seulement
+6. [ ] Accueil : recherche `Nom#TAG`, 5 recherches récentes (cookie), lien vers les notes du patch
+7. [ ] Accueil : bloc esport (en direct, prochains matchs, résultats, classement, 6 ligues), masqué si la source ne répond pas, mention Leaguepedia quand elle est la source. **Arrêt 2.**
+8. [ ] Profil : en-tête et Server Action « Mettre à jour »
+9. [ ] Profil : ranked, champions par file, maîtrises, performance par rôle, « Joué avec »
+10. [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
+11. [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match » (`?match=<id>`, le match s'ouvre déplié). **Arrêt 3.**
+12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
+13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
+
+Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée par la connexion, bilan écrit ci-dessous. La phase 3 ne démarre que sur demande de Matteo.
 
 ## Phase 3 : bascule
 

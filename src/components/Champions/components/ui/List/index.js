@@ -1,1 +1,0 @@
-export { ChampionsList } from "./ChampionsList";
