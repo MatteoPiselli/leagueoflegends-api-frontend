@@ -14,14 +14,23 @@ Maquettes : canevas « SummonerFinder — maquettes de refonte » (https://claud
 
 | Écran | Route | Contenu |
 |---|---|---|
-| Connexion | `/connexion` | logo, « Accès sur invitation », « Continuer avec Discord », champ e-mail + « Recevoir un lien » |
+| Connexion | `/connexion` | logo, « Accès sur invitation », « Continuer avec Discord » |
+| Accès non autorisé | `/acces` | « Ta demande est envoyée à Matteo », bouton de déconnexion ; aucun écran de l'app n'est visible |
 | Accueil | `/` | recherche `Nom#TAG` (EUW), 5 recherches récentes, lien vers les notes du patch, bloc esport |
 | Profil | `/summoner/[riotId]` | voir ci-dessous |
-| Admin | `/admin` | liste d'accès (ajout, expiration, retrait), propriétaire seulement |
+| Admin | `/admin` | demandes en attente et liste d'accès, propriétaire seulement (voir ci-dessous) |
+
+### Admin
+
+Les demandes en attente montrent l'avatar et le nom d'utilisateur Discord de la personne. Matteo choisit une durée (7, 30, 90 jours ou jamais) et accepte, ou refuse, ce qui supprime la demande. La liste d'accès montre les mêmes noms, la date d'expiration et un bouton de retrait. L'identifiant Discord, un nombre de 17 à 20 chiffres, reste la clé de l'accès mais n'est affiché nulle part.
+
+Il n'y a pas de notification : Matteo voit les demandes en ouvrant `/admin`. Une personne refusée peut refaire une demande en se reconnectant. Le nom et l'avatar sont mis à jour à chaque connexion.
 
 ### Bloc esport de l'accueil
 
 Sélecteur de ligue (LEC, LFL, LCK, LCS, LCP, International) qui filtre : bandeau « En direct » (seulement pendant un match), prochains matchs par jour, derniers résultats avec score de série, classement. Le bloc disparaît proprement si la source ne répond pas.
+
+« International » regroupe les deux ligues `worlds` et `msi` du backend. Le lien « Regarder le stream » pointe vers lolesports.com. Quand les données viennent de Leaguepedia, le bloc affiche « Données : Leaguepedia, CC BY-SA 3.0 ».
 
 ### Profil
 
@@ -33,7 +42,7 @@ La colonne de droite contient le résumé (winrate, KDA, CS/min, série en cours
 
 Une ligne de match affiche le résultat, la file, la durée, la date, le champion, le KDA, les CS, le score de vision et les objets. Les LP gagnés ou perdus n'apparaissent que si la valeur est certaine ; sinon la ligne n'en montre pas.
 
-Le détail d'un match tient en une seule vue : les deux équipes de 5 joueurs avec champion, Riot ID, KDA, barre de dégâts, objets, sorts et rune principale, plus un bouton « Copier le lien du match ».
+Le détail d'un match tient en une seule vue : les deux équipes de 5 joueurs avec champion, Riot ID, KDA, barre de dégâts, objets, sorts et rune principale, plus un bouton « Copier le lien du match ». Ce lien est celui du profil avec `?match=<id>` : il ouvre le profil avec le match déplié.
 
 Il n'y a pas de courbe des LP.
 
@@ -49,6 +58,11 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-21 : Détail de match en une seule vue, sans onglets.
 - 2026-12-21 : Pas de bloc méta ; bloc esport à la place.
 - 2026-12-21 : Pas de courbe des LP ; LP par match seulement quand il est certain.
+- 2026-12-21 : Page de connexion avec Discord seul, sans champ e-mail.
+- 2026-12-21 : Demandes d'accès acceptées ou refusées dans `/admin`, avec nom et avatar Discord ; l'identifiant n'est jamais affiché.
+- 2026-12-21 : « Regarder le stream » pointe vers lolesports.com ; « International » regroupe Worlds et MSI.
+- 2026-12-21 : Lien de match en `?match=<id>` sur le profil, sans page dédiée.
+- 2026-12-21 : Logo dessiné en SVG d'après les maquettes, validé par Matteo au premier arrêt.
 
 ## Questions ouvertes
 
