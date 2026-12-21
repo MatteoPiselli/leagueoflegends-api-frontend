@@ -1,0 +1,76 @@
+import { useId } from "react";
+import { cn } from "@/lib/cn";
+import { fr } from "@/lib/i18n/fr";
+
+// Below this height the fold shadow turns to mud: the emblem is drawn flat, with a thicker stroke.
+const SMALL_HEIGHT = 32;
+const RIBBON = "280,22 36,118 264,162 20,258";
+
+type LogoProps = {
+  /** Height of the emblem in pixels. */
+  height?: number;
+  /** Shows "Summoner Finder.gg" next to the emblem. Ignored under 32 px. */
+  wordmark?: boolean;
+  className?: string;
+};
+
+export function Logo({ height = 40, wordmark = true, className }: LogoProps) {
+  const id = useId();
+  const small = height < SMALL_HEIGHT;
+  const showWordmark = wordmark && !small;
+  const width = Math.round((height * 300) / 280);
+
+  const emblem = (
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 300 280"
+      className={cn("shrink-0", !showWordmark && className)}
+      {...(showWordmark ? { "aria-hidden": true } : { role: "img", "aria-label": fr.app.name })}
+    >
+      {small ? (
+        <polyline points={RIBBON} fill="none" className="stroke-brand" strokeWidth="56" strokeLinejoin="bevel" />
+      ) : (
+        <>
+          <defs>
+            <linearGradient id={`${id}-ribbon`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#ff3b4f" />
+              <stop offset="1" style={{ stopColor: "var(--color-brand)" }} />
+            </linearGradient>
+            <linearGradient id={`${id}-fold`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#6e0814" />
+              <stop offset="1" stopColor="#b00d22" />
+            </linearGradient>
+          </defs>
+          <polyline
+            points={RIBBON}
+            fill="none"
+            stroke={`url(#${id}-ribbon)`}
+            strokeWidth="44"
+            strokeLinejoin="bevel"
+          />
+          <line x1="64" y1="124" x2="236" y2="156" stroke={`url(#${id}-fold)`} strokeWidth="44" />
+        </>
+      )}
+    </svg>
+  );
+
+  if (!showWordmark) {
+    return emblem;
+  }
+
+  return (
+    <span className={cn("inline-flex items-center", className)} style={{ gap: Math.round(height * 0.25) }}>
+      {emblem}
+      <span
+        className="font-display leading-none font-bold text-ink"
+        style={{ fontSize: Math.round(height * 0.4) }}
+      >
+        Summoner
+        <br />
+        <span className="text-brand">Finder</span>
+        <span className="font-semibold text-ink-secondary">.gg</span>
+      </span>
+    </span>
+  );
+}

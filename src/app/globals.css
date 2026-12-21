@@ -1,1 +1,57 @@
 @import "tailwindcss";
+
+/* Colors come from the validated mockups (docs/ecrans.md). The default palette is
+   removed so that only these tokens can be used. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* Neutral ramp: page, cards, controls */
+  --color-canvas: #0e0e10;
+  --color-surface: #16161a;
+  --color-raised: #1b1b1f;
+  --color-inset: #26262b;
+  --color-line: #222226;
+  --color-line-strong: #2e2e34;
+
+  /* Text roles */
+  --color-ink: #f2f2f3;
+  --color-ink-secondary: #c9c9cf;
+  --color-ink-muted: #9a9aa3;
+
+  /* Brand red: primary action and selection only, never "defeat" */
+  --color-brand: #dd1029;
+  --color-brand-hover: #c50e24;
+  --color-brand-soft: #3a0f18;
+  --color-brand-on-soft: #ffd6dc;
+  --color-brand-text: #ff8a99;
+  --color-hero: #140a0d;
+  --color-hero-line: #2a1218;
+
+  /* Match results, always shown with the word next to the color */
+  --color-win: #7db0ff;
+  --color-win-surface: #141b29;
+  --color-loss: #ff8a8f;
+  --color-loss-surface: #24161a;
+
+  --color-discord: #5865f2;
+  --color-discord-hover: #4752c4;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
