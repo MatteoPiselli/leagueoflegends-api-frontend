@@ -44,8 +44,10 @@ src/
     search/ profile/ ranked/ matches/ masteries/ champion-stats/ insights/ esport/ admin/
       components/ · actions.ts · queries.ts · types.ts      # 2 niveaux maximum
   lib/
+    env.ts                              # lecture et contrôle de BACKEND_URL et INTERNAL_API_TOKEN, server-only
     backend.ts                          # appels serveur au backend (X-Internal-Token), server-only
-    ddragon.ts                          # version du patch + URL d'images
+    ddragon.ts                          # version du patch, champions, URL d'images
+    cn.ts                               # assemblage de classes CSS
     i18n/fr.ts                          # textes de l'interface
 tests/                                  # même arborescence que src/
 ```
@@ -79,6 +81,28 @@ flowchart LR
 - Aucune variable d'environnement n'est préfixée par `NEXT_PUBLIC_`. L'URL du backend est dans `BACKEND_URL`.
 - Les tests vivent dans `tests/`, écrits dans la même PR que le code testé. La CI lance lint, typage, tests et build.
 
+### Appels au backend
+
+`lib/backend.ts` est le seul endroit qui parle au backend.
+
+- `backendFetch(chemin, { method, body, userId })` ajoute `X-Internal-Token`, et `X-User-Id` quand l'utilisateur est connu. Il rend le contenu de `data`, ou lève une `BackendError` qui porte le statut et le code du backend (`SUMMONER_NOT_FOUND`, `RATE_LIMITED`…).
+- Un chemin se construit avec `backendPath` : chaque valeur insérée est encodée, et `.`, `..` ou une valeur vide sont refusés. Un nom de joueur ne peut donc pas envoyer la requête, et le jeton interne avec elle, vers une autre route ou un autre hôte.
+- Rien n'est mis en cache côté Next (`cache: "no-store"`) : le backend décide seul de la fraîcheur de chaque ressource.
+- Les redirections sont refusées (`redirect: "error"`) : en suivre une enverrait le jeton interne à une autre origine. `BACKEND_URL` doit être en `https://`, sauf pour `localhost`.
+- Le `message` d'une `BackendError` est destiné aux journaux. L'interface traduit le `code` en texte français de `lib/i18n/fr.ts`, elle ne réaffiche jamais le message du backend.
+- Délai de 15 s par défaut, réglable par appel (`timeoutMs`) : « Mettre à jour » enchaîne plusieurs appels Riot et aura besoin de plus. Un délai dépassé donne une `BackendError` 504 `BACKEND_TIMEOUT`, un backend injoignable une 503 `BACKEND_UNREACHABLE`, toutes deux sans la cause d'origine, qui peut contenir les en-têtes de la requête.
+- Le délai désactive la déduplication des requêtes de Next. Chaque lecture d'un `queries.ts` est donc enveloppée dans `cache()` de React, avec des arguments simples (chaînes, nombres), pour que la page et ses sections ne refassent pas le même appel.
+- Les dates arrivent en chaînes ISO : les `types.ts` du frontend les déclarent en `string`.
+- Les variables sont lues à chaque appel et non à l'import : `next build` n'a pas besoin des secrets. Une variable absente lève une erreur claire avant tout appel réseau.
+
+### Data Dragon
+
+`lib/ddragon.ts` donne la version du jeu (revérifiée au plus une fois par heure, avec une version de secours si Data Dragon ne répond pas en 3 s), les champions par identifiant numérique, en français, et les adresses des images (icône de profil, champion, objet). Les sorts d'invocateur et les runes seront ajoutés avec le détail d'un match (tâche 11). `next.config.ts` autorise `next/image` à charger les images de `ddragon.leagueoflegends.com`.
+
+### Tests
+
+Deux projets Jest : les fichiers `.test.ts` tournent dans Node (code serveur), les `.test.tsx` dans jsdom (composants). Un test qui a besoin du DOM s'appelle `.test.tsx`, même sans JSX. Jest ne sait pas rendre un Server Component `async` : la logique à tester vit dans `queries.ts`, `actions.ts` et des composants synchrones, et les pages `async` restent minces.
+
 ### Versions et Node
 
 Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9 : ESLint 10 tire une dépendance qui exige Node 22.18, et le poste de développement est en 22.14. TypeScript reste en 6.0 : `eslint-config-next` 16.5 n'accepte pas TypeScript 7.
@@ -108,6 +132,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-21 : Profil coupé au dernier tiret ; lien de match en paramètre `?match=` du profil.
 - 2026-12-22 : `proxy.ts` à la place de `middleware.ts`, convention dépréciée par Next 16.
 - 2026-12-22 : Région Vercel `cdg1`, comme le backend.
+- 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
 
 ## Questions ouvertes
 

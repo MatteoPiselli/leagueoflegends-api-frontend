@@ -19,7 +19,7 @@ Protocole de chaque tâche : branche temporaire depuis `refonte`, tests écrits 
 Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prête) : après les tâches 4, 7 et 11.
 
 1. [x] Nouveau squelette Next App Router + TypeScript + Tailwind + ESLint + Jest (versions vérifiées sur Context7), `.env.example`, ancien code supprimé, CI lint + typage + tests + build — [#2](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/2)
-2. [ ] Thème Tailwind (couleurs, polices), logo « S ruban rouge » en SVG et `components/ui` (boutons, cartes, squelettes, états d'erreur)
+2. [x] Thème Tailwind (couleurs, polices), logo « S ruban rouge » en SVG et `components/ui` (boutons, cartes, squelettes, états d'erreur) — [#3](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/3)
 3. [ ] `lib/backend.ts` (server-only, `X-Internal-Token`, `X-User-Id`) et `lib/ddragon.ts` ; deux projets Jest (node pour le code serveur, jsdom pour les composants)
 4. [ ] Auth.js : Discord seul, `proxy.ts`, page `/connexion`, page « Accès non autorisé » qui envoie une demande d'accès, session de 30 jours, accès revérifié toutes les 2 minutes au plus. **Arrêt 1.**
    - Avant : PR backend des demandes d'accès (voir le todo backend), et application OAuth Discord créée par Matteo

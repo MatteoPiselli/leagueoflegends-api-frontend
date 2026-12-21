@@ -29,7 +29,7 @@ Le backend doit tourner à côté (port 3000 par défaut) et partager le même `
 | `yarn start` | sert le build sur le port 3001 |
 | `yarn lint` | ESLint |
 | `yarn typecheck` | vérification TypeScript |
-| `yarn test` | tests Jest |
+| `yarn test` | tests Jest (code serveur dans Node, composants dans jsdom) |
 
 ## Organisation
 
