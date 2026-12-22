@@ -68,7 +68,6 @@ D'après la planche « Accueil · recherche et esport » du canevas, la seule de
 - Recherches récentes : « Récents : » puis jusqu'à 5 puces `Nom#TAG`, la plus récente d'abord, qui mènent au profil. Rien avant la première recherche.
 - Lien « Patch 16.24 · lire les notes du patch → » vers la page des notes de patch de Riot, dans un nouvel onglet ; le numéro vient de Data Dragon.
 - Écarts avec la maquette : la bordure du champ est plus claire (`field-line`, contraste 3:1 sur le fond) ; les puces font 44 px de haut sur mobile ; la maquette n'a ni déconnexion ni accès à `/admin`, placés ici en haut à droite de l'en-tête ; une ligne en pied de page dit que SummonerFinder n'est pas affilié à Riot Games.
-- Le bloc esport viendra sous l'en-tête, sur 1240 px de large.
 
 ### Admin
 
@@ -80,9 +79,22 @@ Il n'y a pas de notification : Matteo voit les demandes en ouvrant `/admin`. Une
 
 ### Bloc esport de l'accueil
 
-Sélecteur de ligue (LEC, LFL, LCK, LCS, LCP, International) qui filtre : bandeau « En direct » (seulement pendant un match), prochains matchs par jour, derniers résultats avec score de série, classement. Le bloc disparaît proprement si la source ne répond pas.
+D'après la planche « Accueil · recherche et esport », sous l'en-tête, sur 1240 px de large. Titre « Côté compétition », puis le sélecteur de ligue (LEC, LFL, LCK, LCS, LCP, International) qui filtre tout le bloc :
 
-« International » regroupe les deux ligues `worlds` et `msi` du backend. Le lien « Regarder le stream » pointe vers lolesports.com. Quand les données viennent de Leaguepedia, le bloc affiche « Données : Leaguepedia, CC BY-SA 3.0 ».
+- bandeau « En direct » par match en cours, avec le score de la série et le lien « Regarder le stream » vers lolesports.com ; il n'existe que pendant un match ;
+- « Prochains matchs », groupés par jour (« Samedi 17 janvier »), à l'heure de Paris, avec le format (BO3) ;
+- « Derniers résultats », avec la date, le score de la série et le perdant atténué ;
+- « Classement · LEC » : rang, équipe, victoires – défaites.
+
+« International » regroupe les trois ligues `worlds`, `msi` et `first_stand` du backend : leurs matchs sont mêlés par date, et chaque compétition qui a un classement a sa carte.
+
+La ligue choisie est dans l'adresse (`/?ligue=lfl`) : le sélecteur est fait de liens, le choix survit à un rechargement et se partage. Le bloc se charge après la recherche, avec un squelette au premier affichage, et ne la retarde jamais. Au changement de ligue, l'ancien contenu reste en place jusqu'à l'arrivée du nouveau, et le nom de la ligue cliquée clignote : le focus clavier ne quitte pas le sélecteur.
+
+Ce qui manque n'est pas affiché : pas de carte « Classement » si le classement ne répond pas, pas de bandeau hors match, une ligne « Aucun match annoncé… » si la ligue n'a rien. Si le calendrier ne répond pas du tout, le bloc entier est absent ; si la personne avait choisi la ligue, le sélecteur reste, avec une ligne qui le dit, pour qu'elle puisse en choisir une autre. Quand le backend sert une copie ancienne, une ligne donne sa date, et un match commencé depuis plus de 6 heures n'est plus dans « Prochains matchs ». Le direct vient de la route `/api/esport/live`, rafraîchie chaque minute par le backend. Un score que la source ne donne pas s'affiche « – ».
+
+Quand les données viennent de Leaguepedia, le bloc affiche « Données : Leaguepedia, CC BY-SA 3.0 », en lien.
+
+Écarts avec la maquette : les équipes gardent le sigle dans un carré, comme sur la planche, mais sans logo (l'adresse des logos lolesports n'est pas vérifiée) ; sans sigle fourni, le carré montre des initiales. Sur téléphone, une ligne de match montre le sigle seul quand il existe, sinon le nom sous le carré. Le bandeau montre « BO3 » sans le numéro de la partie, que le backend ne donne pas. Les onglets font 44 px de haut au lieu de 40.
 
 ### Profil
 
@@ -115,6 +127,8 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-22 : Icône Discord à gauche du texte du bouton de connexion : logo officiel non modifié, en blanc, décoratif (le texte nomme déjà Discord).
 - 2026-12-21 : Demandes d'accès acceptées ou refusées dans `/admin`, avec nom et avatar Discord ; l'identifiant n'est jamais affiché.
 - 2026-12-21 : « Regarder le stream » pointe vers lolesports.com ; « International » regroupe Worlds et MSI.
+- 2026-12-22 : « International » regroupe aussi First Stand (demande de Matteo).
+- 2026-12-22 : La ligue choisie est dans l'adresse (`?ligue=`), le sélecteur est fait de liens. Sigles d'équipe sans logo pour l'instant.
 - 2026-12-21 : Lien de match en `?match=<id>` sur le profil, sans page dédiée.
 - 2026-12-21 : Logo dessiné en SVG d'après les maquettes, validé par Matteo au premier arrêt.
 - 2026-12-22 : Palette par défaut de Tailwind retirée, seules les couleurs des maquettes sont disponibles. L'ancien `favicon.ico` (ancien logo) est remplacé par `icon.svg`.

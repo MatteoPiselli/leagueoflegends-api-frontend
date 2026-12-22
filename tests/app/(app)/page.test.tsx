@@ -16,6 +16,13 @@ jest.mock("@/lib/ddragon", () => ({
   getGameVersion: jest.fn(),
 }));
 
+jest.mock("@/features/esport/components/esport-block", () => ({
+  EsportBlock: ({ league, userId }: { league: string | null; userId: string }) =>
+    jest.requireActual<typeof import("react")>("react").createElement("div", { "data-testid": "esport" }, `${league} ${userId}`),
+  EsportSkeleton: () => null,
+}));
+
+const home = (query: Record<string, string | string[]> = {}) => HomePage({ searchParams: Promise.resolve(query) });
 const user = jest.mocked(requireUser);
 const recent = jest.mocked(getRecentSearches);
 const action = jest.mocked(search);
@@ -30,7 +37,7 @@ beforeEach(() => {
 
 describe("HomePage", () => {
   it("shows what the app does as the main heading", async () => {
-    render(await HomePage());
+    render(await home());
 
     expect(screen.getByRole("heading", { level: 1, name: fr.home.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: fr.auth.signOut })).toBeInTheDocument();
@@ -38,7 +45,7 @@ describe("HomePage", () => {
   });
 
   it("searches the Riot ID that was typed", async () => {
-    render(await HomePage());
+    render(await home());
 
     await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Kazuya#EUW");
     await userEvent.click(screen.getByRole("button", { name: "Rechercher" }));
@@ -48,7 +55,7 @@ describe("HomePage", () => {
 
   it("says what is wrong, tied to the field, and keeps what was typed", async () => {
     action.mockResolvedValue({ error: fr.search.problems.noTag, value: "Kazuya" });
-    render(await HomePage());
+    render(await home());
 
     await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Kazuya");
     await userEvent.click(screen.getByRole("button", { name: "Rechercher" }));
@@ -62,7 +69,7 @@ describe("HomePage", () => {
 
   it("keeps the keyboard in the field after a refused search", async () => {
     action.mockResolvedValue({ error: fr.search.problems.noTag, value: "Kazuya" });
-    render(await HomePage());
+    render(await home());
 
     await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Kazuya{Enter}");
 
@@ -72,9 +79,21 @@ describe("HomePage", () => {
   });
 
   it("puts the search inside the main content", async () => {
-    render(await HomePage());
+    render(await home());
 
     expect(screen.getByRole("main")).toContainElement(screen.getByRole("textbox", { name: fr.search.label }));
+  });
+
+  it("hands the league of the address to the esport block", async () => {
+    render(await home({ ligue: "lck" }));
+
+    expect(screen.getByTestId("esport")).toHaveTextContent(`lck ${guest.userId}`);
+  });
+
+  it("lets the esport block choose when the address names no league, or an unknown one", async () => {
+    render(await home({ ligue: "lpl" }));
+
+    expect(screen.getByTestId("esport")).toHaveTextContent(`null ${guest.userId}`);
   });
 
   it("links the last searches to their profile", async () => {
@@ -82,7 +101,7 @@ describe("HomePage", () => {
       { gameName: "Kazuya", tagLine: "EUW" },
       { gameName: "Mid Or Feed", tagLine: "2468" },
     ]);
-    render(await HomePage());
+    render(await home());
 
     const list = screen.getByRole("navigation", { name: "Recherches récentes" });
     expect(within(list).getByRole("link", { name: "Kazuya#EUW" })).toHaveAttribute("href", "/summoner/Kazuya-EUW");
@@ -90,13 +109,13 @@ describe("HomePage", () => {
   });
 
   it("shows no list before the first search", async () => {
-    render(await HomePage());
+    render(await home());
 
     expect(screen.queryByRole("navigation", { name: "Recherches récentes" })).not.toBeInTheDocument();
   });
 
   it("links to the patch notes of the current patch, in a new tab", async () => {
-    render(await HomePage());
+    render(await home());
 
     const link = screen.getByRole("link", { name: /Patch 16\.24 · lire les notes du patch/ });
     expect(link).toHaveAttribute("href", "https://www.leagueoflegends.com/fr-fr/news/tags/patch-notes/");
@@ -104,19 +123,19 @@ describe("HomePage", () => {
   });
 
   it("offers the access page to the owner only", async () => {
-    const { unmount } = render(await HomePage());
+    const { unmount } = render(await home());
     expect(screen.queryByRole("link", { name: fr.admin.link })).not.toBeInTheDocument();
     unmount();
 
     user.mockResolvedValue({ ...guest, owner: true });
-    render(await HomePage());
+    render(await home());
     expect(screen.getByRole("link", { name: fr.admin.link })).toHaveAttribute("href", "/admin");
   });
 
   it("renders nothing for someone who may not use the app", async () => {
     user.mockRejectedValue(new Error("REDIRECT /connexion"));
 
-    await expect(HomePage()).rejects.toThrow("REDIRECT /connexion");
+    await expect(home()).rejects.toThrow("REDIRECT /connexion");
     expect(recent).not.toHaveBeenCalled();
   });
 });
