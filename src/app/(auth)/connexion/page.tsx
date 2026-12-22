@@ -9,6 +9,9 @@ type SignInPageProps = {
   searchParams: Promise<{ callbackUrl?: string | string[]; error?: string | string[] }>;
 };
 
+/** Error codes Auth.js puts in `?error=`. Shown as is: they tell which step failed. */
+const AUTH_ERROR_CODE = /^[A-Za-z]{1,40}$/;
+
 /** Only a path of this site: `/x`, never `//host` or `/\host`. */
 function safeCallbackUrl(value: unknown): string {
   return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : "/";
@@ -25,6 +28,9 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       {error ? (
         <p role="alert" className="w-full rounded-xl bg-loss-surface px-4 py-3 text-loss">
           {error === UNAVAILABLE_ERROR ? fr.auth.errors.unavailable : fr.auth.errors.generic}
+          {typeof error === "string" && error !== UNAVAILABLE_ERROR && AUTH_ERROR_CODE.test(error) ? (
+            <span className="mt-1 block text-xs text-ink-muted">{fr.auth.errors.code(error)}</span>
+          ) : null}
         </p>
       ) : null}
       <DiscordSignInButton callbackUrl={destination} />

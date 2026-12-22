@@ -9,6 +9,7 @@ const original = { ...process.env };
 
 beforeEach(() => {
   process.env = { ...original, AUTH_SECRET: "s".repeat(32) };
+  delete process.env.NEXTAUTH_URL;
   token.mockReset();
 });
 
@@ -54,17 +55,67 @@ describe("proxy", () => {
   });
 });
 
+describe("public pages", () => {
+  it.each(["/connexion", "/connexion?error=OAuthCallback", "/acces?etat=envoyee"])("leaves %s open without reading the session", async (path) => {
+    const response = await visit(path);
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(token).not.toHaveBeenCalled();
+  });
+
+  it.each(["/connexion-bis", "/accessoires", "/connexion/x"])("guards %s", async (path) => {
+    token.mockResolvedValue(null);
+
+    const response = await visit(path);
+
+    expect(response.headers.get("location")).toContain("https://app.test/connexion?callbackUrl=");
+  });
+});
+
+describe("single address", () => {
+  beforeEach(() => {
+    process.env.NEXTAUTH_URL = "https://app.test";
+  });
+
+  it.each(["/", "/connexion?callbackUrl=%2Fadmin", "/summoner/Kazuya-EUW?match=EUW1_1"])(
+    "moves a visit of %s on another address of the app to the one Discord knows",
+    async (path) => {
+      const response = await proxy(new NextRequest(new URL(path, "https://app-abc123.vercel.test")));
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(`https://app.test${path}`);
+      expect(token).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["//evil.test/a", "/\\evil.test/a"])("never leaves for another site (%s)", async (path) => {
+    const response = await proxy(new NextRequest(`https://app-abc123.vercel.test${path}`));
+
+    expect(new URL(response.headers.get("location")!).host).toBe("app.test");
+  });
+
+  it.each(["https://app.test/", "https://app.test/some/path", "https://app.test:443"])("reads the address from NEXTAUTH_URL=%s", async (value) => {
+    process.env.NEXTAUTH_URL = value;
+    token.mockResolvedValue({ sub: "123456789012345678" });
+
+    expect((await visit("/")).headers.get("location")).toBeNull();
+  });
+
+  it("leaves a visit on the right address alone", async () => {
+    token.mockResolvedValue({ sub: "123456789012345678" });
+
+    expect((await visit("/")).headers.get("location")).toBeNull();
+  });
+});
+
 describe("proxy matcher", () => {
   const pattern = new RegExp(`^${config.matcher[0]}$`);
 
-  it.each(["/", "/summoner/Kazuya-EUW", "/admin", "/api/other", "/connexion-bis", "/accessoires"])("guards %s", (path) => {
+  it.each(["/", "/summoner/Kazuya-EUW", "/admin", "/api/other", "/connexion", "/acces"])("runs on %s", (path) => {
     expect(pattern.test(path)).toBe(true);
   });
 
-  it.each(["/connexion", "/acces", "/api/auth/callback/discord", "/_next/static/chunk.js", "/_next/image", "/icon.svg"])(
-    "leaves %s open",
-    (path) => {
-      expect(pattern.test(path)).toBe(false);
-    },
-  );
+  it.each(["/api/auth/callback/discord", "/_next/static/chunk.js", "/_next/image", "/icon.svg"])("skips %s", (path) => {
+    expect(pattern.test(path)).toBe(false);
+  });
 });
