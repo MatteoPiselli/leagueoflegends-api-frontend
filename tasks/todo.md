@@ -23,7 +23,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
 3. [x] `lib/backend.ts` (server-only, `X-Internal-Token`, `X-User-Id`) et `lib/ddragon.ts` ; deux projets Jest (node pour le code serveur, jsdom pour les composants) — [#4](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/4)
 4. [x] Auth.js : Discord seul, `proxy.ts`, page `/connexion`, page « Accès non autorisé » qui envoie une demande d'accès, session de 30 jours, accès revérifié toutes les 2 minutes au plus. **Arrêt 1.** — [#5](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/5), correctifs [#6](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/6) et [#7](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/7) ; connexion Discord confirmée par Matteo sur la preview le 2026-12-22
    - Avant : PR backend des demandes d'accès (voir le todo backend), et application OAuth Discord créée par Matteo
-5. [ ] Page `/admin` : demandes en attente (accepter avec une durée, refuser) et liste d'accès (nom, expiration, retrait), propriétaire seulement
+5. [x] Page `/admin` : demandes en attente (accepter avec une durée, refuser) et liste d'accès (nom, expiration, retrait), propriétaire seulement — [#10](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/10)
 6. [ ] Accueil : recherche `Nom#TAG`, 5 recherches récentes (cookie), lien vers les notes du patch
 7. [ ] Accueil : bloc esport (en direct, prochains matchs, résultats, classement, 6 ligues), masqué si la source ne répond pas, mention Leaguepedia quand elle est la source. **Arrêt 2.**
 8. [ ] Profil : en-tête et Server Action « Mettre à jour »
