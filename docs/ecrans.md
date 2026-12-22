@@ -39,11 +39,24 @@ Dans `src/components/ui/` : `Logo` (emblème avec ou sans le texte, à plat sous
 
 | Écran | Route | Contenu |
 |---|---|---|
-| Connexion | `/connexion` | logo, « Accès sur invitation », « Continuer avec Discord » |
-| Accès non autorisé | `/acces` | « Ta demande est envoyée à Matteo », bouton de déconnexion ; aucun écran de l'app n'est visible |
+| Connexion | `/connexion` | logo, « Accès sur invitation », « Continuer avec Discord » ; message si la connexion n'a pas abouti |
+| Accès non autorisé | `/acces` | voir ci-dessous ; aucun écran de l'app n'est visible |
 | Accueil | `/` | recherche `Nom#TAG` (EUW), 5 recherches récentes, lien vers les notes du patch, bloc esport |
 | Profil | `/summoner/[riotId]` | voir ci-dessous |
 | Admin | `/admin` | demandes en attente et liste d'accès, propriétaire seulement (voir ci-dessous) |
+
+### Accès non autorisé
+
+Même carte que la connexion, un seul message à la fois :
+
+| Cas | Titre | Action |
+|---|---|---|
+| Demande déposée | « Ta demande est envoyée à Matteo » | Revenir à la connexion |
+| File pleine (50 demandes) | « Trop de demandes en attente » | Revenir à la connexion |
+| Acceptée entre-temps | « Ta demande vient d'être acceptée » | Revenir à la connexion |
+| Session dont l'accès a pris fin | « Tu n'as plus accès à SummonerFinder » | Se déconnecter |
+
+Dans les trois premiers cas la personne n'a pas de session, il n'y a donc rien à déconnecter. Se reconnecter après la fin d'un accès dépose une nouvelle demande.
 
 ### Admin
 
