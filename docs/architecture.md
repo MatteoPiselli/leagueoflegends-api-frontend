@@ -145,6 +145,13 @@ sequenceDiagram
 - `requireUser()` ou `requireOwner()` est la première instruction de chaque `page.tsx` de `(app)` et de chaque Server Action exportée ; `tests/guard.test.ts` le vérifie sur tous les fichiers `"use server"`, et exige `requireOwner()` pour tout ce qui touche `/admin`.
 - Après un échec, le formulaire garde la durée choisie : React remet un formulaire à zéro après chaque action, l'action renvoie donc la durée avec l'erreur.
 
+### Recherche et recherches récentes
+
+- `features/search/riot-id.ts` lit un Riot ID (`Nom#TAG`, mêmes règles que le backend) et écrit l'adresse du profil, `/summoner/Nom-TAG` : un `#` serait coupé de l'adresse par le navigateur, et un nom ne contient pas de tiret, donc le dernier tiret sépare toujours le tag.
+- La recherche est une Server Action (`features/search/actions.ts`) : elle vérifie l'utilisateur, lit le champ, répond par un message si le Riot ID est incomplet, sinon enregistre la recherche et redirige vers le profil. Le formulaire fonctionne sans JavaScript.
+- Les 5 dernières recherches sont dans le cookie `recent-searches` (`features/search/recent.ts`) : liste JSON de `Nom#TAG`, `httpOnly`, `SameSite=Lax`, 180 jours. Il est propre au navigateur, pas au compte. Tout ce qui n'y est pas un Riot ID valide est ignoré à la lecture. Une recherche est enregistrée à l'envoi du formulaire, que le joueur existe ou non.
+- `/summoner/[riotId]` est pour l'instant une page d'attente qui nomme le joueur ; le profil arrive avec les tâches 8 à 11.
+
 ### Appels au backend
 
 `lib/backend.ts` est le seul endroit qui parle au backend.

@@ -3,6 +3,7 @@ export const fr = {
   app: {
     name: "SummonerFinder",
     description: "Profil, classement et historique de matchs d'un joueur League of Legends EUW.",
+    disclaimer: "SummonerFinder n'est pas affilié à Riot Games.",
   },
   auth: {
     invitationOnly: "Accès sur invitation",
@@ -76,6 +77,25 @@ export const fr = {
   },
   home: {
     title: "Retrouve le profil de n'importe quel joueur EUW",
-    underConstruction: "La nouvelle version arrive, écran par écran.",
+    patchNotes: (patch: string) => `Patch ${patch} · lire les notes du patch →`,
+  },
+  search: {
+    label: "Riot ID, serveur EUW",
+    placeholder: "Nom#TAG",
+    region: "EUW",
+    submit: "Rechercher",
+    pending: "Recherche…",
+    recent: "Recherches récentes",
+    recentPrefix: "Récents :",
+    problems: {
+      empty: "Écris un Riot ID, par exemple Kazuya#EUW.",
+      noTag: "Il manque le # et le tag. Écris le Riot ID en entier, par exemple Kazuya#EUW.",
+      name: "Le nom, avant le #, fait 1 à 16 caractères : lettres, chiffres, espaces, points et tirets bas.",
+      tag: "Le tag, après le #, fait 2 à 5 lettres ou chiffres.",
+    },
+  },
+  profile: {
+    backHome: "Retour à l'accueil",
+    comingSoon: "Le profil de ce joueur arrive avec la prochaine étape.",
   },
 } as const;

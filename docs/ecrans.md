@@ -58,6 +58,18 @@ Même carte que la connexion, un seul message à la fois :
 
 Dans les trois premiers cas la personne n'a pas de session, il n'y a donc rien à déconnecter. Se reconnecter après la fin d'un accès dépose une nouvelle demande.
 
+### Accueil
+
+D'après la planche « Accueil · recherche et esport » du canevas, la seule de l'accueil : elle est fluide et sert aussi sur mobile.
+
+- En-tête sur fond `hero`, avec le ruban du logo deux fois en décor (opacité 8 % et 12 %), le logo (112 px, 72 px sur mobile), le titre « Retrouve le profil de n'importe quel joueur EUW », la recherche, les recherches récentes et le lien du patch.
+- Recherche : un seul champ `Nom#TAG` de 60 px, loupe à gauche, pastille « EUW » à droite (pas de sélecteur de région), bouton « Rechercher » à côté, sous le champ et en pleine largeur sur mobile.
+- Un Riot ID incomplet n'ouvre rien : un message dit ce qui manque (le `#` et le tag, un nom trop long, un tag invalide) et le texte saisi reste dans le champ.
+- Recherches récentes : « Récents : » puis jusqu'à 5 puces `Nom#TAG`, la plus récente d'abord, qui mènent au profil. Rien avant la première recherche.
+- Lien « Patch 16.24 · lire les notes du patch → » vers la page des notes de patch de Riot, dans un nouvel onglet ; le numéro vient de Data Dragon.
+- Écarts avec la maquette : la bordure du champ est plus claire (`field-line`, contraste 3:1 sur le fond) ; les puces font 44 px de haut sur mobile ; la maquette n'a ni déconnexion ni accès à `/admin`, placés ici en haut à droite de l'en-tête ; une ligne en pied de page dit que SummonerFinder n'est pas affilié à Riot Games.
+- Le bloc esport viendra sous l'en-tête, sur 1240 px de large.
+
 ### Admin
 
 Les demandes en attente montrent l'avatar et le nom d'utilisateur Discord de la personne. Matteo choisit une durée (7, 30, 90 jours ou jamais) et accepte, ou refuse, ce qui supprime la demande. La liste d'accès montre les mêmes noms, la date d'expiration et un bouton de retrait. L'identifiant Discord, un nombre de 17 à 20 chiffres, reste la clé de l'accès mais n'est affiché nulle part.
@@ -99,6 +111,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-21 : Pas de bloc méta ; bloc esport à la place.
 - 2026-12-21 : Pas de courbe des LP ; LP par match seulement quand il est certain.
 - 2026-12-21 : Page de connexion avec Discord seul, sans champ e-mail.
+- 2026-12-22 : Accueil : déconnexion et « Gérer les accès » en haut à droite de l'en-tête, absents de la maquette ; bordure du champ de recherche éclaircie pour le contraste.
 - 2026-12-22 : Icône Discord à gauche du texte du bouton de connexion : logo officiel non modifié, en blanc, décoratif (le texte nomme déjà Discord).
 - 2026-12-21 : Demandes d'accès acceptées ou refusées dans `/admin`, avec nom et avatar Discord ; l'identifiant n'est jamais affiché.
 - 2026-12-21 : « Regarder le stream » pointe vers lolesports.com ; « International » regroupe Worlds et MSI.

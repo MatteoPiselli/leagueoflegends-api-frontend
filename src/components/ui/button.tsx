@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "discord";
-type ButtonSize = "md" | "lg";
+type ButtonSize = "md" | "lg" | "xl";
 
 type ButtonStyle = {
   variant?: ButtonVariant;
@@ -18,10 +18,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
   discord: "bg-discord text-white hover:bg-discord-hover",
 };
 
-// Both sizes keep the 44 px touch target.
+// Every size keeps the 44 px touch target.
 const SIZES: Record<ButtonSize, string> = {
   md: "h-11 px-4 text-sm",
   lg: "h-13 px-6 text-base",
+  xl: "h-15 px-7 text-base",
 };
 
 /** Button look, for elements that are not a <button> (a link that reads as an action). */

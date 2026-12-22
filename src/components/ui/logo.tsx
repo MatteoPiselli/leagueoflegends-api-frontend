@@ -3,8 +3,11 @@ import { cn } from "@/lib/cn";
 import { fr } from "@/lib/i18n/fr";
 
 // Below this height the fold shadow turns to mud: the emblem is drawn flat, with a thicker stroke.
+/** The shaded middle stretch of the ribbon, drawn over it. */
+export const RIBBON_FOLD = { x1: 64, y1: 124, x2: 236, y2: 156 };
 const SMALL_HEIGHT = 32;
-const RIBBON = "280,22 36,118 264,162 20,258";
+/** The ribbon of the emblem, in a 300 × 280 box. */
+export const RIBBON = "280,22 36,118 264,162 20,258";
 
 type LogoProps = {
   /** Height of the emblem in pixels. */
@@ -49,7 +52,7 @@ export function Logo({ height = 40, wordmark = true, className }: LogoProps) {
             strokeWidth="44"
             strokeLinejoin="bevel"
           />
-          <line x1="64" y1="124" x2="236" y2="156" stroke={`url(#${id}-fold)`} strokeWidth="44" />
+          <line {...RIBBON_FOLD} stroke={`url(#${id}-fold)`} strokeWidth="44" />
         </>
       )}
     </svg>

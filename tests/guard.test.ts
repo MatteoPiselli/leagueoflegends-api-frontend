@@ -7,7 +7,8 @@ const files = (dir: string, keep: (name: string) => boolean): string[] =>
     if (entry.isDirectory()) return files(path, keep);
     return keep(entry.name) ? [path] : [];
   });
-const read = (path: string) => readFileSync(path, "utf8");
+// Line endings depend on the checkout.
+const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 
 const GUARD = /^\s*(?:const [^=]+= )?await require(User|Owner)\(\);/;
 
