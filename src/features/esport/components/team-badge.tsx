@@ -18,6 +18,10 @@ function initials(name: string): string {
   return letters.slice(0, 3).toUpperCase();
 }
 
+// The image host of Leaguepedia answers 403 to anything that is not a browser, the image
+// optimizer of Next included: its thumbnails, already small, are asked by the browser itself.
+const OPTIMIZED = "https://static.lolesports.com/";
+
 type TeamBadgeProps = { team: Pick<Team, "name" | "code" | "image">; size?: keyof typeof SIZES };
 
 /**
@@ -32,7 +36,16 @@ export function TeamBadge({ team, size = "md" }: TeamBadgeProps) {
   return (
     <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center overflow-hidden bg-line-strong font-bold", box)}>
       {team.image && team.image !== failedImage ? (
-        <Image src={team.image} alt="" width={pixels} height={pixels} className="size-full object-contain p-0.5" onError={() => setFailedImage(team.image)} />
+        <Image
+          src={team.image}
+          alt=""
+          width={pixels}
+          height={pixels}
+          unoptimized={!team.image.startsWith(OPTIMIZED)}
+          referrerPolicy="no-referrer"
+          className="size-full object-contain p-0.5"
+          onError={() => setFailedImage(team.image)}
+        />
       ) : (
         (team.code ?? initials(team.name)).slice(0, 4)
       )}

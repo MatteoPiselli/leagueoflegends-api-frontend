@@ -38,15 +38,24 @@ function count(value: unknown): number | null {
 function date(value: unknown): string | null {
   return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : null;
 }
-// The image component refuses, with an error, any address outside the ones allowed in
-// next.config.ts, and any SVG. lolesports writes its logos in http: they are asked in https.
-const LOGO_HOST = "static.lolesports.com";
+// A logo is only shown from the image host of one of the two sources, and from where that host
+// keeps team logos. lolesports: the image component refuses, with an error, any address outside
+// the ones allowed in next.config.ts, and any SVG; its logos are written in http and asked in
+// https. Leaguepedia: a thumbnail of a wiki file, with the version of the file as only parameter.
+const WIKI_IMAGES = "static.wikia.nocookie.net";
+const LOGO_PATHS: Record<string, RegExp> = {
+  "static.lolesports.com": /^\/teams\/[^/\\]+\.(?:png|jpe?g|webp)$/i,
+  [WIKI_IMAGES]:
+    /^\/lolesports_gamepedia_en\/images\/[0-9a-f]\/[0-9a-f]{2}\/[^/\\]+\.(?:png|jpe?g|webp)\/revision\/latest\/scale-to-width-down\/\d{1,4}$/i,
+};
 function logo(value: unknown): string | null {
   if (typeof value !== "string" || !URL.canParse(value)) return null;
-  const { protocol, hostname, pathname } = new URL(value);
+  const { protocol, hostname, pathname, searchParams } = new URL(value);
   // Outside http(s), a backslash is kept as is and would become a path separator once in https.
-  if ((protocol !== "http:" && protocol !== "https:") || hostname !== LOGO_HOST) return null;
-  return /^\/teams\/[^/\\]+\.(?:png|jpe?g|webp)$/i.test(pathname) ? `https://${LOGO_HOST}${pathname}` : null;
+  if ((protocol !== "http:" && protocol !== "https:") || !Object.hasOwn(LOGO_PATHS, hostname)) return null;
+  if (!LOGO_PATHS[hostname]?.test(pathname)) return null;
+  const version = hostname === WIKI_IMAGES ? searchParams.get("cb") : null;
+  return `https://${hostname}${pathname}${version && /^\d{1,20}$/.test(version) ? `?cb=${version}` : ""}`;
 }
 function list<T>(value: unknown, readOne: (item: unknown) => T | null): T[] {
   return Array.isArray(value) ? value.map(readOne).filter((item) => item !== null) : [];

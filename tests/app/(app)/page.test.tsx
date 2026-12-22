@@ -91,7 +91,7 @@ describe("HomePage", () => {
   });
 
   it("lets the esport block choose when the address names no league, or an unknown one", async () => {
-    render(await home({ ligue: "lpl" }));
+    render(await home({ ligue: "lfl" }));
 
     expect(screen.getByTestId("esport")).toHaveTextContent(`null ${guest.userId}`);
   });

@@ -6,11 +6,11 @@ export const LEAGUE_PARAM = "ligue";
 
 export const LEAGUES_OF: Record<LeagueKey, BackendLeague[]> = {
   lec: ["lec"],
-  lfl: ["lfl"],
-  lck: ["lck"],
   lcs: ["lcs"],
+  lck: ["lck"],
+  lpl: ["lpl"],
   lcp: ["lcp"],
-  international: ["worlds", "msi", "first_stand"],
+  international: ["worlds", "msi", "first_stand", "ewc"],
 };
 
 export function isBackendLeague(value: unknown): value is BackendLeague {

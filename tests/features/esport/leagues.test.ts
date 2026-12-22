@@ -2,11 +2,11 @@ import { leagueFromParam, leagueHref, LEAGUES_OF } from "@/features/esport/leagu
 
 describe("leagueFromParam", () => {
   it("reads a league of the picker", () => {
-    expect(leagueFromParam("lfl")).toBe("lfl");
+    expect(leagueFromParam("lpl")).toBe("lpl");
     expect(leagueFromParam("international")).toBe("international");
   });
 
-  it.each([undefined, "", "lpl", "LEC", "worlds", ["lec", "lfl"]])("answers null for %p", (value) => {
+  it.each([undefined, "", "lfl", "LEC", "worlds", "ewc", ["lec", "lpl"]])("answers null for %p", (value) => {
     expect(leagueFromParam(value)).toBeNull();
   });
 });
@@ -18,6 +18,6 @@ describe("leagueHref", () => {
   });
 });
 
-it("gathers Worlds, MSI and First Stand under International", () => {
-  expect(LEAGUES_OF.international).toEqual(["worlds", "msi", "first_stand"]);
+it("gathers Worlds, MSI, First Stand and the EWC under International", () => {
+  expect(LEAGUES_OF.international).toEqual(["worlds", "msi", "first_stand", "ewc"]);
 });

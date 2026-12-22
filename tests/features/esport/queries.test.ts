@@ -113,7 +113,7 @@ describe("getEsport", () => {
     expect(data?.standings).toEqual([]);
   });
 
-  it("asks for the three international events", async () => {
+  it("asks for the four international events", async () => {
     backend({});
 
     await read("international");
@@ -122,9 +122,11 @@ describe("getEsport", () => {
       "/api/esport/worlds/schedule",
       "/api/esport/msi/schedule",
       "/api/esport/first_stand/schedule",
+      "/api/esport/ewc/schedule",
       "/api/esport/worlds/standings",
       "/api/esport/msi/standings",
       "/api/esport/first_stand/standings",
+      "/api/esport/ewc/standings",
       "/api/esport/live",
     ]);
   });
@@ -176,7 +178,7 @@ describe("getEsport", () => {
           match("ok", "2026-06-12T16:00:00.000Z"),
           { ...match("one-team", "2026-06-12T16:00:00.000Z"), teams: [team("G2", "G2")] },
           { ...match("no-date", "2026-06-12T16:00:00.000Z"), startTime: "bientôt" },
-          { ...match("other-league", "2026-06-12T16:00:00.000Z"), league: "lpl" },
+          { ...match("other-league", "2026-06-12T16:00:00.000Z"), league: "lfl" },
           { ...match("no-name", "2026-06-12T16:00:00.000Z"), teams: [team("", null), team("Fnatic", "FNC")] },
           null,
           "match",
@@ -206,6 +208,18 @@ describe("getEsport", () => {
     expect(await logoOf("https://static.lolesports.com/teams/g2.webp?size=40#x")).toBe("https://static.lolesports.com/teams/g2.webp");
   });
 
+  it("keeps a thumbnail of Leaguepedia, with the version of the file and nothing else", async () => {
+    backend({
+      "/api/esport/lec/schedule": schedule({
+        upcoming: [
+          { ...match("m", "2026-06-12T16:00:00.000Z"), teams: [{ ...team("Team Vitality", "VIT"), image: "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/Team_Vitalitylogo_square.png/revision/latest/scale-to-width-down/96?cb=20230224142251&x=1#y" }, { ...team("Fnatic", "FNC"), image: "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/Team_Vitalitylogo_square.png/revision/latest/scale-to-width-down/96?cb=abc" }] },
+        ],
+      }),
+    });
+
+    expect((await read())?.upcoming[0]?.teams.map((one) => one.image)).toEqual(["https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/Team_Vitalitylogo_square.png/revision/latest/scale-to-width-down/96?cb=20230224142251", "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/Team_Vitalitylogo_square.png/revision/latest/scale-to-width-down/96"]);
+  });
+
   it("keeps the logos of the standings", async () => {
     backend({
       "/api/esport/lec/schedule": schedule(),
@@ -221,6 +235,11 @@ describe("getEsport", () => {
     "https://static.lolesports.com/other/g2.png",
     "https://static.lolesports.com/teams/../secret/g2.png",
     "https://static.lolesports.com/teams/g2.svg",
+    "https://static.wikia.nocookie.net/teams/g2.png",
+    "https://static.wikia.nocookie.net/another_wiki/images/8/86/g2.png/revision/latest/scale-to-width-down/96",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/g2.png/revision/latest",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/../../x.png/revision/latest/scale-to-width-down/96",
+    "https://static.lolesports.com/lolesports_gamepedia_en/images/8/86/g2.png/revision/latest/scale-to-width-down/96",
     "javascript://static.lolesports.com/teams/g2.png",
     "foo://static.lolesports.com/teams/a\\..\\..\\x.png",
     "javascript:alert(1)",
