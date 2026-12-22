@@ -83,7 +83,7 @@ export const fr = {
     kicker: "Esport",
     title: "Côté compétition",
     pickerLabel: "Ligue",
-    leagues: { lec: "LEC", lfl: "LFL", lck: "LCK", lcs: "LCS", lcp: "LCP", international: "International", worlds: "Worlds", msi: "MSI", first_stand: "First Stand" },
+    leagues: { lec: "LEC", lcs: "LCS", lck: "LCK", lpl: "LPL", lcp: "LCP", international: "International", worlds: "Worlds", msi: "MSI", first_stand: "First Stand", ewc: "EWC" },
     live: (league: string) => `En direct · ${league}`,
     liveLabel: "Match en direct",
     bestOf: (games: number) => `BO${games}`,

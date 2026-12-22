@@ -45,19 +45,19 @@ describe("EsportBlock", () => {
   it("offers the six leagues, the current one marked, each with its own address", async () => {
     query.mockResolvedValue(data());
 
-    await show("lfl");
+    await show("lpl");
 
     const picker = screen.getByRole("navigation", { name: fr.esport.pickerLabel });
     const links = within(picker).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["LEC", "/"],
-      ["LFL", "/?ligue=lfl"],
-      ["LCK", "/?ligue=lck"],
       ["LCS", "/?ligue=lcs"],
+      ["LCK", "/?ligue=lck"],
+      ["LPL", "/?ligue=lpl"],
       ["LCP", "/?ligue=lcp"],
       ["International", "/?ligue=international"],
     ]);
-    expect(links.filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["LFL"]);
+    expect(links.filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["LPL"]);
   });
 
   it("groups the upcoming matches by day, in French time", async () => {
@@ -149,6 +149,15 @@ describe("EsportBlock", () => {
 
     expect(container.querySelector("img")).not.toBeInTheDocument();
     expect(within(row).getByText("G2")).toBeInTheDocument();
+  });
+
+  it("lets the browser ask a logo of Leaguepedia itself, without the image optimizer", async () => {
+    const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/Team_Vitalitylogo_square.png/revision/latest/scale-to-width-down/96?cb=1";
+    query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("Team Vitality", "VIT", null, null, logo), team("Fnatic", "FNC")])] }));
+
+    const { container } = await show();
+
+    expect(container.querySelector("img")).toHaveAttribute("src", logo);
   });
 
   it("dims the logo of the loser, and leaves its short name readable", async () => {
