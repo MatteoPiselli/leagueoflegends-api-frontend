@@ -18,6 +18,17 @@ describe("HomePage", () => {
     expect(screen.getByRole("button", { name: fr.auth.signOut })).toBeInTheDocument();
   });
 
+  it("offers the access page to the owner only", async () => {
+    user.mockResolvedValue({ userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false });
+    const { unmount } = render(await HomePage());
+    expect(screen.queryByRole("link", { name: fr.admin.link })).not.toBeInTheDocument();
+    unmount();
+
+    user.mockResolvedValue({ userId: "discord:123456789012345678", name: "matteo", avatarUrl: null, owner: true });
+    render(await HomePage());
+    expect(screen.getByRole("link", { name: fr.admin.link })).toHaveAttribute("href", "/admin");
+  });
+
   it("renders nothing for someone who may not use the app", async () => {
     user.mockRejectedValue(new Error("REDIRECT /connexion"));
 

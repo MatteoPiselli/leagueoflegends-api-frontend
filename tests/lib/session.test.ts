@@ -1,10 +1,13 @@
 import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAccess } from "@/features/auth/access";
-import { requireUser } from "@/lib/session";
+import { requireOwner, requireUser } from "@/lib/session";
 
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("next/navigation", () => ({
+  notFound: jest.fn(() => {
+    throw new Error("NOT_FOUND");
+  }),
   redirect: jest.fn((path: string) => {
     throw new Error(`REDIRECT ${path}`);
   }),
@@ -47,5 +50,28 @@ describe("requireUser", () => {
     access.mockResolvedValue({ allowed: false, owner: false });
 
     await expect(requireUser()).rejects.toThrow("REDIRECT /acces");
+  });
+});
+
+describe("requireOwner", () => {
+  it("returns the owner", async () => {
+    session.mockResolvedValue({ user: { id: ID, name: "matteo" } });
+    access.mockResolvedValue({ allowed: true, owner: true });
+
+    await expect(requireOwner()).resolves.toMatchObject({ userId: `discord:${ID}`, owner: true });
+  });
+
+  it("answers a guest as if the page did not exist", async () => {
+    session.mockResolvedValue({ user: { id: ID, name: "kazuya" } });
+    access.mockResolvedValue({ allowed: true, owner: false });
+
+    await expect(requireOwner()).rejects.toThrow("NOT_FOUND");
+    expect(notFound).toHaveBeenCalled();
+  });
+
+  it("sends a visitor without a session to the sign-in page", async () => {
+    session.mockResolvedValue(null);
+
+    await expect(requireOwner()).rejects.toThrow("REDIRECT /connexion");
   });
 });

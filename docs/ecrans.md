@@ -62,6 +62,8 @@ Dans les trois premiers cas la personne n'a pas de session, il n'y a donc rien �
 
 Les demandes en attente montrent l'avatar et le nom d'utilisateur Discord de la personne. Matteo choisit une durée (7, 30, 90 jours ou jamais) et accepte, ou refuse, ce qui supprime la demande. La liste d'accès montre les mêmes noms, la date d'expiration et un bouton de retrait. L'identifiant Discord, un nombre de 17 à 20 chiffres, reste la clé de l'accès mais n'est affiché nulle part.
 
+La durée proposée d'abord est 30 jours. Refuser se fait en un clic, puisque la personne peut redemander ; retirer un accès en demande deux. Une entrée expirée reste affichée (« Accès terminé le … ») jusqu'à son retrait. Si la file des demandes est pleine, un bandeau le dit. Le propriétaire trouve un lien « Gérer les accès » sur l'accueil ; un invité ne le voit pas, et `/admin` lui répond « introuvable ».
+
 Il n'y a pas de notification : Matteo voit les demandes en ouvrant `/admin`. Une personne refusée peut refaire une demande en se reconnectant. Le nom et l'avatar sont mis à jour à chaque connexion.
 
 ### Bloc esport de l'accueil
