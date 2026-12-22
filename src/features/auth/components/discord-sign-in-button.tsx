@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { fr } from "@/lib/i18n/fr";
+import { DiscordMark } from "./discord-mark";
 
 type DiscordSignInButtonProps = {
   /** Where to land once signed in. Auth.js refuses a URL from another site. */
@@ -25,6 +26,7 @@ export function DiscordSignInButton({ callbackUrl }: DiscordSignInButtonProps) {
         signIn("discord", { callbackUrl }).catch(() => setPending(false));
       }}
     >
+      <DiscordMark className="size-5 shrink-0" />
       {fr.auth.continueWithDiscord}
     </Button>
   );
