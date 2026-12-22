@@ -1,30 +1,114 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import HomePage from "@/app/(app)/page";
+import { search } from "@/features/search/actions";
+import { getRecentSearches } from "@/features/search/recent";
+import { getGameVersion } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
 import { requireUser } from "@/lib/session";
 
 jest.mock("next-auth/react", () => ({ signIn: jest.fn(), signOut: jest.fn() }));
 jest.mock("@/lib/session", () => ({ requireUser: jest.fn() }));
+jest.mock("@/features/search/recent", () => ({ getRecentSearches: jest.fn() }));
+jest.mock("@/features/search/actions", () => ({ search: jest.fn() }));
+jest.mock("@/lib/ddragon", () => ({
+  ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
+  getGameVersion: jest.fn(),
+}));
 
 const user = jest.mocked(requireUser);
+const recent = jest.mocked(getRecentSearches);
+const action = jest.mocked(search);
+const guest = { userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false };
+
+beforeEach(() => {
+  user.mockReset().mockResolvedValue(guest);
+  recent.mockReset().mockResolvedValue([]);
+  action.mockReset().mockResolvedValue({ error: null, value: "" });
+  jest.mocked(getGameVersion).mockResolvedValue("16.24.1");
+});
 
 describe("HomePage", () => {
   it("shows what the app does as the main heading", async () => {
-    user.mockResolvedValue({ userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false });
-
     render(await HomePage());
 
     expect(screen.getByRole("heading", { level: 1, name: fr.home.title })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: fr.auth.signOut })).toBeInTheDocument();
+    expect(screen.getByText(fr.app.disclaimer)).toBeInTheDocument();
+  });
+
+  it("searches the Riot ID that was typed", async () => {
+    render(await HomePage());
+
+    await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Kazuya#EUW");
+    await userEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    expect(Object.fromEntries(action.mock.calls[0]?.[1] ?? [])).toEqual({ riotId: "Kazuya#EUW" });
+  });
+
+  it("says what is wrong, tied to the field, and keeps what was typed", async () => {
+    action.mockResolvedValue({ error: fr.search.problems.noTag, value: "Kazuya" });
+    render(await HomePage());
+
+    await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Kazuya");
+    await userEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(fr.search.problems.noTag);
+    const field = screen.getByRole("textbox", { name: fr.search.label });
+    expect(field).toHaveValue("Kazuya");
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription(fr.search.problems.noTag);
+  });
+
+  it("keeps the keyboard in the field after a refused search", async () => {
+    action.mockResolvedValue({ error: fr.search.problems.noTag, value: "Kazuya" });
+    render(await HomePage());
+
+    await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Kazuya{Enter}");
+
+    await screen.findByRole("alert");
+    expect(screen.getByRole("textbox", { name: fr.search.label })).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: fr.search.label })).toHaveValue("Kazuya");
+  });
+
+  it("puts the search inside the main content", async () => {
+    render(await HomePage());
+
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("textbox", { name: fr.search.label }));
+  });
+
+  it("links the last searches to their profile", async () => {
+    recent.mockResolvedValue([
+      { gameName: "Kazuya", tagLine: "EUW" },
+      { gameName: "Mid Or Feed", tagLine: "2468" },
+    ]);
+    render(await HomePage());
+
+    const list = screen.getByRole("navigation", { name: "Recherches récentes" });
+    expect(within(list).getByRole("link", { name: "Kazuya#EUW" })).toHaveAttribute("href", "/summoner/Kazuya-EUW");
+    expect(within(list).getByRole("link", { name: "Mid Or Feed#2468" })).toHaveAttribute("href", "/summoner/Mid%20Or%20Feed-2468");
+  });
+
+  it("shows no list before the first search", async () => {
+    render(await HomePage());
+
+    expect(screen.queryByRole("navigation", { name: "Recherches récentes" })).not.toBeInTheDocument();
+  });
+
+  it("links to the patch notes of the current patch, in a new tab", async () => {
+    render(await HomePage());
+
+    const link = screen.getByRole("link", { name: /Patch 16\.24 · lire les notes du patch/ });
+    expect(link).toHaveAttribute("href", "https://www.leagueoflegends.com/fr-fr/news/tags/patch-notes/");
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 
   it("offers the access page to the owner only", async () => {
-    user.mockResolvedValue({ userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false });
     const { unmount } = render(await HomePage());
     expect(screen.queryByRole("link", { name: fr.admin.link })).not.toBeInTheDocument();
     unmount();
 
-    user.mockResolvedValue({ userId: "discord:123456789012345678", name: "matteo", avatarUrl: null, owner: true });
+    user.mockResolvedValue({ ...guest, owner: true });
     render(await HomePage());
     expect(screen.getByRole("link", { name: fr.admin.link })).toHaveAttribute("href", "/admin");
   });
@@ -33,5 +117,6 @@ describe("HomePage", () => {
     user.mockRejectedValue(new Error("REDIRECT /connexion"));
 
     await expect(HomePage()).rejects.toThrow("REDIRECT /connexion");
+    expect(recent).not.toHaveBeenCalled();
   });
 });
