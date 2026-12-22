@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getAuthOptions } from "@/auth";
 import { backendUserId, getAccess } from "@/features/auth/access";
@@ -38,3 +38,13 @@ export const requireUser = cache(async (): Promise<SessionUser> => {
   if (!access.allowed) redirect(ACCESS_PATH);
   return { userId: backendUserId(account.discordId), name: account.name, avatarUrl: account.avatarUrl, owner: access.owner };
 });
+
+/**
+ * The owner of the app, for the admin page and its Server Actions. Anyone else gets the
+ * "not found" page: the admin page does not show that it exists.
+ */
+export async function requireOwner(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!user.owner) notFound();
+  return user;
+}

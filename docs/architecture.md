@@ -118,6 +118,33 @@ sequenceDiagram
 - Les options d'Auth.js sont construites à chaque requête (`getAuthOptions()`) : `next build` n'a pas besoin des secrets, et un secret absent ou de moins de 32 caractères, ou une `NEXTAUTH_URL` sans `http://` ou `https://`, lève une erreur claire.
 - Variables : `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, et `NEXTAUTH_URL`, l'adresse publique de l'app. Discord doit connaître `<NEXTAUTH_URL>/api/auth/callback/discord`. Sur Vercel, `NEXTAUTH_URL` est à définir pour la preview de `refonte` : sans elle, Auth.js prend l'adresse propre à chaque déploiement, que Discord ne connaît pas.
 
+### Page d'administration
+
+`/admin` montre les demandes d'accès en attente et la liste des personnes invitées. Formats et règles côté backend : `leagueoflegends-api-backend/docs/acces.md`.
+
+```mermaid
+sequenceDiagram
+  participant M as Matteo
+  participant P as /admin (Server Component)
+  participant A as Server Action
+  participant B as Backend
+  M->>P: ouvre /admin
+  P->>P: requireOwner()
+  P->>B: GET /internal/access/requests et /entries (X-User-Id du propriétaire)
+  B-->>P: demandes, liste
+  M->>A: Accepter (durée), Refuser ou Retirer
+  A->>A: requireOwner(), formulaire validé
+  A->>B: POST …/accept, DELETE …
+  A-->>P: revalidatePath("/admin")
+```
+
+- `requireOwner()` (`lib/session.ts`) garde la page et chaque Server Action. Un invité reçoit la page « introuvable » : rien n'indique que `/admin` existe. Le backend refait le contrôle de son côté (`X-User-Id`).
+- `features/admin/queries.ts` retire le champ d'identifiant Discord de ce qu'il rend : ces objets partent au navigateur du propriétaire, et l'identifiant n'est jamais affiché. Il reste lisible dans l'adresse d'un avatar personnel, que Discord construit avec lui. Un avatar qui n'est pas un avatar Discord est remplacé par l'initiale du nom.
+- `features/admin/actions.ts` : `answerRequest` (accepter pour 7, 30, 90 jours ou sans date de fin, ou refuser) et `removeEntry`. Un formulaire incompris ne déclenche aucun appel. Un 404 du backend (déjà traité dans un autre onglet) rafraîchit simplement la page. Les autres erreurs donnent un message en français, jamais le texte du backend.
+- Retirer quelqu'un demande un second clic. Sa session est coupée au contrôle d'accès suivant, donc en 2 minutes au plus.
+- `requireUser()` ou `requireOwner()` est la première instruction de chaque `page.tsx` de `(app)` et de chaque Server Action exportée ; `tests/guard.test.ts` le vérifie sur tous les fichiers `"use server"`, et exige `requireOwner()` pour tout ce qui touche `/admin`.
+- Après un échec, le formulaire garde la durée choisie : React remet un formulaire à zéro après chaque action, l'action renvoie donc la durée avec l'erreur.
+
 ### Appels au backend
 
 `lib/backend.ts` est le seul endroit qui parle au backend.
@@ -172,6 +199,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-22 : Auth.js v4 (stable) plutôt que la v5, encore en bêta : la connexion est la porte d'entrée de l'app. Choix de Matteo.
 - 2026-12-22 : Accès vérifié par `requireUser()` dans chaque page, réponse gardée 2 minutes en mémoire ; `proxy.ts` ne lit que le cookie.
 - 2026-12-22 : Toute visite est ramenée à l'adresse de `NEXTAUTH_URL` ; le code d'erreur d'Auth.js est affiché sur `/connexion`.
+- 2026-12-22 : `/admin` réservée au propriétaire par `requireOwner()`, page « introuvable » pour les autres ; l'identifiant Discord n'est jamais affiché ; retrait d'un accès en deux clics.
 - 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
 
 ## Questions ouvertes
