@@ -5,6 +5,8 @@ import { getAuthSecret } from "@/auth-secret";
 import { SIGN_IN_PATH } from "@/features/auth/routes";
 import { decideSignIn } from "@/features/auth/sign-in";
 
+/** As published in https://discord.com/.well-known/openid-configuration. */
+const DISCORD_ISSUER = "https://discord.com";
 const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
 export function getAuthOptions(): NextAuthOptions {
   const { AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, NEXTAUTH_URL } = process.env;
@@ -23,6 +25,10 @@ export function getAuthOptions(): NextAuthOptions {
       DiscordProvider({
         clientId: AUTH_DISCORD_ID,
         clientSecret: AUTH_DISCORD_SECRET,
+        // Discord adds `iss` to its answer (RFC 9207). Auth.js v4's provider declares no issuer,
+        // and then refuses every sign-in with "issuer must be configured on the issuer".
+        // With it declared, an answer that names another issuer is refused.
+        issuer: DISCORD_ISSUER,
         // The default also asks for the e-mail, which the app has no use for.
         authorization: "https://discord.com/api/oauth2/authorize?scope=identify",
       }),

@@ -54,6 +54,30 @@ describe("getAuthOptions", () => {
   });
 });
 
+describe("Discord answer", () => {
+  // Built the way Auth.js v4 builds its OAuth client (core/lib/oauth/client.js).
+  const client = async () => {
+    const { Issuer } = await import("openid-client");
+    const [discord] = getAuthOptions().providers;
+    const issuer = new Issuer({ issuer: (discord?.options as { issuer?: string }).issuer!, token_endpoint: "https://discord.test/token" });
+    return new issuer.Client({ client_id: "client-id", client_secret: "client-secret", redirect_uris: ["https://app.test/cb"] });
+  };
+  const answer = async (iss: string) => {
+    const discord = await client();
+    // No network: the token exchange is where a valid answer ends up.
+    jest.spyOn(discord, "grant").mockRejectedValue(new Error("reached the token exchange"));
+    return discord.oauthCallback("https://app.test/cb", { code: "c", state: "s", iss }, { state: "s" }).catch((error: Error) => error.message);
+  };
+
+  it("accepts the issuer Discord puts in its answer", async () => {
+    await expect(answer("https://discord.com")).resolves.toBe("reached the token exchange");
+  });
+
+  it("refuses an answer that names another issuer", async () => {
+    await expect(answer("https://evil.test")).resolves.toMatch(/iss mismatch/);
+  });
+});
+
 describe("signIn callback", () => {
   const signIn = (args: object) => getAuthOptions().callbacks!.signIn!(args as never);
   const account = { provider: "discord", providerAccountId: "123456789012345678" };
