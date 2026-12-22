@@ -81,22 +81,22 @@ Il n'y a pas de notification : Matteo voit les demandes en ouvrant `/admin`. Une
 
 D'après la planche « Accueil · recherche et esport », sous l'en-tête, sur 1240 px de large. Titre « Côté compétition », puis le sélecteur de ligue (LEC, LCS, LCK, LPL, LCP, International) qui filtre tout le bloc ; International regroupe Worlds, MSI, First Stand et EWC :
 
-- bandeau « En direct » par match en cours, avec le score de la série et le lien « Regarder le stream » vers lolesports.com ; il n'existe que pendant un match ;
 - « Prochains matchs », groupés par jour (« Samedi 17 janvier »), à l'heure de Paris, avec le format (BO3) ;
-- « Derniers résultats », avec la date, le score de la série et le perdant atténué ;
-- « Classement · LEC » : rang, équipe, victoires – défaites.
+- « Derniers résultats », avec la date, le score de la série et le perdant atténué.
 
-« International » regroupe les quatre ligues `worlds`, `msi`, `first_stand` et `ewc` du backend : leurs matchs sont mêlés par date, et chaque compétition qui a un classement a sa carte.
+Les deux cartes sont côte à côte sur ordinateur, l'une sous l'autre quand l'écran est étroit. Il n'y a ni bandeau « En direct » ni classement : Leaguepedia, seule source, ne donne pas le direct (décision du 2026-12-22).
+
+« International » regroupe les quatre ligues `worlds`, `msi`, `first_stand` et `ewc` du backend : leurs matchs sont mêlés par date.
 
 La ligue choisie est dans l'adresse (`/?ligue=lck`) : le sélecteur est fait de liens, le choix survit à un rechargement et se partage. Le bloc se charge après la recherche, avec un squelette au premier affichage, et ne la retarde jamais. Au changement de ligue, l'ancien contenu reste en place jusqu'à l'arrivée du nouveau, et le nom de la ligue cliquée clignote : le focus clavier ne quitte pas le sélecteur.
 
-Ce qui manque n'est pas affiché : pas de carte « Classement » si le classement ne répond pas, pas de bandeau hors match, une ligne « Aucun match annoncé… » si la ligue n'a rien. Si le calendrier ne répond pas du tout, le bloc entier est absent ; si la personne avait choisi la ligue, le sélecteur reste, avec une ligne qui le dit, pour qu'elle puisse en choisir une autre. Quand le backend sert une copie ancienne, une ligne donne sa date, et un match commencé depuis plus de 6 heures n'est plus dans « Prochains matchs ». Le direct vient de la route `/api/esport/live`, rafraîchie chaque minute par le backend. Un score que la source ne donne pas s'affiche « – ».
+Ce qui manque n'est pas affiché : une carte sans match est absente, et une ligne « Aucun match annoncé… » remplace les deux si la ligue n'a rien. Si le calendrier ne répond pas du tout, le bloc entier est absent ; si la personne avait choisi la ligue, le sélecteur reste, avec une ligne qui le dit, pour qu'elle puisse en choisir une autre. Quand le backend sert une copie ancienne, une ligne donne sa date, et un match commencé depuis plus de 6 heures n'est plus dans « Prochains matchs ». Un match en cours quitte « Prochains matchs » au rafraîchissement qui suit son début (15 minutes au plus) et revient dans « Derniers résultats » quand Leaguepedia a son score. Un score que la source ne donne pas s'affiche « – ».
 
-Quand les données viennent de Leaguepedia, le bloc affiche « Données : Leaguepedia, CC BY-SA 3.0 », en lien.
+Le bloc affiche toujours « Données : Leaguepedia, CC BY-SA 3.0 », en lien : la licence du wiki le demande.
 
-Équipes : le carré montre le logo de l'équipe. Avec lolesports, l'image vient de `static.lolesports.com` et passe par l'optimiseur d'images de Next. Avec Leaguepedia, c'est une vignette de 96 px sur `static.wikia.nocookie.net`, que le navigateur demande lui-même (`unoptimized`) : cet hébergeur répond 403 à l'optimiseur. Toute autre adresse est refusée à la lecture. Sans logo, ou s'il ne charge pas, le carré montre le sigle, et sans sigle des initiales (équipe sans page sur Leaguepedia). Sur téléphone, une ligne de match montre le carré seul (logo ou sigle) ; s'il n'a que des initiales, le nom passe sous le carré. Le perdant d'un match a son logo atténué, comme son nom.
+Équipes : le carré montre le logo de l'équipe, une vignette de 96 px sur `static.wikia.nocookie.net` que le navigateur demande lui-même (`unoptimized`) : cet hébergeur répond 403 à l'optimiseur d'images de Next. Toute autre adresse est refusée à la lecture. Sans logo, ou s'il ne charge pas, le carré montre le sigle, et sans sigle des initiales (équipe sans page sur Leaguepedia). Sur téléphone, une ligne de match montre le carré seul (logo ou sigle) ; s'il n'a que des initiales, le nom passe sous le carré. Le perdant d'un match a son logo atténué, comme son nom.
 
-Écarts avec la maquette : elle dessine des sigles, remplacés par les logos à la demande de Matteo. Le bandeau montre « BO3 » sans le numéro de la partie, que le backend ne donne pas. Les onglets font 44 px de haut au lieu de 40.
+Écarts avec la maquette : elle dessine des sigles, remplacés par les logos à la demande de Matteo. Elle dessine aussi un bandeau « En direct » et une carte « Classement », retirés avec lolesports. Les onglets font 44 px de haut au lieu de 40.
 
 ### Profil
 
@@ -137,6 +137,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-22 : Palette par défaut de Tailwind retirée, seules les couleurs des maquettes sont disponibles. L'ancien `favicon.ico` (ancien logo) est remplacé par `icon.svg`.
 - 2026-12-22 : À la demande de Matteo, LFL retirée, LPL et EWC ajoutées, ordre LEC, LCS, LCK, LPL, LCP, International (Worlds, MSI, First Stand, EWC).
 - 2026-12-22 : Logos d'équipe aussi avec Leaguepedia, affichés sans l'optimiseur d'images ; sans clé lolesports, aucun logo n'apparaissait.
+- 2026-12-22 : À la demande de Matteo, lolesports supprimé, Leaguepedia seule source. Le bandeau « En direct », le lien « Regarder le stream » et le classement disparaissent ; « Prochains matchs » et « Derniers résultats » passent côte à côte ; la mention Leaguepedia est toujours affichée. Annule la décision du 2026-12-21 sur le lien de stream.
 
 ## Questions ouvertes
 

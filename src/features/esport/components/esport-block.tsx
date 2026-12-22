@@ -1,17 +1,18 @@
 import { useId, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
 import { formatHour, formatShortDay, formatWeekDay } from "@/lib/dates";
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_LEAGUE } from "../leagues";
 import { getEsport } from "../queries";
-import type { EsportData, LeagueKey, Match, Standings } from "../types";
+import type { LeagueKey, Match } from "../types";
 import { LeaguePicker } from "./league-picker";
-import { LiveBanner } from "./live-banner";
 import { MatchRow } from "./match-row";
-import { TeamBadge } from "./team-badge";
 
 const LEAGUEPEDIA_URL = "https://lol.fandom.com/";
+// Upcoming matches and results side by side, one under the other when the screen is narrow.
+const COLUMN = "min-w-0 flex-[1_1_420px]";
 
 function Frame({ league, children }: { league: LeagueKey; children: ReactNode }) {
   // The loading state and the block are both in the page for a moment: no fixed id.
@@ -87,36 +88,14 @@ function Results({ matches }: { matches: Match[] }) {
   );
 }
 
-function StandingsCard({ standings }: { standings: Standings }) {
-  return (
-    <Card title={fr.esport.standings(fr.esport.leagues[standings.league])} level={3}>
-      <ul className="flex flex-col">
-        {standings.rows.map((row, index) => (
-          <li key={index} className="flex min-h-11 items-center gap-3 border-b border-line last:border-b-0">
-            <span className="w-4.5 shrink-0 text-[13px] font-bold text-ink-muted">{row.rank}</span>
-            <TeamBadge team={row} size="sm" />
-            <strong className="min-w-0 flex-1 truncate text-sm font-semibold">{row.name}</strong>
-            <span aria-hidden="true" className="text-[13px] text-ink-secondary">
-              {fr.esport.score(row.wins, row.losses)}
-            </span>
-            <span className="sr-only">{fr.esport.record(row.wins, row.losses)}</span>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function Notes({ data }: { data: EsportData }) {
-  if (!data.leaguepedia && !data.staleSince) return null;
+/** Leaguepedia asks to be credited; the date tells when the block shows a copy it kept. */
+function Notes({ staleSince }: { staleSince: string | null }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-      {data.staleSince ? <span>{fr.esport.staleSince(formatShortDay(data.staleSince), formatHour(data.staleSince))}</span> : null}
-      {data.leaguepedia ? (
-        <a href={LEAGUEPEDIA_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline hover:text-ink">
-          {fr.esport.leaguepedia}
-        </a>
-      ) : null}
+      {staleSince ? <span>{fr.esport.staleSince(formatShortDay(staleSince), formatHour(staleSince))}</span> : null}
+      <a href={LEAGUEPEDIA_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline hover:text-ink">
+        {fr.esport.leaguepedia}
+      </a>
     </p>
   );
 }
@@ -140,28 +119,23 @@ export async function EsportBlock({ league, userId }: { league: LeagueKey | null
   const hasMatches = data.upcoming.length > 0 || data.results.length > 0;
   return (
     <Frame league={shown}>
-      {data.live.map((match) => (
-        <LiveBanner key={match.id} match={match} />
-      ))}
-      {!hasMatches && data.live.length === 0 ? <p className="text-ink-secondary">{fr.esport.empty}</p> : null}
-      {hasMatches || data.standings.length > 0 ? (
+      {hasMatches ? (
         <div className="flex flex-wrap items-start gap-4">
-          {hasMatches ? (
-            <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-4">
-              {data.upcoming.length > 0 ? <Upcoming matches={data.upcoming} /> : null}
-              {data.results.length > 0 ? <Results matches={data.results} /> : null}
+          {data.upcoming.length > 0 ? (
+            <div className={COLUMN}>
+              <Upcoming matches={data.upcoming} />
             </div>
           ) : null}
-          {data.standings.length > 0 ? (
-            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
-              {data.standings.map((standings) => (
-                <StandingsCard key={standings.league} standings={standings} />
-              ))}
+          {data.results.length > 0 ? (
+            <div className={COLUMN}>
+              <Results matches={data.results} />
             </div>
           ) : null}
         </div>
-      ) : null}
-      <Notes data={data} />
+      ) : (
+        <p className="text-ink-secondary">{fr.esport.empty}</p>
+      )}
+      <Notes staleSince={data.staleSince} />
     </Frame>
   );
 }
@@ -172,8 +146,8 @@ export function EsportSkeleton({ league }: { league: LeagueKey | null }) {
     <Frame league={league ?? DEFAULT_LEAGUE}>
       <div role="status" className="flex flex-wrap items-start gap-4">
         <span className="sr-only">{fr.esport.loading}</span>
-        <Skeleton className="h-80 min-w-0 flex-[2_1_520px]" />
-        <Skeleton className="h-80 min-w-0 flex-[1_1_300px]" />
+        <Skeleton className={cn(COLUMN, "h-80")} />
+        <Skeleton className={cn(COLUMN, "h-80")} />
       </div>
     </Frame>
   );
