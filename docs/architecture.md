@@ -30,23 +30,25 @@ Réécriture complète sur la branche `refonte` : nouveau squelette Next (App Ro
 src/
   app/
     layout.tsx                          # police, fond, providers
-    (auth)/connexion/page.tsx           # seule page visible sans session
-    (auth)/acces/page.tsx               # « Accès non autorisé », envoie la demande d'accès
-    (app)/layout.tsx                    # exige une session valide
+    (auth)/connexion/page.tsx           # visible sans session
+    (auth)/acces/page.tsx               # visible sans session : suite donnée à la demande d'accès, ou accès terminé
     (app)/page.tsx                      # accueil : recherche + esport
     (app)/summoner/[riotId]/page.tsx    # profil, ex. /summoner/Kazuya-EUW
     (app)/admin/page.tsx                # liste d'accès, propriétaire seulement
     api/auth/[...nextauth]/route.ts     # Auth.js
-  auth.ts                               # config Auth.js (Discord)
+  auth.ts                               # config Auth.js v4 (Discord), construite à chaque requête
+  auth-secret.ts                        # lecture de AUTH_SECRET, partagée avec proxy.ts
   proxy.ts                              # redirige vers /connexion sans session (ex-middleware.ts, renommé par Next 16)
   components/ui/                        # composants génériques (états, boutons, squelettes)
   features/
+    auth/                               # contrôle d'accès, décision à la connexion, boutons de connexion et de déconnexion
     search/ profile/ ranked/ matches/ masteries/ champion-stats/ insights/ esport/ admin/
       components/ · actions.ts · queries.ts · types.ts      # 2 niveaux maximum
   lib/
     env.ts                              # lecture et contrôle de BACKEND_URL et INTERNAL_API_TOKEN, server-only
     backend.ts                          # appels serveur au backend (X-Internal-Token), server-only
     ddragon.ts                          # version du patch, champions, URL d'images
+    session.ts                          # requireUser : l'utilisateur de la requête, ou une redirection, server-only
     cn.ts                               # assemblage de classes CSS
     i18n/fr.ts                          # textes de l'interface
 tests/                                  # même arborescence que src/
@@ -77,9 +79,41 @@ flowchart LR
 - Historique des 5 dernières recherches dans un cookie, propre à chaque navigateur.
 - Adresse du profil : `/summoner/Nom-TAG`. Le Riot ID est coupé au dernier tiret, parce qu'un tag ne contient jamais de tiret alors qu'un nom peut en contenir.
 - Lien d'un match : `/summoner/Nom-TAG?match=<id>`. Le profil s'ouvre avec ce match déplié ; il n'y a pas de page de match.
-- Session Auth.js de 30 jours, sans base de données côté Next. L'accès est revérifié auprès du backend (`POST /internal/access/check`) à la connexion, puis au plus une fois toutes les 2 minutes : un accès retiré ou expiré est coupé en 2 minutes au pire.
+- Session Auth.js de 30 jours, sans base de données côté Next. L'accès est revérifié auprès du backend à la connexion, puis au plus une fois toutes les 2 minutes : un accès retiré ou expiré est coupé en 2 minutes au pire (une heure si le backend est en panne). Détail dans « Connexion et accès ».
 - Aucune variable d'environnement n'est préfixée par `NEXT_PUBLIC_`. L'URL du backend est dans `BACKEND_URL`.
 - Les tests vivent dans `tests/`, écrits dans la même PR que le code testé. La CI lance lint, typage, tests et build.
+
+### Connexion et accès
+
+Auth.js v4 (`next-auth` 4.24), Discord comme seul fournisseur, session dans un cookie chiffré (JWT), sans base de données. On ne demande à Discord que l'identité (`scope=identify`), pas l'e-mail.
+
+```mermaid
+sequenceDiagram
+  participant U as Visiteur
+  participant P as proxy.ts
+  participant A as Auth.js (signIn)
+  participant B as Backend
+  U->>P: n'importe quelle page
+  P-->>U: pas de cookie valide → /connexion?callbackUrl=…
+  U->>A: Continuer avec Discord, puis retour de Discord
+  A->>B: POST /internal/access/check (id, nom, avatar)
+  alt autorisé
+    A-->>U: session ouverte, retour à la page demandée
+  else pas sur la liste
+    A->>B: POST /internal/access/requests
+    A-->>U: /acces?etat=envoyee | pleine | acceptee, sans session
+  else backend injoignable
+    A-->>U: /connexion?error=indisponible, sans session
+  end
+```
+
+- `proxy.ts` est la première barrière : sans cookie de session valide, toute page mène à `/connexion`. Il ne fait aucun appel réseau. Seuls `/connexion`, `/acces`, `/api/auth/*` et les fichiers statiques lui échappent.
+- `requireUser()` (`lib/session.ts`) est la vraie barrière : chaque page et chaque Server Action de l'app l'appelle avant tout. Un layout ne suffirait pas, il n'est pas rejoué à chaque navigation. Sans session il redirige vers `/connexion`, sans accès vers `/acces`. Il rend `userId`, à passer à `backendFetch`.
+- Contrôle d'accès (`features/auth/access.ts`) : un accès confirmé par le backend est gardé en mémoire 2 minutes par compte et par instance du serveur ; un refus n'est jamais gardé, pour qu'une personne tout juste acceptée entre aussitôt. Si le backend est en panne (erreur 5xx ou délai de 5 s dépassé), un accès confirmé depuis moins d'une heure reste valable, avec un nouvel essai toutes les 30 secondes. Toute autre erreur, ou l'absence d'accès connu, remonte à `(app)/error.tsx`.
+- À la connexion, le nom envoyé au backend est le `username` Discord (ce que le fournisseur v4 met dans `user.name`), jamais le nom d'affichage.
+- L'adresse de retour (`callbackUrl`) n'est acceptée que si c'est un chemin du site.
+- Les options d'Auth.js sont construites à chaque requête (`getAuthOptions()`) : `next build` n'a pas besoin des secrets, et un secret absent ou de moins de 32 caractères, ou une `NEXTAUTH_URL` sans `http://` ou `https://`, lève une erreur claire.
+- Variables : `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, et `NEXTAUTH_URL`, l'adresse publique de l'app. Discord doit connaître `<NEXTAUTH_URL>/api/auth/callback/discord`. Sur Vercel, `NEXTAUTH_URL` est à définir pour la preview de `refonte` : sans elle, Auth.js prend l'adresse propre à chaque déploiement, que Discord ne connaît pas.
 
 ### Appels au backend
 
@@ -132,8 +166,10 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-21 : Profil coupé au dernier tiret ; lien de match en paramètre `?match=` du profil.
 - 2026-12-22 : `proxy.ts` à la place de `middleware.ts`, convention dépréciée par Next 16.
 - 2026-12-22 : Région Vercel `cdg1`, comme le backend.
+- 2026-12-22 : Auth.js v4 (stable) plutôt que la v5, encore en bêta : la connexion est la porte d'entrée de l'app. Choix de Matteo.
+- 2026-12-22 : Accès vérifié par `requireUser()` dans chaque page, réponse gardée 2 minutes en mémoire ; `proxy.ts` ne lit que le cookie.
 - 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
 
 ## Questions ouvertes
 
-- Version d'Auth.js : la v5 n'existe qu'en bêta (`next-auth@beta`, 5.0.0-beta.32 le 2026-12-21), la v4 est la version stable. À trancher à la tâche 4 avec la doc Auth.js (Context7).
+_Aucune pour l'instant._
