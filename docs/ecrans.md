@@ -39,7 +39,7 @@ Dans `src/components/ui/` : `Logo` (emblème avec ou sans le texte, à plat sous
 
 | Écran | Route | Contenu |
 |---|---|---|
-| Connexion | `/connexion` | logo, « Accès sur invitation », « Continuer avec Discord » ; message si la connexion n'a pas abouti |
+| Connexion | `/connexion` | logo, « Accès sur invitation », « Continuer avec Discord » précédé de l'icône Discord ; message si la connexion n'a pas abouti |
 | Accès non autorisé | `/acces` | voir ci-dessous ; aucun écran de l'app n'est visible |
 | Accueil | `/` | recherche `Nom#TAG` (EUW), 5 recherches récentes, lien vers les notes du patch, bloc esport |
 | Profil | `/summoner/[riotId]` | voir ci-dessous |
@@ -97,6 +97,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-21 : Pas de bloc méta ; bloc esport à la place.
 - 2026-12-21 : Pas de courbe des LP ; LP par match seulement quand il est certain.
 - 2026-12-21 : Page de connexion avec Discord seul, sans champ e-mail.
+- 2026-12-22 : Icône Discord à gauche du texte du bouton de connexion : logo officiel non modifié, en blanc, décoratif (le texte nomme déjà Discord).
 - 2026-12-21 : Demandes d'accès acceptées ou refusées dans `/admin`, avec nom et avatar Discord ; l'identifiant n'est jamais affiché.
 - 2026-12-21 : « Regarder le stream » pointe vers lolesports.com ; « International » regroupe Worlds et MSI.
 - 2026-12-21 : Lien de match en `?match=<id>` sur le profil, sans page dédiée.

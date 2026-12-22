@@ -34,6 +34,13 @@ describe("SignInPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("shows Discord's mark without adding it to the button's name", async () => {
+    await show({});
+    const button = screen.getByRole("button", { name: fr.auth.continueWithDiscord });
+
+    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("starts the Discord sign-in towards the page that was asked for, once", async () => {
     await show({ callbackUrl: "/summoner/Kazuya-EUW?match=EUW1_1" });
     const button = screen.getByRole("button", { name: fr.auth.continueWithDiscord });
