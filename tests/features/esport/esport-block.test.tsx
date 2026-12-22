@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { EsportBlock, EsportSkeleton } from "@/features/esport/components/esport-block";
 import { getEsport } from "@/features/esport/queries";
 import type { EsportData, Match, Team } from "@/features/esport/types";
@@ -9,7 +9,13 @@ jest.mock("@/features/esport/queries", () => ({ getEsport: jest.fn() }));
 const query = jest.mocked(getEsport);
 const USER = "discord:123456789012345678";
 
-const team = (name: string, code: string | null, gameWins: number | null = null, outcome: Team["outcome"] = null): Team => ({ name, code, gameWins, outcome });
+const team = (name: string, code: string | null, gameWins: number | null = null, outcome: Team["outcome"] = null, image: string | null = null): Team => ({
+  name,
+  code,
+  image,
+  gameWins,
+  outcome,
+});
 const match = (id: string, startTime: string, teams: [Team, Team], extra: Partial<Match> = {}): Match => ({ id, league: "lec", startTime, bestOf: 3, teams, ...extra });
 const data = (parts: Partial<EsportData> = {}): EsportData => ({ live: [], upcoming: [], results: [], standings: [], leaguepedia: false, staleSince: null, ...parts });
 
@@ -126,6 +132,56 @@ describe("EsportBlock", () => {
     expect(screen.getByText("Karmine Corp")).not.toHaveClass("max-sm:sr-only");
   });
 
+  it("shows the logo of a team in place of its short name, and the short name if the logo fails", async () => {
+    const logo = "https://static.lolesports.com/teams/g2.png";
+    query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("G2 Esports", "G2", null, null, logo), team("Fnatic", "FNC")])] }));
+
+    const { container } = await show();
+
+    const row = within(screen.getByRole("region", { name: fr.esport.upcoming })).getByRole("listitem");
+    const image = container.querySelector("img");
+    expect(decodeURIComponent(image?.getAttribute("src") ?? "")).toContain(logo);
+    expect(image).toHaveAttribute("alt", "");
+    expect(within(row).queryByText("G2")).not.toBeInTheDocument();
+    expect(within(row).getByText("FNC")).toBeInTheDocument();
+
+    fireEvent.error(image!);
+
+    expect(container.querySelector("img")).not.toBeInTheDocument();
+    expect(within(row).getByText("G2")).toBeInTheDocument();
+  });
+
+  it("dims the logo of the loser, and leaves its short name readable", async () => {
+    const logo = "https://static.lolesports.com/teams/now.png";
+    query.mockResolvedValue(data({ results: [match("r", "2026-01-11T17:00:00.000Z", [team("Night Owls", "NOW", 1, "loss", logo), team("Nova Blade", "NVB", 2, "win")])] }));
+
+    await show();
+
+    const loser = screen.getByText("Night Owls").parentElement;
+    expect(loser).toHaveClass("[&_img]:opacity-60");
+    expect(loser).not.toHaveClass("opacity-60");
+  });
+
+  it("shows the logos of a live match", async () => {
+    const logo = "https://static.lolesports.com/teams/t1.png";
+    query.mockResolvedValue(data({ live: [match("l", "2026-01-17T17:00:00.000Z", [team("T1", "T1", 1, null, logo), team("Fnatic", "FNC", 0)])] }));
+
+    await show();
+
+    const banner = screen.getByRole("region", { name: fr.esport.liveLabel });
+    expect(decodeURIComponent(banner.querySelector("img")?.getAttribute("src") ?? "")).toContain(logo);
+    expect(within(banner).getByText("T1")).toHaveClass("max-sm:sr-only");
+  });
+
+  it("on a phone, shows the logo alone, the full name kept for screen readers", async () => {
+    const logo = "https://static.lolesports.com/teams/kc.png";
+    query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("Karmine Corp", null, null, null, logo), team("Fnatic", "FNC")])] }));
+
+    await show();
+
+    expect(screen.getByText("Karmine Corp")).toHaveClass("max-sm:sr-only");
+  });
+
   it("has no live banner outside a match", async () => {
     query.mockResolvedValue(data({ results: [match("r", "2026-01-11T17:00:00.000Z", [team("A Team", "AAA", 2, "win"), team("B Team", "BBB", 0, "loss")])] }));
 
@@ -141,8 +197,8 @@ describe("EsportBlock", () => {
           {
             league: "lec",
             rows: [
-              { rank: 1, name: "Rift Wolves", code: "RWL", wins: 4, losses: 0 },
-              { rank: 2, name: "Karmine Corp", code: null, wins: 1, losses: 3 },
+              { rank: 1, name: "Rift Wolves", code: "RWL", image: null, wins: 4, losses: 0 },
+              { rank: 2, name: "Karmine Corp", code: null, image: null, wins: 1, losses: 3 },
             ],
           },
         ],
@@ -158,7 +214,7 @@ describe("EsportBlock", () => {
   });
 
   it("shows one standings card per international league that has one", async () => {
-    const rows = [{ rank: 1, name: "T1", code: "T1", wins: 3, losses: 0 }];
+    const rows = [{ rank: 1, name: "T1", code: "T1", image: null, wins: 3, losses: 0 }];
     query.mockResolvedValue(data({ standings: [{ league: "worlds", rows }, { league: "msi", rows }] }));
 
     await show("international");

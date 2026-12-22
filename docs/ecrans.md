@@ -94,7 +94,9 @@ Ce qui manque n'est pas affiché : pas de carte « Classement » si le classemen
 
 Quand les données viennent de Leaguepedia, le bloc affiche « Données : Leaguepedia, CC BY-SA 3.0 », en lien.
 
-Écarts avec la maquette : les équipes gardent le sigle dans un carré, comme sur la planche, mais sans logo (l'adresse des logos lolesports n'est pas vérifiée) ; sans sigle fourni, le carré montre des initiales. Sur téléphone, une ligne de match montre le sigle seul quand il existe, sinon le nom sous le carré. Le bandeau montre « BO3 » sans le numéro de la partie, que le backend ne donne pas. Les onglets font 44 px de haut au lieu de 40.
+Équipes : le carré montre le logo de l'équipe quand lolesports est la source (images de `static.lolesports.com`, servies par le composant d'image de Next). Sans logo, ou s'il ne charge pas, il montre le sigle, et sans sigle des initiales : c'est le cas avec Leaguepedia, qui ne donne ni l'un ni l'autre. Sur téléphone, une ligne de match montre le carré seul (logo ou sigle) ; s'il n'a que des initiales, le nom passe sous le carré. Le perdant d'un match a son logo atténué, comme son nom.
+
+Écarts avec la maquette : elle dessine des sigles, remplacés par les logos à la demande de Matteo. Le bandeau montre « BO3 » sans le numéro de la partie, que le backend ne donne pas. Les onglets font 44 px de haut au lieu de 40.
 
 ### Profil
 
@@ -129,6 +131,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-21 : « Regarder le stream » pointe vers lolesports.com ; « International » regroupe Worlds et MSI.
 - 2026-12-22 : « International » regroupe aussi First Stand (demande de Matteo).
 - 2026-12-22 : La ligue choisie est dans l'adresse (`?ligue=`), le sélecteur est fait de liens. Sigles d'équipe sans logo pour l'instant.
+- 2026-12-22 : Logos d'équipe dans le bloc esport, sur ordinateur et sur téléphone (demande de Matteo à l'arrêt 2) ; le sigle reste en secours. Le sélecteur qui reste affiché quand la ligue choisie ne répond pas est validé.
 - 2026-12-21 : Lien de match en `?match=<id>` sur le profil, sans page dédiée.
 - 2026-12-21 : Logo dessiné en SVG d'après les maquettes, validé par Matteo au premier arrêt.
 - 2026-12-22 : Palette par défaut de Tailwind retirée, seules les couleurs des maquettes sont disponibles. L'ancien `favicon.ico` (ancien logo) est remplacé par `icon.svg`.

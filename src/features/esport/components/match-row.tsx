@@ -4,22 +4,25 @@ import type { Match, Team } from "../types";
 import { TeamBadge } from "./team-badge";
 
 function TeamSide({ team, side, dim }: { team: Team; side: "left" | "right"; dim: boolean }) {
+  // The square says who the team is when it holds a logo or a short name.
+  const telling = team.image !== null || team.code !== null;
   return (
     <span
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2.5",
         side === "left" && "flex-row-reverse",
-        !team.code && "max-sm:flex-col max-sm:gap-1",
-        dim && "text-ink-muted",
+        !telling && "max-sm:flex-col max-sm:gap-1",
+        // The loser is dimmed: its name and short name by their colour, its logo by its opacity.
+        dim && "text-ink-muted [&_img]:opacity-60",
       )}
     >
       <TeamBadge team={team} />
-      {/* A phone has no room for two full names side by side: the short one, in the square, is
-          enough there. Without one, the name goes under the square, on two lines at most. */}
+      {/* A phone has no room for two full names side by side: the square is enough there.
+          When it only holds initials, the name goes under it, on two lines at most. */}
       <strong
         className={cn(
           "truncate text-sm font-semibold",
-          team.code ? "max-sm:sr-only" : "max-sm:line-clamp-2 max-sm:max-w-full max-sm:text-center max-sm:text-xs max-sm:whitespace-normal",
+          telling ? "max-sm:sr-only" : "max-sm:line-clamp-2 max-sm:max-w-full max-sm:text-center max-sm:text-xs max-sm:whitespace-normal",
         )}
       >
         {team.name}
