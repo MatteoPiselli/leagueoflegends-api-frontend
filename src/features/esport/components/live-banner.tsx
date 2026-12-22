@@ -5,7 +5,7 @@ import type { Match } from "../types";
 import { TeamBadge } from "./team-badge";
 
 const STREAM_URL = "https://lolesports.com";
-// As in a match row, a phone shows the short name alone when there is one.
+// As in a match row, a phone shows the square alone when it holds a logo or a short name.
 const NAME = "truncate text-base font-semibold";
 
 /** A match being played, with the score of the series and the way to watch it. */
@@ -18,11 +18,11 @@ export function LiveBanner({ match }: { match: Match }) {
         {fr.esport.live(fr.esport.leagues[match.league])}
       </p>
       <p className="flex min-w-0 flex-[1_1_360px] items-center justify-center gap-3 sm:gap-4">
-        <strong className={cn(NAME, first.code && "max-sm:sr-only")}>{first.name}</strong>
+        <strong className={cn(NAME, (first.code || first.image) && "max-sm:sr-only")}>{first.name}</strong>
         <TeamBadge team={first} size="lg" />
         <strong className="shrink-0 font-display text-[26px] font-bold">{fr.esport.score(first.gameWins, second.gameWins)}</strong>
         <TeamBadge team={second} size="lg" />
-        <strong className={cn(NAME, second.code && "max-sm:sr-only")}>{second.name}</strong>
+        <strong className={cn(NAME, (second.code || second.image) && "max-sm:sr-only")}>{second.name}</strong>
       </p>
       {match.bestOf ? <span className="text-[13px] text-ink-secondary">{fr.esport.bestOf(match.bestOf)}</span> : null}
       <a href={STREAM_URL} target="_blank" rel="noopener noreferrer" className={buttonClasses({ className: "max-sm:w-full" })}>

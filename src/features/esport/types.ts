@@ -10,6 +10,8 @@ export type Team = {
   name: string;
   /** Short name such as "G2". Leaguepedia has none. */
   code: string | null;
+  /** Logo, on lolesports' image host. Leaguepedia has none. */
+  image: string | null;
   /** Games won in the series. */
   gameWins: number | null;
   outcome: "win" | "loss" | null;
@@ -24,7 +26,7 @@ export type Match = {
   teams: [Team, Team];
 };
 
-export type StandingRow = { rank: number; name: string; code: string | null; wins: number; losses: number };
+export type StandingRow = { rank: number; name: string; code: string | null; image: string | null; wins: number; losses: number };
 export type Standings = { league: BackendLeague; rows: StandingRow[] };
 
 /** Everything the esport block shows for one entry of the picker. */

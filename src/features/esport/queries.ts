@@ -38,6 +38,16 @@ function count(value: unknown): number | null {
 function date(value: unknown): string | null {
   return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : null;
 }
+// The image component refuses, with an error, any address outside the ones allowed in
+// next.config.ts, and any SVG. lolesports writes its logos in http: they are asked in https.
+const LOGO_HOST = "static.lolesports.com";
+function logo(value: unknown): string | null {
+  if (typeof value !== "string" || !URL.canParse(value)) return null;
+  const { protocol, hostname, pathname } = new URL(value);
+  // Outside http(s), a backslash is kept as is and would become a path separator once in https.
+  if ((protocol !== "http:" && protocol !== "https:") || hostname !== LOGO_HOST) return null;
+  return /^\/teams\/[^/\\]+\.(?:png|jpe?g|webp)$/i.test(pathname) ? `https://${LOGO_HOST}${pathname}` : null;
+}
 function list<T>(value: unknown, readOne: (item: unknown) => T | null): T[] {
   return Array.isArray(value) ? value.map(readOne).filter((item) => item !== null) : [];
 }
@@ -47,7 +57,7 @@ function readTeam(value: unknown): Team | null {
   const name = text(value.name, 60);
   if (!name) return null;
   const outcome = value.outcome === "win" || value.outcome === "loss" ? value.outcome : null;
-  return { name, code: text(value.code, 5), gameWins: count(value.gameWins), outcome };
+  return { name, code: text(value.code, 5), image: logo(value.image), gameWins: count(value.gameWins), outcome };
 }
 
 function readMatch(value: unknown): Match | null {
@@ -75,7 +85,7 @@ function readRow(value: unknown): StandingRow | null {
   const name = text(value.name, 60);
   const rank = count(value.rank);
   if (!name || rank === null) return null;
-  return { rank, name, code: text(value.code, 5), wins: count(value.wins) ?? 0, losses: count(value.losses) ?? 0 };
+  return { rank, name, code: text(value.code, 5), image: logo(value.image), wins: count(value.wins) ?? 0, losses: count(value.losses) ?? 0 };
 }
 
 function readStandings(league: BackendLeague, value: unknown): Standings | null {

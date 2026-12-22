@@ -85,13 +85,13 @@ describe("getEsport", () => {
           startTime: "2026-06-12T16:00:00.000Z",
           bestOf: 3,
           teams: [
-            { name: "G2 Esports", code: "G2", gameWins: null, outcome: null },
-            { name: "Fnatic", code: "FNC", gameWins: null, outcome: null },
+            { name: "G2 Esports", code: "G2", image: null, gameWins: null, outcome: null },
+            { name: "Fnatic", code: "FNC", image: null, gameWins: null, outcome: null },
           ],
         },
       ],
       results: [],
-      standings: [{ league: "lec", rows: [{ rank: 1, name: "G2 Esports", code: "G2", wins: 5, losses: 3 }] }],
+      standings: [{ league: "lec", rows: [{ rank: 1, name: "G2 Esports", code: "G2", image: null, wins: 5, losses: 3 }] }],
       leaguepedia: false,
       staleSince: null,
     });
@@ -190,7 +190,48 @@ describe("getEsport", () => {
 
     expect(data?.upcoming.map((one) => one.id)).toEqual(["ok"]);
     expect(data?.results).toEqual([]);
-    expect(data?.standings[0]?.rows).toEqual([{ rank: 1, name: "G2", code: null, wins: 0, losses: 0 }]);
+    expect(data?.standings[0]?.rows).toEqual([{ rank: 1, name: "G2", code: null, image: null, wins: 0, losses: 0 }]);
+  });
+
+  it("keeps a logo of lolesports, asked in https", async () => {
+    const withLogo = (image: unknown) => ({ ...match("m", "2026-06-12T16:00:00.000Z"), teams: [{ ...team("G2 Esports", "G2"), image }, team("Fnatic", "FNC")] });
+    const logoOf = async (image: unknown) => {
+      backend({ "/api/esport/lec/schedule": schedule({ upcoming: [withLogo(image)] }) });
+      return (await read())?.upcoming[0]?.teams[0].image;
+    };
+
+    expect(await logoOf("http://static.lolesports.com/teams/1592591295312_FnaticFNC-02-SingleonDark.png")).toBe(
+      "https://static.lolesports.com/teams/1592591295312_FnaticFNC-02-SingleonDark.png",
+    );
+    expect(await logoOf("https://static.lolesports.com/teams/g2.webp?size=40#x")).toBe("https://static.lolesports.com/teams/g2.webp");
+  });
+
+  it("keeps the logos of the standings", async () => {
+    backend({
+      "/api/esport/lec/schedule": schedule(),
+      "/api/esport/lec/standings": standings([{ rank: 1, name: "G2", code: "G2", image: "http://static.lolesports.com/teams/g2.png", wins: 1, losses: 0 }]),
+    });
+
+    expect((await read())?.standings[0]?.rows[0]?.image).toBe("https://static.lolesports.com/teams/g2.png");
+  });
+
+  it.each([
+    "https://evil.example/teams/g2.png",
+    "https://static.lolesports.com.evil.example/teams/g2.png",
+    "https://static.lolesports.com/other/g2.png",
+    "https://static.lolesports.com/teams/../secret/g2.png",
+    "https://static.lolesports.com/teams/g2.svg",
+    "javascript://static.lolesports.com/teams/g2.png",
+    "foo://static.lolesports.com/teams/a\\..\\..\\x.png",
+    "javascript:alert(1)",
+    "g2.png",
+    42,
+    null,
+  ])("shows no logo for %p", async (image) => {
+    const first = { ...team("G2 Esports", "G2"), image };
+    backend({ "/api/esport/lec/schedule": schedule({ upcoming: [{ ...match("m", "2026-06-12T16:00:00.000Z"), teams: [first, team("Fnatic", "FNC")] }] }) });
+
+    expect((await read())?.upcoming[0]?.teams[0].image).toBeNull();
   });
 
   it("answers null when the schedule is not an object", async () => {
