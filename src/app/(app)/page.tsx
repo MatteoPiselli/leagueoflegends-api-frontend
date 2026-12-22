@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { ADMIN_PATH } from "@/features/admin/types";
+import { EsportBlock, EsportSkeleton } from "@/features/esport/components/esport-block";
+import { LEAGUE_PARAM, leagueFromParam } from "@/features/esport/leagues";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { HeroDecor } from "@/features/search/components/hero-decor";
 import { RecentSearches } from "@/features/search/components/recent-searches";
@@ -13,13 +16,15 @@ import { requireUser } from "@/lib/session";
 
 const PATCH_NOTES_URL = "https://www.leagueoflegends.com/fr-fr/news/tags/patch-notes/";
 
-export default async function HomePage() {
+type HomePageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   const user = await requireUser();
-  const [recent, version] = await Promise.all([getRecentSearches(), getGameVersion()]);
+  const [recent, version, query] = await Promise.all([getRecentSearches(), getGameVersion(), searchParams]);
+  const league = leagueFromParam(query[LEAGUE_PARAM]);
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* The esport block will come under the header, inside this main. */}
       <main className="flex-1">
         <section className="relative overflow-hidden border-b border-hero-line bg-hero">
           <HeroDecor />
@@ -47,6 +52,11 @@ export default async function HomePage() {
             </a>
           </div>
         </section>
+        {/* The search never waits for the esport block. On a change of league the block stays, picker
+            and keyboard focus included, until the new one is ready. */}
+        <Suspense fallback={<EsportSkeleton league={league} />}>
+          <EsportBlock league={league} userId={user.userId} />
+        </Suspense>
       </main>
       <footer className="mx-auto w-full max-w-310 px-4 pb-8 text-xs text-ink-muted sm:px-6">{fr.app.disclaimer}</footer>
     </div>
