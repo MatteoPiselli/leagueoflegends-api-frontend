@@ -107,7 +107,9 @@ sequenceDiagram
   end
 ```
 
-- `proxy.ts` est la première barrière : sans cookie de session valide, toute page mène à `/connexion`. Il ne fait aucun appel réseau. Seuls `/connexion`, `/acces`, `/api/auth/*` et les fichiers statiques lui échappent.
+- `proxy.ts` est la première barrière : sans cookie de session valide, toute page mène à `/connexion`, sauf `/connexion` et `/acces`. Il ne fait aucun appel réseau. Seuls `/api/auth/*` et les fichiers statiques lui échappent.
+- Une seule adresse : l'app répond sur plusieurs adresses (sur Vercel, une par déploiement et une par branche), mais Discord ne renvoie que vers `NEXTAUTH_URL`, et les cookies qui protègent la connexion appartiennent à l'adresse de départ. `proxy.ts` déplace donc toute visite vers `NEXTAUTH_URL` avant le reste. Conséquences : les adresses propres à chaque déploiement de `refonte` mènent toutes à l'adresse de la branche ; sur Vercel, `NEXTAUTH_URL` doit être en `https://` et limitée à la branche `refonte`, sinon la preview de chaque PR renverrait vers `refonte`. Hors Vercel, derrière un proxy qui masque l'adresse publique, cette règle serait à revoir.
+- Si la connexion échoue, `/connexion` affiche le code d'erreur d'Auth.js (`OAuthCallback`, `AccessDenied`…) sous le message ; le détail est dans les journaux du serveur.
 - `requireUser()` (`lib/session.ts`) est la vraie barrière : chaque page et chaque Server Action de l'app l'appelle avant tout. Un layout ne suffirait pas, il n'est pas rejoué à chaque navigation. Sans session il redirige vers `/connexion`, sans accès vers `/acces`. Il rend `userId`, à passer à `backendFetch`.
 - Contrôle d'accès (`features/auth/access.ts`) : un accès confirmé par le backend est gardé en mémoire 2 minutes par compte et par instance du serveur ; un refus n'est jamais gardé, pour qu'une personne tout juste acceptée entre aussitôt. Si le backend est en panne (erreur 5xx ou délai de 5 s dépassé), un accès confirmé depuis moins d'une heure reste valable, avec un nouvel essai toutes les 30 secondes. Toute autre erreur, ou l'absence d'accès connu, remonte à `(app)/error.tsx`.
 - À la connexion, le nom envoyé au backend est le `username` Discord (ce que le fournisseur v4 met dans `user.name`), jamais le nom d'affichage.
@@ -168,6 +170,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-22 : Région Vercel `cdg1`, comme le backend.
 - 2026-12-22 : Auth.js v4 (stable) plutôt que la v5, encore en bêta : la connexion est la porte d'entrée de l'app. Choix de Matteo.
 - 2026-12-22 : Accès vérifié par `requireUser()` dans chaque page, réponse gardée 2 minutes en mémoire ; `proxy.ts` ne lit que le cookie.
+- 2026-12-22 : Toute visite est ramenée à l'adresse de `NEXTAUTH_URL` ; le code d'erreur d'Auth.js est affiché sur `/connexion`.
 - 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
 
 ## Questions ouvertes

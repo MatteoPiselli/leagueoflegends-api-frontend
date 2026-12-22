@@ -66,6 +66,16 @@ describe("SignInPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(message);
   });
 
+  it("shows the code of a failed step, and only a code", async () => {
+    await show({ error: "OAuthCallback" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Code : OAuthCallback");
+  });
+
+  it.each(["indisponible", "<script>alert(1)</script>", "x".repeat(41)])("shows no code for %s", async (error) => {
+    await show({ error });
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Code");
+  });
+
   it("lets the visitor try again when the sign-in could not start", async () => {
     jest.mocked(signIn).mockRejectedValueOnce(new Error("offline"));
     await show();

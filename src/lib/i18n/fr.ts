@@ -13,6 +13,7 @@ export const fr = {
     errors: {
       unavailable: "Le service ne répond pas pour le moment. Réessaie dans quelques minutes.",
       generic: "La connexion avec Discord n'a pas abouti. Réessaie.",
+      code: (code: string) => `Code : ${code}`,
     },
     access: {
       sent: {
