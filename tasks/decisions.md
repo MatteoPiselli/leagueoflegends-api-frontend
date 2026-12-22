@@ -20,4 +20,5 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-21 | 5 recherches récentes dans un cookie, par navigateur ; remplace `localStorage` | [architecture.md](../docs/architecture.md) |
 | 2026-12-21 | Profil à `/summoner/Nom-TAG`, coupé au dernier tiret ; lien de match en `?match=<id>` sur le profil | [architecture.md](../docs/architecture.md) |
 | 2026-12-21 | « International » regroupe Worlds et MSI ; « Regarder le stream » pointe vers lolesports.com | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-22 | Bloc esport sur Leaguepedia seule : plus de bandeau « En direct », de lien de stream ni de classement ; annule « Regarder le stream » | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-21 | Logo « S ruban rouge » dessiné en SVG d'après les maquettes | [ecrans.md](../docs/ecrans.md) |

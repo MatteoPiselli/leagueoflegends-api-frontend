@@ -17,7 +17,7 @@ const team = (name: string, code: string | null, gameWins: number | null = null,
   outcome,
 });
 const match = (id: string, startTime: string, teams: [Team, Team], extra: Partial<Match> = {}): Match => ({ id, league: "lec", startTime, bestOf: 3, teams, ...extra });
-const data = (parts: Partial<EsportData> = {}): EsportData => ({ live: [], upcoming: [], results: [], standings: [], leaguepedia: false, staleSince: null, ...parts });
+const data = (parts: Partial<EsportData> = {}): EsportData => ({ upcoming: [], results: [], staleSince: null, ...parts });
 
 const show = async (league: Parameters<typeof EsportBlock>[0]["league"] = null) => render(await EsportBlock({ league, userId: USER }));
 
@@ -99,30 +99,6 @@ describe("EsportBlock", () => {
     expect(within(row).getByText("Nova Blade").parentElement).not.toHaveClass("text-ink-muted");
   });
 
-  it("shows a live match with its score and the way to watch it", async () => {
-    query.mockResolvedValue(data({ live: [match("l", "2026-01-17T17:00:00.000Z", [team("Rift Wolves", "RWL", 1), team("Nova Blade", "NVB", 0)], { league: "msi" })] }));
-
-    await show("international");
-
-    const banner = screen.getByRole("region", { name: fr.esport.liveLabel });
-    expect(banner).toHaveTextContent("En direct · MSI");
-    expect(banner).toHaveTextContent("1 – 0");
-    expect(banner).toHaveTextContent("BO3");
-    const link = within(banner).getByRole("link", { name: fr.esport.watch });
-    expect(link).toHaveAttribute("href", "https://lolesports.com");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  });
-
-  it("shows a dash for a score the source does not give", async () => {
-    query.mockResolvedValue(data({ live: [match("l", "2026-01-17T17:00:00.000Z", [team("Rift Wolves", "RWL"), team("Nova Blade", "NVB")])] }));
-
-    await show();
-
-    const banner = screen.getByRole("region", { name: fr.esport.liveLabel });
-    expect(within(banner).getByText("–")).toBeInTheDocument();
-    expect(banner).not.toHaveTextContent("0 – 0");
-  });
-
   it("on a phone, shows the short name alone when there is one, else the full name", async () => {
     query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("G2 Esports", "G2"), team("Karmine Corp", null)])] }));
 
@@ -133,14 +109,15 @@ describe("EsportBlock", () => {
   });
 
   it("shows the logo of a team in place of its short name, and the short name if the logo fails", async () => {
-    const logo = "https://static.lolesports.com/teams/g2.png";
+    const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/G2.png/revision/latest/scale-to-width-down/96?cb=1";
     query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("G2 Esports", "G2", null, null, logo), team("Fnatic", "FNC")])] }));
 
     const { container } = await show();
 
     const row = within(screen.getByRole("region", { name: fr.esport.upcoming })).getByRole("listitem");
     const image = container.querySelector("img");
-    expect(decodeURIComponent(image?.getAttribute("src") ?? "")).toContain(logo);
+    // The browser asks Leaguepedia itself, without the image optimizer.
+    expect(image).toHaveAttribute("src", logo);
     expect(image).toHaveAttribute("alt", "");
     expect(within(row).queryByText("G2")).not.toBeInTheDocument();
     expect(within(row).getByText("FNC")).toBeInTheDocument();
@@ -151,17 +128,8 @@ describe("EsportBlock", () => {
     expect(within(row).getByText("G2")).toBeInTheDocument();
   });
 
-  it("lets the browser ask a logo of Leaguepedia itself, without the image optimizer", async () => {
-    const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/Team_Vitalitylogo_square.png/revision/latest/scale-to-width-down/96?cb=1";
-    query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("Team Vitality", "VIT", null, null, logo), team("Fnatic", "FNC")])] }));
-
-    const { container } = await show();
-
-    expect(container.querySelector("img")).toHaveAttribute("src", logo);
-  });
-
   it("dims the logo of the loser, and leaves its short name readable", async () => {
-    const logo = "https://static.lolesports.com/teams/now.png";
+    const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/NOW.png/revision/latest/scale-to-width-down/96";
     query.mockResolvedValue(data({ results: [match("r", "2026-01-11T17:00:00.000Z", [team("Night Owls", "NOW", 1, "loss", logo), team("Nova Blade", "NVB", 2, "win")])] }));
 
     await show();
@@ -171,19 +139,8 @@ describe("EsportBlock", () => {
     expect(loser).not.toHaveClass("opacity-60");
   });
 
-  it("shows the logos of a live match", async () => {
-    const logo = "https://static.lolesports.com/teams/t1.png";
-    query.mockResolvedValue(data({ live: [match("l", "2026-01-17T17:00:00.000Z", [team("T1", "T1", 1, null, logo), team("Fnatic", "FNC", 0)])] }));
-
-    await show();
-
-    const banner = screen.getByRole("region", { name: fr.esport.liveLabel });
-    expect(decodeURIComponent(banner.querySelector("img")?.getAttribute("src") ?? "")).toContain(logo);
-    expect(within(banner).getByText("T1")).toHaveClass("max-sm:sr-only");
-  });
-
   it("on a phone, shows the logo alone, the full name kept for screen readers", async () => {
-    const logo = "https://static.lolesports.com/teams/kc.png";
+    const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/KC.png/revision/latest/scale-to-width-down/96";
     query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("Karmine Corp", null, null, null, logo), team("Fnatic", "FNC")])] }));
 
     await show();
@@ -191,45 +148,36 @@ describe("EsportBlock", () => {
     expect(screen.getByText("Karmine Corp")).toHaveClass("max-sm:sr-only");
   });
 
-  it("has no live banner outside a match", async () => {
-    query.mockResolvedValue(data({ results: [match("r", "2026-01-11T17:00:00.000Z", [team("A Team", "AAA", 2, "win"), team("B Team", "BBB", 0, "loss")])] }));
+  it("shows a dash for a score the source does not give", async () => {
+    query.mockResolvedValue(data({ results: [match("r", "2026-01-11T17:00:00.000Z", [team("Rift Wolves", "RWL", null, "win"), team("Nova Blade", "NVB", null, "loss")])] }));
 
     await show();
 
-    expect(screen.queryByRole("region", { name: fr.esport.liveLabel })).not.toBeInTheDocument();
+    const row = within(screen.getByRole("region", { name: fr.esport.results })).getByRole("listitem");
+    expect(within(row).getByText("–")).toBeInTheDocument();
   });
 
-  it("lists the standings with the record of each team, readable aloud", async () => {
+  it("shows both cards when the league has matches to come and results", async () => {
     query.mockResolvedValue(
       data({
-        standings: [
-          {
-            league: "lec",
-            rows: [
-              { rank: 1, name: "Rift Wolves", code: "RWL", image: null, wins: 4, losses: 0 },
-              { rank: 2, name: "Karmine Corp", code: null, image: null, wins: 1, losses: 3 },
-            ],
-          },
-        ],
+        upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("Iron Crows", "ICR"), team("Solar Kings", "SLK")])],
+        results: [match("r", "2026-01-11T17:00:00.000Z", [team("A Team", "AAA", 2, "win"), team("B Team", "BBB", 0, "loss")])],
       }),
     );
 
     await show();
 
-    const rows = within(screen.getByRole("region", { name: "Classement · LEC" })).getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("1RWLRift Wolves4 – 04 victoires, 0 défaite");
-    // Without a short name from the source, the square shows initials.
-    expect(rows[1]).toHaveTextContent("2KCKarmine Corp1 – 31 victoire, 3 défaites");
+    expect(screen.getByRole("region", { name: fr.esport.upcoming })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: fr.esport.results })).toBeInTheDocument();
+    expect(screen.queryByText(fr.esport.empty)).not.toBeInTheDocument();
   });
 
-  it("shows one standings card per international league that has one", async () => {
-    const rows = [{ rank: 1, name: "T1", code: "T1", image: null, wins: 3, losses: 0 }];
-    query.mockResolvedValue(data({ standings: [{ league: "worlds", rows }, { league: "msi", rows }] }));
+  it("credits Leaguepedia, even without a match", async () => {
+    query.mockResolvedValue(data());
 
-    await show("international");
+    await show();
 
-    expect(screen.getByRole("region", { name: "Classement · Worlds" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Classement · MSI" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: fr.esport.leaguepedia })).toHaveAttribute("href", "https://lol.fandom.com/");
   });
 
   it("says so when the league has no match to show", async () => {
@@ -239,22 +187,6 @@ describe("EsportBlock", () => {
 
     expect(screen.getByText(fr.esport.empty)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: fr.esport.upcoming })).not.toBeInTheDocument();
-  });
-
-  it("credits Leaguepedia when the matches come from it", async () => {
-    query.mockResolvedValue(data({ leaguepedia: true }));
-
-    await show();
-
-    expect(screen.getByRole("link", { name: fr.esport.leaguepedia })).toHaveAttribute("href", "https://lol.fandom.com/");
-  });
-
-  it("has no credit line for the main source", async () => {
-    query.mockResolvedValue(data());
-
-    await show();
-
-    expect(screen.queryByText(fr.esport.leaguepedia)).not.toBeInTheDocument();
   });
 
   it("gives the date of the data when the source stopped answering", async () => {
