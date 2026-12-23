@@ -1,0 +1,162 @@
+import { render, screen, within } from "@testing-library/react";
+import { MatchList } from "@/features/matches/components/match-list";
+import { groupByDay } from "@/features/matches/days";
+import { getMatches } from "@/features/matches/queries";
+import type { MatchRow } from "@/features/matches/types";
+import { getChampionsByKey } from "@/lib/ddragon";
+import { fr } from "@/lib/i18n/fr";
+
+jest.mock("@/features/matches/queries", () => ({ getMatches: jest.fn() }));
+
+jest.mock("@/lib/ddragon", () => ({
+  ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
+  getGameVersion: jest.fn(async () => "16.24.1"),
+  getChampionsByKey: jest.fn(),
+}));
+
+const query = jest.mocked(getMatches);
+const USER = "discord:123456789012345678";
+const PUUID = "p".repeat(78);
+// 13:00 in Paris on 23 December.
+const NOW = new Date("2026-12-23T12:00:00.000Z");
+const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): MatchRow => ({
+  matchId,
+  queueId: 420,
+  endedAt,
+  durationSeconds: 1694,
+  remake: false,
+  win: true,
+  lpChange: null,
+  championId: 62,
+  championName: "MonkeyKing",
+  kills: 9,
+  deaths: 2,
+  assists: 7,
+  cs: 231,
+  visionScore: 22,
+  items: [3089, 3020, 0, 0, 0, 0, 3363],
+  ...over,
+});
+const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>) => render(await MatchList({ puuid: PUUID, userId: USER, queue, after }));
+const list = () => screen.getByRole("region", { name: fr.profile.matches.title });
+const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "nextTick", "setImmediate", "queueMicrotask"] });
+  query.mockReset();
+  jest.mocked(getChampionsByKey).mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
+});
+
+afterEach(() => jest.useRealTimers());
+
+describe("groupByDay", () => {
+  it("groups the matches by the day they ended on in France, a remake counting for nobody", () => {
+    const days = groupByDay([
+      match("a", "2026-12-23T10:00:00.000Z"),
+      match("b", "2026-12-22T23:30:00.000Z", { win: false }),
+      match("c", "2026-12-22T22:30:00.000Z", { remake: true }),
+      match("d", "2026-12-22T09:00:00.000Z", { win: false }),
+    ]);
+
+    expect(days.map((day) => [day.date, day.wins, day.losses, day.matches.map(({ matchId }) => matchId)])).toEqual([
+      // 00:30 in Paris is already the 23rd.
+      ["2026-12-23", 1, 1, ["a", "b"]],
+      ["2026-12-22", 0, 1, ["c", "d"]],
+    ]);
+  });
+});
+
+describe("MatchList", () => {
+  it("lists the matches by day with the record of each day", async () => {
+    query.mockResolvedValue([
+      match("a", "2026-12-23T10:00:00.000Z", { lpChange: 22 }),
+      match("b", "2026-12-23T08:00:00.000Z", { win: false, queueId: 440, lpChange: -18, kills: 2, deaths: 0, assists: 5, championId: 4, championName: "TwistedFate" }),
+      match("c", "2026-12-22T20:00:00.000Z", { queueId: 9999 }),
+      match("d", "2026-12-20T20:00:00.000Z", { remake: true, win: false, lpChange: 0, durationSeconds: 190 }),
+    ]);
+
+    await show();
+
+    expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
+    expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent)).toEqual([
+      "Aujourd'hui1 V · 1 D1 victoire, 1 défaite",
+      "Hier1 V · 0 D1 victoire, 0 défaite",
+      // A day of remakes only has no record.
+      "Dimanche 20 décembre",
+    ]);
+    expect(within(list()).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Victoire+22 LPSolo/Duoil y a 2 h · 28:14Wukong9 / 2 / 78,0 KDA231 CSVision 22",
+      // Without Data Dragon's name, the one of the match; no death, no ratio.
+      "Défaite\u221218 LPFlexil y a 4 h · 28:14TwistedFate2 / 0 / 5KDA parfait231 CSVision 22",
+      // No LP when the backend gives none; a queue the app has no name for.
+      "VictoireAutre modeil y a 16 h · 28:14Wukong9 / 2 / 78,0 KDA231 CSVision 22",
+      // Nobody wins or loses a remake, whatever the match says, and its ratio means nothing.
+      "Partie annuléeSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CSVision 22",
+    ]);
+  });
+
+  it("writes the result in words, with the color of the result behind", async () => {
+    query.mockResolvedValue([match("a", "2026-12-23T10:00:00.000Z"), match("b", "2026-12-23T09:00:00.000Z", { win: false }), match("c", "2026-12-23T08:00:00.000Z", { remake: true })]);
+
+    await show();
+
+    const [won, lost, remade] = within(list()).getAllByRole("listitem");
+    expect(won).toHaveClass("bg-win-surface");
+    expect(within(won as HTMLElement).getByText("Victoire")).toHaveClass("text-win");
+    expect(lost).toHaveClass("bg-loss-surface");
+    expect(within(lost as HTMLElement).getByText("Défaite")).toHaveClass("text-loss");
+    expect(remade).toHaveClass("bg-surface");
+  });
+
+  it("draws the champion and the items of Data Dragon, an empty slot staying empty", async () => {
+    query.mockResolvedValue([match("a", "2026-12-23T10:00:00.000Z")]);
+
+    await show();
+
+    const images = [...list().querySelectorAll("img")].map(src);
+    expect(images).toHaveLength(4);
+    expect(images[0]).toContain("/cdn/16.24.1/img/champion/MonkeyKing.png");
+    expect(images.slice(1).map((image) => /item\/(\d+)\.png/.exec(image)?.[1])).toEqual(["3089", "3020", "3363"]);
+  });
+
+  it("explains the missing LP where ranked matches can be listed", async () => {
+    query.mockResolvedValue([match("a", "2026-12-23T10:00:00.000Z")]);
+
+    const { unmount } = await show("solo");
+    expect(screen.getByText(fr.profile.matches.lpNote)).toBeInTheDocument();
+    unmount();
+
+    await show("normal");
+    expect(screen.queryByText(fr.profile.matches.lpNote)).not.toBeInTheDocument();
+  });
+
+  it("waits for the read it is given before asking for its own", async () => {
+    let release = () => {};
+    const after = new Promise<void>((resolve) => (release = resolve));
+    query.mockResolvedValue([]);
+
+    const shown = show("solo", after);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(query).not.toHaveBeenCalled();
+    release();
+    await shown;
+
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when the queue has no recent match", async () => {
+    query.mockResolvedValue([]);
+
+    await show("flex");
+
+    expect(screen.getByText(fr.profile.matches.empty)).toBeInTheDocument();
+  });
+
+  it("says when the matches could not be read", async () => {
+    query.mockResolvedValue("busy");
+
+    await show();
+
+    expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
+  });
+});

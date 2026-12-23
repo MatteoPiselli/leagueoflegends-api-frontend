@@ -33,6 +33,22 @@ export function formatHour(iso: string): string {
   return format(HOUR, iso);
 }
 
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...PARIS });
+
+/** The day a moment falls on in France, as "2026-12-23"; empty for a date that cannot be read. */
+export function parisDay(iso: string): string {
+  return format(DAY_KEY, iso);
+}
+
+/** "Aujourd'hui", "Hier", then "Samedi 17 janvier". `day` is what `parisDay` gives. */
+export function formatDayName(day: string, now: Date = new Date()): string {
+  const today = parisDay(now.toISOString());
+  if (day === today) return fr.dates.today;
+  // One calendar day back from the day itself: 24 hours back from now is wrong on the days the clocks change.
+  if (day === new Date(Date.parse(today) - DAY_MS).toISOString().slice(0, 10)) return fr.dates.yesterday;
+  return formatWeekDay(day);
+}
+
 const MINUTE = 60_000;
 const HOUR_MS = 60 * MINUTE;
 const DAY_MS = 24 * HOUR_MS;

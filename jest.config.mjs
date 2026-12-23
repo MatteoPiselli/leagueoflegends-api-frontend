@@ -10,19 +10,20 @@ const shared = {
 };
 
 // Server code (.test.ts) runs in Node, components (.test.tsx) in jsdom.
+// No <rootDir> in the globs: on Windows, a checkout under a folder whose name starts with a dot would match nothing.
 const [server, components] = await Promise.all([
   createJestConfig({
     ...shared,
     displayName: "server",
     testEnvironment: "node",
-    testMatch: ["<rootDir>/tests/**/*.test.ts"],
+    testMatch: ["**/tests/**/*.test.ts"],
   })(),
   createJestConfig({
     ...shared,
     displayName: "components",
     testEnvironment: "jsdom",
     setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
-    testMatch: ["<rootDir>/tests/**/*.test.tsx"],
+    testMatch: ["**/tests/**/*.test.tsx"],
   })(),
 ]);
 

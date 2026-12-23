@@ -26,3 +26,18 @@ export function formatCompact(value: number): string {
   if (value >= 1_000) return `${WHOLE.format(Math.round(value / 1_000))}${NBSP}k`;
   return WHOLE.format(value);
 }
+
+/** `1694` seconds → "28:14"; past the hour, "1:02:07". */
+export function formatDuration(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const two = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(whole % 60)}` : `${minutes}:${two(whole % 60)}`;
+}
+
+/** `22` → "+22", `-18` → "−18" with a true minus sign, `0` → "0". */
+export function formatSigned(value: number): string {
+  if (value === 0) return "0";
+  return `${value > 0 ? "+" : "\u2212"}${WHOLE.format(Math.abs(value))}`;
+}

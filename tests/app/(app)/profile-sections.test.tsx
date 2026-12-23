@@ -13,6 +13,8 @@ jest.mock("@/features/ranked/components/ranked-cards", () => ({ RankedCards: (pr
 jest.mock("@/features/masteries/components/masteries-card", () => ({ MasteriesCard: (props: Record<string, unknown>) => stub("masteries")(props), MasteriesSkeleton: () => null }));
 jest.mock("@/features/champion-stats/components/champions-card", () => ({ ChampionsCard: (props: Record<string, unknown>) => stub("champions")(props), ChampionsSkeleton: () => null }));
 jest.mock("@/features/insights/components/roles-card", () => ({ RolesCard: (props: Record<string, unknown>) => stub("roles")(props), RolesSkeleton: () => null }));
+jest.mock("@/features/insights/components/summary-card", () => ({ SummaryCard: (props: Record<string, unknown>) => stub("summary")(props), SummarySkeleton: () => null }));
+jest.mock("@/features/matches/components/match-list", () => ({ MatchList: (props: Record<string, unknown>) => stub("matches")(props), MatchListSkeleton: () => null }));
 jest.mock("@/features/insights/components/played-with-card", () => ({ PlayedWithCard: (props: Record<string, unknown>) => stub("mates")(props), PlayedWithSkeleton: () => null }));
 
 const USER = "discord:123456789012345678";
@@ -35,12 +37,22 @@ describe("ProfileSections", () => {
     const { container } = await show("flex");
 
     expect(getSummoner).toHaveBeenCalledWith("mid or feed", "fr1", USER);
-    expect([...container.querySelectorAll("[data-testid]")].map((element) => element.getAttribute("data-testid"))).toEqual(["ranked", "champions", "roles", "mates", "masteries"]);
+    expect([...container.querySelectorAll("[data-testid]")].map((element) => element.getAttribute("data-testid"))).toEqual(["ranked", "champions", "roles", "mates", "masteries", "summary", "matches"]);
     expect(card("ranked")).toEqual({ puuid: PUUID, userId: USER });
     expect(card("masteries")).toEqual({ puuid: PUUID, userId: USER });
     expect(card("champions")).toEqual({ puuid: PUUID, userId: USER, queue: "flex", after: {} });
     expect(card("roles")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
     expect(card("mates")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
+    expect(card("summary")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
+    expect(card("matches")).toEqual({ puuid: PUUID, userId: USER, queue: "flex", after: {} });
+  });
+
+  it("puts the choice of the queue between the summary and the matches", async () => {
+    await show("flex");
+
+    const picker = screen.getByRole("navigation", { name: fr.profile.queues.label });
+    expect(screen.getByTestId("summary").compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(picker.compareDocumentPosition(screen.getByTestId("matches")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("offers the four queues, on the address Riot spells", async () => {
@@ -62,11 +74,13 @@ describe("ProfileSections", () => {
     expect(card("roles")).toEqual({ puuid: PUUID, userId: USER, queue: "all" });
   });
 
-  it("has the champions wait for the read of the same matches the other cards make", async () => {
+  it("has the champions and the matches wait for the read of the same matches the other cards make", async () => {
     await show("all");
 
+    expect(insights).toHaveBeenCalledTimes(1);
     expect(insights).toHaveBeenCalledWith(PUUID, "all", USER);
     expect(received.champions?.after).toBe(insightsRead);
+    expect(received.matches?.after).toBe(insightsRead);
   });
 
   it("draws nothing for a player who could not be read", async () => {
