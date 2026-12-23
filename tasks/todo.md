@@ -62,7 +62,11 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Ligne de match : résultat écrit, LP quand le backend les donne, file, durée, date, champion, KDA, CS, vision, objets
    - [x] Sélecteur de file déplacé dans la colonne de droite, entre le résumé et les matchs
    - [x] Squelettes, état vide et état d'erreur ; tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
-11. [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match » (`?match=<id>`, le match s'ouvre déplié). **Arrêt 3.**
+11. [ ] Profil : détail d'un match en une seule vue. Le bouton « Copier le lien du match » et le lien `?match=<id>` sont retirés à la demande de Matteo (2026-12-23). **Arrêt 3.**
+    - [x] Lecture des dix joueurs d'un match (`features/matches/types.ts`) : la liste les porte déjà, aucun appel de plus pour déplier
+    - [x] Sorts d'invocateur et runes depuis Data Dragon (`lib/ddragon.ts`), noms en français
+    - [x] Bouton qui déplie une ligne (composant client, `aria-expanded`) et vue du détail : deux équipes avec leur score et leur or, champion, sorts, runes, Riot ID en lien, KDA, barre de dégâts, objets
+    - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
 

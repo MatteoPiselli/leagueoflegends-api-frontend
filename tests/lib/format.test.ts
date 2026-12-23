@@ -1,4 +1,4 @@
-import { formatCompact, formatDecimal, formatPercent, winrateOf, formatDuration, formatSigned } from "@/lib/format";
+import { formatCompact, formatDecimal, formatKilo, formatPercent, winrateOf, formatDuration, formatSigned } from "@/lib/format";
 
 describe("formats", () => {
   it("writes decimals with a comma and one digit", () => {
@@ -20,6 +20,20 @@ describe("formats", () => {
     [1_250_000, "1,3\u00a0M"],
   ])("shortens %d to %s", (value, text) => {
     expect(formatCompact(value)).toBe(text);
+  });
+
+  it.each([
+    [0, "0"],
+    [950, "950"],
+    [999, "999"],
+    // From a thousand on, always one decimal: two players a few hundred apart still differ.
+    [1000, "1,0\u00a0k"],
+    [29_412, "29,4\u00a0k"],
+    [29_450, "29,5\u00a0k"],
+    [62_449, "62,4\u00a0k"],
+    [99_960, "100,0\u00a0k"],
+  ])("writes the %d of a match as %s", (value, text) => {
+    expect(formatKilo(value)).toBe(text);
   });
 
   it("has no winrate without a game", () => {

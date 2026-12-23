@@ -1,4 +1,4 @@
-import { isAmount, isCount, isRecord } from "@/lib/read";
+import { isAmount, isCount, isRecord, readList } from "@/lib/read";
 
 /** One match as its row shows it: the game, and what the player of the profile did in it. */
 export type MatchRow = {
@@ -24,6 +24,27 @@ export type MatchRow = {
   visionScore: number;
   /** Seven slots, the trinket last; 0 for an empty one. */
   items: number[];
+  /** Everyone in the match, for its detail; `null` when one of them cannot be read: the row stays, without a detail. */
+  players: MatchPlayer[] | null;
+};
+
+/** What a match says of one player: the row shows it for the player of the profile, the detail for all of them. */
+type PlayerStats = Pick<MatchRow, "win" | "championId" | "championName" | "kills" | "deaths" | "assists" | "cs" | "visionScore" | "items">;
+
+/** One of the players of a match, as its detail shows them. */
+export type MatchPlayer = PlayerStats & {
+  puuid: string;
+  gameName: string;
+  tagLine: string;
+  /** 100 for the blue side, 200 for the red one. */
+  teamId: number;
+  gold: number;
+  damageToChampions: number;
+  /** Riot's ids of the two summoner spells. */
+  summonerSpells: [number, number];
+  /** Riot's ids of the keystone and of the second rune tree; 0 in a mode without runes. */
+  keystone: number;
+  secondaryStyle: number;
 };
 
 /** Ranked matches that two readings of the player's LP enclose, with the LP they moved together. */
@@ -43,6 +64,28 @@ export type MatchPage = {
 
 const ITEM_SLOTS = 7;
 
+function readStats(player: Record<string, unknown>): PlayerStats | null {
+  const { win, championId, championName, kills, deaths, assists, cs, visionScore, items } = player;
+  if (typeof win !== "boolean" || !isCount(championId) || typeof championName !== "string") return null;
+  if (!isCount(kills) || !isCount(deaths) || !isCount(assists) || !isCount(cs) || !isCount(visionScore)) return null;
+  // An item goes into an image address: whole numbers only.
+  if (!Array.isArray(items) || items.length !== ITEM_SLOTS || !items.every(isCount)) return null;
+  return { win, championId, championName, kills, deaths, assists, cs, visionScore, items };
+}
+
+function readPlayer(value: unknown): MatchPlayer | null {
+  if (!isRecord(value)) return null;
+  const stats = readStats(value);
+  if (!stats) return null;
+  const { puuid, gameName, tagLine, teamId, gold, damageToChampions, summonerSpells, keystone, secondaryStyle } = value;
+  if (typeof puuid !== "string" || typeof gameName !== "string" || typeof tagLine !== "string") return null;
+  if (!isCount(teamId) || !isCount(gold) || !isCount(damageToChampions) || !isCount(keystone) || !isCount(secondaryStyle)) return null;
+  const [firstSpell, secondSpell]: unknown[] = Array.isArray(summonerSpells) ? summonerSpells : [];
+  if (!isCount(firstSpell) || !isCount(secondSpell)) return null;
+  return { ...stats, puuid, gameName, tagLine, teamId, gold, damageToChampions, summonerSpells: [firstSpell, secondSpell], keystone, secondaryStyle };
+}
+
+/** A match of the backend as its row shows it; "absent" when the player is not in it: there would be nothing of theirs to show. */
 function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
   if (!isRecord(value)) return null;
   const { matchId, queueId, endedAt, durationSeconds, remake, participants, lpChange } = value;
@@ -50,27 +93,18 @@ function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
   if (!isAmount(durationSeconds) || typeof remake !== "boolean" || !Array.isArray(participants)) return null;
   const player: unknown = participants.find((participant) => isRecord(participant) && participant.puuid === puuid);
   if (!isRecord(player)) return "absent";
-  const { win, championId, championName, kills, deaths, assists, cs, visionScore, items } = player;
-  if (typeof win !== "boolean" || !isCount(championId) || typeof championName !== "string") return null;
-  if (!isCount(kills) || !isCount(deaths) || !isCount(assists) || !isCount(cs) || !isCount(visionScore)) return null;
-  // An item goes into an image address: whole numbers only.
-  if (!Array.isArray(items) || items.length !== ITEM_SLOTS || !items.every(isCount)) return null;
+  const stats = readStats(player);
+  if (!stats) return null;
+  // The detail is an extra: a player that cannot be read takes it away, not the row.
   return {
     matchId,
     queueId,
     endedAt,
     durationSeconds,
     remake,
-    win,
     lpChange: Number.isSafeInteger(lpChange) ? (lpChange as number) : null,
-    championId,
-    championName,
-    kills,
-    deaths,
-    assists,
-    cs,
-    visionScore,
-    items,
+    ...stats,
+    players: readList(participants, readPlayer),
   };
 }
 

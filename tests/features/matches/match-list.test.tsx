@@ -1,10 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MatchList } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
 import { getMatches } from "@/features/matches/queries";
 import type { LpGroup, MatchRow } from "@/features/matches/types";
-import { getChampionsByKey } from "@/lib/ddragon";
+import { getChampionsByKey, getRunes, getSummonerSpells } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
+import { player, tenPlayers } from "../../helpers/matches";
 
 jest.mock("@/features/matches/queries", () => ({ getMatches: jest.fn() }));
 
@@ -12,6 +13,8 @@ jest.mock("@/lib/ddragon", () => ({
   ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
   getGameVersion: jest.fn(async () => "16.24.1"),
   getChampionsByKey: jest.fn(),
+  getSummonerSpells: jest.fn(),
+  getRunes: jest.fn(),
 }));
 
 const query = jest.mocked(getMatches);
@@ -35,6 +38,7 @@ const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): 
   cs: 231,
   visionScore: 22,
   items: [3089, 3020, 0, 0, 0, 0, 3363],
+  players: null,
   ...over,
 });
 const PATH = "/summoner/Kazuya-EUW";
@@ -46,11 +50,18 @@ const listed = (matches: MatchRow[] | "busy", hasMore = false, lpGroups: LpGroup
 const more = () => screen.queryByRole("link", { name: fr.profile.matches.more });
 const list = () => screen.getByRole("region", { name: fr.profile.matches.title });
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
+/** The rows of the matches, without the players that an unfolded detail lists. */
+const rows = () => screen.getAllByRole("listitem").filter((item) => !item.parentElement?.closest("li"));
+/** The button that unfolds a row, or nothing for a row without a detail. */
+const toggleOf = (row: HTMLElement) => within(row).queryByRole("button", { name: /^Détail du match : / });
+const expanded = () => rows().map((row) => toggleOf(row)?.getAttribute("aria-expanded") ?? null);
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "nextTick", "setImmediate", "queueMicrotask"] });
   query.mockReset();
-  jest.mocked(getChampionsByKey).mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
+  jest.mocked(getChampionsByKey).mockReset().mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
+  jest.mocked(getSummonerSpells).mockReset().mockResolvedValue(new Map([[4, { name: "Saut éclair", image: "SummonerFlash.png" }]]));
+  jest.mocked(getRunes).mockReset().mockResolvedValue(new Map([[8112, { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" }]]));
 });
 
 afterEach(() => jest.useRealTimers());
@@ -293,6 +304,84 @@ describe("MatchList", () => {
 
       expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
       expect(more()).not.toBeInTheDocument();
+    });
+  });
+
+  describe("detail of a match", () => {
+    // The player of the profile is on the red side, which lost.
+    const players = tenPlayers({ 7: { puuid: PUUID, gameName: "Moi", win: false } });
+    const today = (matchId: string, hour: number, over: Partial<MatchRow> = {}) => match(matchId, `2026-12-23T${String(hour).padStart(2, "0")}:00:00.000Z`, { players, win: false, ...over });
+
+    it("offers to unfold each match whose players are known, all folded at first", async () => {
+      listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
+
+      await show();
+
+      expect(expanded()).toEqual(["false", "false"]);
+      // Nothing of the detail is drawn yet.
+      expect(screen.queryByText("Moi")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(2);
+    });
+
+    it("names each button after its match, so that two of them never read the same", async () => {
+      listed([today("EUW1_3", 10), today("EUW1_2", 9, { championId: 4, championName: "TwistedFate", kills: 2, deaths: 0, assists: 5 }), today("EUW1_1", 8, { kills: 0, deaths: 11, assists: 1 })]);
+
+      await show();
+
+      expect(rows().map((row) => toggleOf(row)?.getAttribute("aria-label"))).toEqual([
+        fr.profile.matches.detail.toggle("Wukong", "9 / 2 / 7"),
+        // Without Data Dragon's name, the one of the match.
+        "Détail du match : TwistedFate, 2 / 0 / 5",
+        "Détail du match : Wukong, 0 / 11 / 1",
+      ]);
+    });
+
+    it("keeps the name of a button when its match is unfolded", async () => {
+      listed([today("EUW1_3", 10)]);
+      await show();
+      const button = toggleOf(rows()[0] as HTMLElement) as HTMLElement;
+
+      fireEvent.click(button);
+
+      expect(button).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
+      expect(button).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("unfolds the detail of the match clicked, with the names of Data Dragon, and leaves the others folded", async () => {
+      listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
+      await show();
+
+      fireEvent.click(toggleOf(rows()[1] as HTMLElement) as HTMLElement);
+
+      expect(expanded()).toEqual(["false", "true"]);
+      const [, row] = rows();
+      expect(within(row as HTMLElement).getAllByRole("list").map((team) => team.getAttribute("aria-label"))).toEqual(["Victoire · côté bleu", "Défaite · côté rouge"]);
+      expect(within(row as HTMLElement).getAllByRole("list").map((team) => within(team).getAllByRole("listitem").length)).toEqual([5, 5]);
+      expect(within(row as HTMLElement).getByText("Moi").closest("li")).toHaveClass("bg-self");
+      expect(within(row as HTMLElement).getAllByRole("img", { name: "Saut éclair" })).toHaveLength(10);
+      expect(within(row as HTMLElement).getAllByRole("img", { name: "Électrocution" })).toHaveLength(10);
+      expect(getSummonerSpells).toHaveBeenCalledWith("16.24.1");
+      expect(getRunes).toHaveBeenCalledWith("16.24.1");
+      // Its data came with the list.
+      expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, Partial<MatchRow>]>([
+      ["whose players could not be read", { players: null }],
+      // Arena: pairs, not two teams.
+      ["played in more than two teams", { players: Array.from({ length: 16 }, (_, index) => player({ puuid: index === 0 ? PUUID : `p${index}`, teamId: (index % 8) + 1 })) }],
+      ["with more than five players a side", { players: Array.from({ length: 16 }, (_, index) => player({ puuid: index === 0 ? PUUID : `p${index}`, teamId: index < 8 ? 100 : 200, win: index < 8 })) }],
+      // The first Arena, in pairs spread over the two sides: winners and losers on each.
+      ["where a side holds winners and losers", { players: tenPlayers({ 7: { puuid: PUUID }, 2: { win: false }, 8: { win: true } }) }],
+      ["where both sides have the same result", { players: tenPlayers({ 7: { puuid: PUUID } }).map((one) => ({ ...one, win: false })) }],
+    ])("keeps the row of a match %s, with nothing to unfold", async (_what, over) => {
+      listed([today("EUW1_2", 10, over), today("EUW1_1", 8)]);
+
+      await show();
+
+      expect(expanded()).toEqual([null, "false"]);
+      expect(rows()[0]).toHaveTextContent("9 / 2 / 7");
+      expect(within(rows()[0] as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
     });
   });
 });

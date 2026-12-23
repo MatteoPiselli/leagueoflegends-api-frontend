@@ -1,30 +1,26 @@
-import Image from "next/image";
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WinLoss } from "@/components/ui/win-loss";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
-import { getChampionsByKey, getGameVersion, itemUrl, type Champion } from "@/lib/ddragon";
+import { getChampionsByKey, getGameVersion, getRunes, getSummonerSpells } from "@/lib/ddragon";
 import { formatDecimal, formatDuration, formatSigned } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
+import { detailOf, type Lookups } from "../detail";
 import { getMatches } from "../queries";
+import { resultOf } from "../results";
 import type { MatchRow } from "../types";
+import { Items } from "./items";
+import { MatchDisclosure } from "./match-disclosure";
 import { MoreLink } from "./more-link";
 
 const text = fr.profile.matches;
 const stats = fr.profile.stats;
 /** A profile draws one list of matches: its heading can carry a fixed id. */
 const HEADING_ID = "matches-title";
-
-/** How a result is drawn. The word is always written: the color only helps the eye. */
-const RESULTS = {
-  win: { label: text.results.win, row: "bg-win-surface", ink: "text-win" },
-  loss: { label: text.results.loss, row: "bg-loss-surface", ink: "text-loss" },
-  remake: { label: text.results.remake, row: "bg-surface", ink: "text-ink-secondary" },
-} as const;
 
 export function MatchListSkeleton() {
   return (
@@ -38,29 +34,23 @@ export function MatchListSkeleton() {
   );
 }
 
-/** The seven slots of a match, the trinket set a little apart. Decorative: Data Dragon gives no name here. */
-function Items({ version, items }: { version: string; items: number[] }) {
-  return (
-    <div aria-hidden="true" className="flex min-w-45 flex-1 gap-1">
-      {items.map((item, slot) => {
-        const url = itemUrl(version, item);
-        return (
-          <span key={slot} className={cn("block size-7 shrink-0 overflow-hidden rounded-md bg-line-strong", slot === items.length - 1 && "ml-1")}>
-            {url ? <Image src={url} alt="" width={28} height={28} sizes="28px" className="size-full" /> : null}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
+/** What every row needs besides its match. */
+type RowContext = {
+  puuid: string;
+  version: string;
+  lookups: Lookups;
+};
 
-function Match({ match, version, champion }: { match: MatchRow; version: string; champion: Champion | undefined }) {
-  const result = RESULTS[match.remake ? "remake" : match.win ? "win" : "loss"];
+function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRow }) {
+  const result = resultOf(match);
   const ratio = match.deaths > 0 ? stats.kda(formatDecimal((match.kills + match.assists) / match.deaths)) : stats.perfectKda;
   // A few minutes of play say nothing about how the player did.
   const showRatio = !match.remake;
-  return (
-    <li className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-inset px-4 py-3", result.row)}>
+  const champion = lookups.champions.get(match.championId);
+  const score = text.score(match.kills, match.deaths, match.assists);
+  const detail = detailOf(match, puuid, lookups);
+  const row = (
+    <>
       <div className="flex w-27 flex-col gap-0.5 text-xs">
         <strong className={cn("text-[13px] font-semibold", result.ink)}>{result.label}</strong>
         {match.lpChange !== null && !match.remake ? <span className={cn("font-bold", result.ink)}>{text.lp(formatSigned(match.lpChange))}</span> : null}
@@ -70,14 +60,26 @@ function Match({ match, version, champion }: { match: MatchRow; version: string;
       <ChampionIcon version={version} championId={champion?.id ?? match.championName} size={40} className="size-10 rounded-[10px]" />
       <div className="flex w-27 flex-col gap-0.5">
         <span className="sr-only">{champion?.name ?? match.championName}</span>
-        <strong className="font-display text-[17px] font-semibold">{text.score(match.kills, match.deaths, match.assists)}</strong>
+        <strong className="font-display text-[17px] font-semibold">{score}</strong>
         {showRatio ? <span className="text-xs text-ink-muted">{ratio}</span> : null}
       </div>
       <div className="flex w-20 flex-col gap-0.5 text-xs text-ink-secondary">
         <span>{text.cs(match.cs)}</span>
         <span>{text.vision(match.visionScore)}</span>
       </div>
-      <Items version={version} items={match.items} />
+      <Items version={version} items={match.items} size="row" className="min-w-45 flex-1" />
+    </>
+  );
+  return (
+    <li className={cn("overflow-hidden rounded-xl border border-inset", result.row)}>
+      {detail ? (
+        <MatchDisclosure label={text.detail.toggle(champion?.name ?? match.championName, score)} detail={detail} version={version}>
+          {row}
+        </MatchDisclosure>
+      ) : (
+        // No detail to unfold (players unread, or a mode without two teams): the row alone.
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">{row}</div>
+      )}
     </li>
   );
 }
@@ -100,7 +102,10 @@ type MatchListProps = {
 /** The last matches of a queue, grouped by the day they ended on, each day with its record. */
 export async function MatchList({ puuid, userId, queue, count, path, after }: MatchListProps) {
   await after;
-  const [asked, version] = await Promise.all([getMatches(puuid, queue, count, userId), getGameVersion()]);
+  const version = getGameVersion();
+  // Names and images of Data Dragon, kept an hour: asked for at once, awaited when the rows are drawn.
+  const tables = version.then((latest) => Promise.all([getChampionsByKey(latest), getSummonerSpells(latest), getRunes(latest)]));
+  const asked = await getMatches(puuid, queue, count, userId);
   // A longer list that fails should not take away the matches already on screen: the list of
   // before is read again, and the link stays to try once more. Its matches are in the backend's
   // database; only its list of IDs, kept five minutes, may have to be asked from Riot again.
@@ -119,7 +124,8 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
   if (matches.length === 0) {
     return <EmptyCard title={text.title}>{text.empty}</EmptyCard>;
   }
-  const champions = await getChampionsByKey(version);
+  const [champions, spells, runes] = await tables;
+  const context: RowContext = { puuid, version: await version, lookups: { champions, spells, runes } };
   return (
     <section aria-labelledby={HEADING_ID} className="flex flex-col gap-4">
       <h2 id={HEADING_ID} className="sr-only">
@@ -138,7 +144,7 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
           </div>
           <ul className="flex flex-col gap-2">
             {day.matches.map((match) => (
-              <Match key={match.matchId} match={match} version={version} champion={champions.get(match.championId)} />
+              <Match key={match.matchId} match={match} {...context} />
             ))}
           </ul>
         </div>

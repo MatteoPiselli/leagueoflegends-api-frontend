@@ -81,7 +81,7 @@ flowchart LR
 - Mobile d'abord : une colonne, deux à partir de `lg`. Couleurs et espacements dans le thème Tailwind.
 - Historique des 5 dernières recherches dans un cookie, propre à chaque navigateur.
 - Adresse du profil : `/summoner/Nom-TAG`. Le Riot ID est coupé au dernier tiret, parce qu'un tag ne contient jamais de tiret alors qu'un nom peut en contenir.
-- Lien d'un match : `/summoner/Nom-TAG?match=<id>`. Le profil s'ouvre avec ce match déplié ; il n'y a pas de page de match.
+- Pas de page ni de lien pour un match : son détail se déplie dans la liste du profil.
 - Session Auth.js de 30 jours, sans base de données côté Next. L'accès est revérifié auprès du backend à la connexion, puis au plus une fois toutes les 2 minutes : un accès retiré ou expiré est coupé en 2 minutes au pire (une heure si le backend est en panne). Détail dans « Connexion et accès ».
 - Aucune variable d'environnement n'est préfixée par `NEXT_PUBLIC_`. L'URL du backend est dans `BACKEND_URL`.
 - Les tests vivent dans `tests/`, écrits dans la même PR que le code testé. La CI lance lint, typage, tests et build.
@@ -195,8 +195,9 @@ flowchart TD
 - La longueur de la liste vient de `?matchs=` (`matchesFromParam` de `lib/queues.ts`) : 20 par défaut, arrondi au pas de 10 inférieur, borné entre 20 et 100 ; une valeur illisible vaut 20. `MatchList` la passe au backend (`/matches?queue=&count=`), qui répond aussi `hasMore`. Le lien « Charger plus de matchs » (`features/matches/components/more-link.tsx`, composant client pour `useLinkStatus`) pointe vers la même page avec 10 de plus, sans préchargement ni défilement. La clé du `<Suspense>` des matchs ne contient pas la longueur : la liste affichée reste pendant que la suivante arrive.
 - Quota Riot : un clic coûte d'habitude les 10 matchs ajoutés, plus 1 à 3 appels si les listes d'identifiants du backend ont plus de 5 minutes. Le backend plafonne de toute façon à 20 matchs demandés à Riot par réponse ; s'il coupe la liste, il répond `hasMore` et le clic suivant continue, y compris à 100 où le lien garde alors la même adresse.
 - Si la lecture plus longue échoue, `MatchList` relit la longueur précédente et l'affiche avec la raison de l'échec et un lien vers la même longueur pour réessayer. Ses matchs sont dans la base du backend ; seule sa liste d'identifiants, gardée 5 minutes, peut devoir être redemandée à Riot. Si cette seconde lecture échoue aussi, la carte d'erreur remplace la liste.
-- `readMatches` ne garde d'un match que ce que sa ligne montre, pour le joueur du profil retrouvé par son PUUID parmi les dix participants ; un match où il n'est pas est laissé de côté. `lpChange` est gardé s'il est un entier, sinon la ligne n'a pas de LP. `lpGroups` (LP par groupe de matchs) sert au total du jour dans `days.ts` : un groupe compte pour un jour si tous ses matchs y sont listés ; un groupe illisible est laissé de côté. Les numéros d'objet vont dans une adresse d'image : entiers seulement.
+- `readMatches` garde d'un match ce que sa ligne montre, pour le joueur du profil retrouvé par son PUUID parmi les dix participants ; un match où il n'est pas est laissé de côté. `lpChange` est gardé s'il est un entier, sinon la ligne n'a pas de LP. `lpGroups` (LP par groupe de matchs) sert au total du jour dans `days.ts` : un groupe compte pour un jour si tous ses matchs y sont listés ; un groupe illisible est laissé de côté. Les numéros d'objet vont dans une adresse d'image : entiers seulement.
 - Le sélecteur de file et celui des ligues de l'accueil partagent `components/ui/pill-link.tsx`.
+- Détail d'un match : `readMatch` garde aussi les dix joueurs (`players`, `null` si l'un d'eux est illisible : la ligne reste, sans détail). `detailOf` (`features/matches/detail.ts`) en fait sur le serveur ce que la vue dessine : deux équipes, totaux, champions, sorts et runes déjà nommés, lien de profil de chaque joueur. Ce modèle part en propriété vers `MatchDisclosure`, composant client qui porte le bouton et ne dessine `MatchDetailView` qu'une fois le match déplié. Déplier ne lit donc rien. La page embarque le modèle des détails, pas leur dessin : quelques kilo-octets par match avant compression (estimation, non mesurée), ce qui reste acceptable jusqu'aux 100 matchs de la liste la plus longue. Une table commune des sorts, runes et champions l'allégerait si ce poids devenait gênant.
 
 ### Appels au backend
 
@@ -214,7 +215,7 @@ flowchart TD
 
 ### Data Dragon
 
-`lib/ddragon.ts` donne la version du jeu (revérifiée au plus une fois par heure, avec une version de secours si Data Dragon ne répond pas en 3 s), les champions par identifiant numérique, en français, et les adresses des images (icône de profil, champion, objet). Les sorts d'invocateur et les runes seront ajoutés avec le détail d'un match (tâche 11). `next.config.ts` autorise `next/image` à charger les images de `ddragon.leagueoflegends.com`.
+`lib/ddragon.ts` donne la version du jeu (revérifiée au plus une fois par heure, avec une version de secours si Data Dragon ne répond pas en 3 s), les champions par identifiant numérique, en français, et les adresses des images (icône de profil, champion, objet). Il donne aussi les sorts d'invocateur (`summoner.json`) et, pour les runes, les arbres et leurs runes clés (`runesReforged.json`), par identifiant numérique, avec leur nom français et le fichier de leur image ; un nom de fichier qui sort du motif attendu est écarté, puisqu'il entre dans une adresse d'image. `next.config.ts` autorise `next/image` à charger les images de `ddragon.leagueoflegends.com`.
 
 ### CommunityDragon
 
@@ -263,6 +264,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-23 : Emblèmes de rang et écussons de maîtrise lus sur CommunityDragon (`lib/cdragon.ts`), Data Dragon restant la source des champions, objets et icônes de profil. `champion-stats` est lu avec la file choisie, `all` compris.
 - 2026-12-23 : Colonne de droite du profil : `features/matches` lit `/matches` après `insights` ; les jours sont regroupés dans le frontend à partir de cette seule liste, sans le `byDay` du backend. Les globs de Jest ne passent plus par `<rootDir>`, pour que les tests tournent aussi depuis un worktree rangé sous un dossier en `.`.
 - 2026-12-23 : « Charger plus de matchs » par l'adresse (`?matchs=`, 10 par clic, 100 au plus) plutôt que par un état côté client : rendu serveur comme le reste du profil, lien partageable, aucune lecture depuis le navigateur.
+- 2026-12-23 : Détail d'un match déplié côté client à partir des joueurs déjà reçus avec la liste, plutôt que par une lecture au clic ou par l'adresse : dépliage immédiat, aucun appel de plus. À la demande de Matteo, pas de lien vers un match (`?match=`) : remplace la décision du 2026-12-21.
 
 ## Questions ouvertes
 

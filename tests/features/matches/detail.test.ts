@@ -1,0 +1,198 @@
+import { detailOf, type Lookups } from "@/features/matches/detail";
+import type { MatchPlayer, MatchRow } from "@/features/matches/types";
+import { player, tenPlayers } from "../../helpers/matches";
+
+const PUUID = "p7";
+const flash = { name: "Saut éclair", image: "SummonerFlash.png" };
+const ignite = { name: "Embrasement", image: "SummonerDot.png" };
+const electrocute = { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" };
+const sorcery = { name: "Sorcellerie", image: "perk-images/Styles/7202_Sorcery.png" };
+const lookups: Lookups = {
+  champions: new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]),
+  spells: new Map([
+    [4, flash],
+    [14, ignite],
+  ]),
+  runes: new Map([
+    [8112, electrocute],
+    [8200, sorcery],
+  ]),
+};
+const nothing: Lookups = { champions: new Map(), spells: new Map(), runes: new Map() };
+
+const match = (players: MatchPlayer[] | null, over: Partial<MatchRow> = {}): MatchRow => ({
+  matchId: "EUW1_1",
+  queueId: 420,
+  endedAt: "2026-12-23T10:28:14.000Z",
+  durationSeconds: 1694,
+  remake: false,
+  win: false,
+  lpChange: null,
+  championId: 62,
+  championName: "MonkeyKing",
+  kills: 9,
+  deaths: 2,
+  assists: 7,
+  cs: 231,
+  visionScore: 22,
+  items: [3089, 3020, 0, 0, 0, 0, 3363],
+  players,
+  ...over,
+});
+/** The detail of a match with these players, which the tests below expect to have one. */
+const detail = (players: MatchPlayer[], over: Partial<MatchRow> = {}, given = lookups) => {
+  const read = detailOf(match(players, over), PUUID, given);
+  if (!read) throw new Error("no detail");
+  return read;
+};
+const names = (players: { gameName: string }[]) => players.map(({ gameName }) => gameName);
+
+describe("detailOf", () => {
+  it("splits the players in two teams, the blue side first whatever the order of the match", () => {
+    // Riot lists the blue side first; nothing here counts on it.
+    const players = tenPlayers().reverse();
+
+    const { teams } = detail(players);
+
+    expect(teams.map(({ side, win }) => [side, win])).toEqual([
+      ["blue", true],
+      ["red", false],
+    ]);
+    // Inside a team, the order of the match.
+    expect(teams.map((team) => names(team.players))).toEqual([
+      ["Joueur4", "Joueur3", "Joueur2", "Joueur1", "Joueur0"],
+      ["Joueur9", "Joueur8", "Joueur7", "Joueur6", "Joueur5"],
+    ]);
+  });
+
+  it("totals the score and the gold of each team", () => {
+    const players = tenPlayers({
+      0: { kills: 10, deaths: 1, assists: 3, gold: 15_000 },
+      1: { kills: 0, deaths: 0, assists: 0, gold: 0 },
+      5: { kills: 1, deaths: 12, assists: 1, gold: 7_301 },
+    });
+
+    const [blue, red] = detail(players).teams;
+
+    // The others keep the 9 / 2 / 7 and the 12 480 gold of the fixture: three on the blue side, four on the red one.
+    expect(blue).toMatchObject({ kills: 10 + 27, deaths: 1 + 6, assists: 3 + 21, gold: 15_000 + 3 * 12_480 });
+    expect(red).toMatchObject({ kills: 1 + 36, deaths: 12 + 8, assists: 1 + 28, gold: 7_301 + 4 * 12_480 });
+  });
+
+  it("gives the win to the side whose players won, the red one too", () => {
+    const players = tenPlayers().map((one) => ({ ...one, win: !one.win }));
+
+    expect(detail(players).teams.map(({ side, win }) => [side, win])).toEqual([
+      ["blue", false],
+      ["red", true],
+    ]);
+  });
+
+  it("measures the damage bars against the most damage of the whole match, not of a team", () => {
+    const players = tenPlayers({ 2: { damageToChampions: 18_000 }, 8: { damageToChampions: 41_250 } });
+
+    const read = detail(players);
+
+    expect(read.maxDamage).toBe(41_250);
+    expect(read.teams[0]?.players[2]?.damage).toBe(18_000);
+    expect(read.teams[1]?.players[3]?.damage).toBe(41_250);
+  });
+
+  it("has a full length of zero when nobody dealt damage", () => {
+    expect(detail(tenPlayers().map((one) => ({ ...one, damageToChampions: 0 }))).maxDamage).toBe(0);
+  });
+
+  it("marks the player of the profile, and nobody else", () => {
+    const { teams } = detail(tenPlayers());
+
+    expect(teams.flatMap((team) => team.players.filter((one) => one.self).map((one) => one.gameName))).toEqual(["Joueur7"]);
+  });
+
+  it("marks nobody when the player of the profile is not in the match", () => {
+    const read = detailOf(match(tenPlayers()), "someone-else", lookups);
+
+    expect(read?.teams.flatMap((team) => team.players).some((one) => one.self)).toBe(false);
+  });
+
+  it("links each player to their profile, except the ones the search would refuse", () => {
+    const players = tenPlayers({
+      0: { gameName: "Mid Or Feed", tagLine: "FR1" },
+      // A hyphen would move the tag in the address; a player Riot no longer names has no page.
+      1: { gameName: "Kazu-ya", tagLine: "EUW" },
+      2: { gameName: "", tagLine: "" },
+      3: { gameName: "Kazuya", tagLine: "TOOLONG" },
+      4: { gameName: "../admin", tagLine: "EUW" },
+    });
+
+    const [blue, red] = detail(players).teams;
+
+    expect(blue?.players.map((one) => one.href)).toEqual(["/summoner/Mid%20Or%20Feed-FR1", null, null, null, null]);
+    expect(red?.players[0]?.href).toBe("/summoner/Joueur5-EUW");
+    // The name stays as the match gives it, link or not.
+    expect(blue?.players[1]).toMatchObject({ gameName: "Kazu-ya", tagLine: "EUW" });
+  });
+
+  it("names the champion as Data Dragon does, or as the match does when Data Dragon does not know it", () => {
+    const players = tenPlayers({ 0: { championId: 62, championName: "MonkeyKing" }, 1: { championId: 950, championName: "Naafiri" } });
+
+    const [blue] = detail(players).teams;
+
+    expect(blue?.players[0]?.champion).toEqual({ id: "MonkeyKing", name: "Wukong" });
+    expect(blue?.players[1]?.champion).toEqual({ id: "Naafiri", name: "Naafiri" });
+  });
+
+  it("looks up the spells and the runes, a slot staying empty for one Data Dragon does not name", () => {
+    const players = tenPlayers({
+      0: { summonerSpells: [14, 4], keystone: 8112, secondaryStyle: 8200 },
+      // A spell and a keystone out of the files; no runes at all in some modes.
+      1: { summonerSpells: [4, 2202], keystone: 9999, secondaryStyle: 8200 },
+      2: { summonerSpells: [0, 0], keystone: 0, secondaryStyle: 0 },
+    });
+
+    const [blue] = detail(players).teams;
+
+    expect(blue?.players[0]).toMatchObject({ spells: [ignite, flash], keystone: electrocute, secondary: sorcery });
+    expect(blue?.players[1]).toMatchObject({ spells: [flash, null], keystone: null, secondary: sorcery });
+    expect(blue?.players[2]).toMatchObject({ spells: [null, null], keystone: null, secondary: null });
+  });
+
+  it("still gives a detail when Data Dragon gave nothing", () => {
+    const [blue] = detail(tenPlayers(), {}, nothing).teams;
+
+    expect(blue?.players[0]).toMatchObject({ champion: { id: "Ahri", name: "Ahri" }, spells: [null, null], keystone: null, secondary: null, kills: 9, deaths: 2, assists: 7, items: [3089, 3020, 0, 0, 0, 0, 3363] });
+  });
+
+  it("carries the remake of the match", () => {
+    expect(detail(tenPlayers(), { remake: true }).remake).toBe(true);
+    expect(detail(tenPlayers()).remake).toBe(false);
+  });
+
+  it("takes teams smaller than five, as long as one wins and the other loses", () => {
+    const players = [player({ puuid: "a", teamId: 100, win: false }), player({ puuid: "b", teamId: 200, win: true }), player({ puuid: "c", teamId: 200, win: true })];
+
+    expect(detail(players).teams.map((team) => [team.players.length, team.win])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
+
+  it.each<[string, MatchPlayer[] | null]>([
+    ["players that could not be read", null],
+    ["no player at all", []],
+    ["a player on a side that is neither blue nor red", tenPlayers({ 9: { teamId: 300 } })],
+    ["a player without a side", tenPlayers({ 0: { teamId: 0 } })],
+    // Arena: sixteen players, which Riot may still spread over two ids.
+    ["teams of eight", Array.from({ length: 16 }, (_, index) => player({ puuid: `p${index}`, teamId: index < 8 ? 100 : 200, win: index < 8 }))],
+    ["a team of six", [...tenPlayers(), player({ puuid: "p10", teamId: 200, win: false })]],
+    // One side wins whole and the other loses whole, or these are not two teams (the first Arena, in pairs).
+    ["a winner on the side that lost", tenPlayers({ 8: { win: true } })],
+    ["a loser on the side that won", tenPlayers({ 3: { win: false } })],
+    ["a single loser against a side that lost too", tenPlayers().map((one, index) => ({ ...one, win: index === 0 }))],
+    ["two sides that both won", tenPlayers().map((one) => ({ ...one, win: true }))],
+    ["two sides that both lost", tenPlayers().map((one) => ({ ...one, win: false }))],
+    ["an empty red side", tenPlayers().slice(0, 5)],
+    ["an empty blue side", tenPlayers().slice(5)],
+  ])("has no detail for %s", (_what, players) => {
+    expect(detailOf(match(players), PUUID, lookups)).toBeNull();
+  });
+});

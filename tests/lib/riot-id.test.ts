@@ -1,4 +1,4 @@
-import { formatRiotId, parseRiotId, parseRiotIdSlug, profilePath, sameRiotId } from "@/lib/riot-id";
+import { formatRiotId, parseRiotId, parseRiotIdSlug, profileHref, profilePath, sameRiotId } from "@/lib/riot-id";
 
 describe("parseRiotId", () => {
   it.each([
@@ -69,5 +69,33 @@ describe("names made of dots", () => {
 
   it("keeps a name that only contains a dot", () => {
     expect(parseRiotIdSlug("a.b-FR1")).toEqual({ gameName: "a.b", tagLine: "FR1" });
+  });
+});
+
+describe("profileHref", () => {
+  it.each([
+    [{ gameName: "Kazuya", tagLine: "EUW" }, "/summoner/Kazuya-EUW"],
+    [{ gameName: "Mid Or Feed", tagLine: "FR1" }, "/summoner/Mid%20Or%20Feed-FR1"],
+    [{ gameName: "Lumière", tagLine: "FR1" }, "/summoner/Lumi%C3%A8re-FR1"],
+  ])("links to the profile of %p", (riotId, href) => {
+    expect(profileHref(riotId)).toBe(href);
+    // The address leads back to the same player.
+    expect(parseRiotIdSlug(href.slice("/summoner/".length))).toEqual(riotId);
+  });
+
+  it.each([
+    // A player Riot no longer names.
+    { gameName: "", tagLine: "" },
+    { gameName: "Kazuya", tagLine: "" },
+    { gameName: "Kazuya", tagLine: "EUWEST" },
+    // The hyphen would move the tag in the address, the rest would leave the page.
+    { gameName: "Kazu-ya", tagLine: "EUW" },
+    { gameName: "Kazu/ya", tagLine: "EUW" },
+    { gameName: "Kazu#ya", tagLine: "EUW" },
+    { gameName: "Kazuya", tagLine: "E#W" },
+    { gameName: "..", tagLine: "EUW" },
+    { gameName: "a".repeat(17), tagLine: "EUW" },
+  ])("has no page to link to for %p", (riotId) => {
+    expect(profileHref(riotId)).toBeNull();
   });
 });

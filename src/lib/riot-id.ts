@@ -55,3 +55,6 @@ export function parseRiotIdSlug(encoded: string): RiotId | null {
 
 /** Two spellings of the same player: Riot IDs ignore case. */
 export const sameRiotId = (a: RiotId, b: RiotId) => formatRiotId(a).toLowerCase() === formatRiotId(b).toLowerCase();
+
+/** Address of a player's profile, or `null` for a name the search would refuse: there is no page to link to. */
+export const profileHref = (riotId: RiotId) => (isRiotId(parseRiotId(formatRiotId(riotId))) ? profilePath(riotId) : null);

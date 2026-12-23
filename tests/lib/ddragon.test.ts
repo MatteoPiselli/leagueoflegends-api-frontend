@@ -3,9 +3,13 @@ import {
   championSquareUrl,
   getChampionsByKey,
   getGameVersion,
+  getRunes,
+  getSummonerSpells,
   itemUrl,
   patchLabel,
   profileIconUrl,
+  runeUrl,
+  spellUrl,
 } from "@/lib/ddragon";
 
 const fetchMock = jest.fn<Promise<Response>, [string, RequestInit?]>();
@@ -67,6 +71,187 @@ describe("getChampionsByKey", () => {
 
     await expect(getChampionsByKey("16.24.1")).resolves.toEqual(new Map());
   });
+
+  it.each([
+    ["an error status", json({ data: { Aatrox: { key: "266", id: "Aatrox", name: "Aatrox" } } }, 503)],
+    ["an answer that is not JSON", new Response("<html>", { status: 200 })],
+    ["an answer without champions", json(null)],
+    ["an answer without data", json({ type: "champion" })],
+    ["data that is not a set of champions", json({ data: "x" })],
+  ])("returns an empty map on %s", async (_label, answer) => {
+    fetchMock.mockResolvedValue(answer);
+
+    await expect(getChampionsByKey("16.24.1")).resolves.toEqual(new Map());
+  });
+});
+
+describe("entries that are not shaped as expected", () => {
+  it("skips a champion that is not one, and keeps the others", async () => {
+    fetchMock.mockResolvedValue(json({ data: { Broken: null, Text: "x", List: [], Empty: { key: "1", id: "", name: "" }, Aatrox: { key: "266", id: "Aatrox", name: "Aatrox" } } }));
+
+    await expect(getChampionsByKey("16.24.1")).resolves.toEqual(new Map([[266, { id: "Aatrox", name: "Aatrox" }]]));
+  });
+
+  it("skips a spell that is not one, and keeps the others", async () => {
+    const dot = { key: "14", name: "Embrasement", image: { full: "SummonerDot.png" } };
+    fetchMock.mockResolvedValue(json({ data: { Broken: null, Text: "x", NoImage: { key: "4", name: "Saut éclair", image: null }, WrongImage: { key: "4", name: "Saut éclair", image: { full: 4 } }, SummonerDot: dot } }));
+
+    await expect(getSummonerSpells("16.24.1")).resolves.toEqual(new Map([[14, { name: "Embrasement", image: "SummonerDot.png" }]]));
+  });
+
+  it.each([
+    ["no data", { type: "summoner" }],
+    ["data that is a list", { data: [] }],
+    ["data that is nothing", { data: null }],
+  ])("has no spell for a file with %s", async (_label, payload) => {
+    fetchMock.mockResolvedValue(json(payload));
+
+    await expect(getSummonerSpells("16.24.1")).resolves.toEqual(new Map());
+  });
+
+  it("skips what is not a tree, a row or a rune, and keeps the rest", async () => {
+    const tree = (id: number, slots: unknown) => ({ id, name: `Arbre ${id}`, icon: `perk-images/Styles/${id}.png`, slots });
+    const rune = { id: 8112, name: "Électrocution", icon: "perk-images/Styles/Domination/Electrocute/Electrocute.png" };
+    fetchMock.mockResolvedValue(
+      json([
+        null,
+        "x",
+        tree(1, undefined),
+        tree(2, null),
+        tree(3, "x"),
+        tree(4, []),
+        tree(5, [null]),
+        tree(6, [{}]),
+        tree(7, [{ runes: null }]),
+        tree(8, [{ runes: [null, "x", 8112, rune] }]),
+      ]),
+    );
+
+    const runes = await getRunes("16.24.1");
+
+    expect([...runes.keys()]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8112]);
+    expect(runes.get(8112)).toEqual({ name: "Électrocution", image: rune.icon });
+  });
+});
+
+describe("getSummonerSpells", () => {
+  it("indexes the spells by their numeric key, with French names and the file of their image", async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        data: {
+          SummonerFlash: { key: "4", id: "SummonerFlash", name: "Saut éclair", image: { full: "SummonerFlash.png" } },
+          SummonerDot: { key: "14", id: "SummonerDot", name: "Embrasement", image: { full: "SummonerDot.png" } },
+          Summoner_UltBookPlaceholder: { key: "54", name: "Emplacement", image: { full: "Summoner_UltBookPlaceholder.png" } },
+        },
+      }),
+    );
+
+    const spells = await getSummonerSpells("16.24.1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/fr_FR/summoner.json");
+    expect([...spells]).toEqual([
+      [4, { name: "Saut éclair", image: "SummonerFlash.png" }],
+      [14, { name: "Embrasement", image: "SummonerDot.png" }],
+      [54, { name: "Emplacement", image: "Summoner_UltBookPlaceholder.png" }],
+    ]);
+  });
+
+  it.each([
+    ["a key that is not a number", { key: "abc", name: "Saut éclair", image: { full: "SummonerFlash.png" } }],
+    ["no name", { key: "4", image: { full: "SummonerFlash.png" } }],
+    ["no image", { key: "4", name: "Saut éclair" }],
+    // The file name goes into an image address.
+    ["an image in another folder", { key: "4", name: "Saut éclair", image: { full: "../../evil.png" } }],
+    ["an image on another site", { key: "4", name: "Saut éclair", image: { full: "https://evil.test/x.png" } }],
+    ["an image with a query", { key: "4", name: "Saut éclair", image: { full: "SummonerFlash.png?x=1" } }],
+    ["an image that is not a PNG", { key: "4", name: "Saut éclair", image: { full: "SummonerFlash.svg" } }],
+  ])("leaves out a spell with %s", async (_label, spell) => {
+    fetchMock.mockResolvedValue(json({ data: { Wrong: spell, SummonerDot: { key: "14", name: "Embrasement", image: { full: "SummonerDot.png" } } } }));
+
+    await expect(getSummonerSpells("16.24.1")).resolves.toEqual(new Map([[14, { name: "Embrasement", image: "SummonerDot.png" }]]));
+  });
+
+  it.each([
+    ["a network failure", () => Promise.reject(new Error("offline"))],
+    ["an error status", () => Promise.resolve(json({}, 404))],
+    ["an answer without spells", () => Promise.resolve(json([]))],
+  ])("returns an empty map on %s", async (_label, answer) => {
+    fetchMock.mockImplementation(answer);
+
+    await expect(getSummonerSpells("16.24.1")).resolves.toEqual(new Map());
+  });
+});
+
+describe("getRunes", () => {
+  const domination = {
+    id: 8100,
+    key: "Domination",
+    name: "Domination",
+    icon: "perk-images/Styles/7200_Domination.png",
+    slots: [
+      {
+        runes: [
+          { id: 8112, name: "Électrocution", icon: "perk-images/Styles/Domination/Electrocute/Electrocute.png" },
+          { id: 8128, name: "Moisson noire", icon: "perk-images/Styles/Domination/DarkHarvest/DarkHarvest.png" },
+        ],
+      },
+      { runes: [{ id: 8126, name: "Coup bas", icon: "perk-images/Styles/Domination/CheapShot/CheapShot.png" }] },
+    ],
+  };
+
+  it("indexes the trees and their keystones by id, leaving the lesser runes out", async () => {
+    fetchMock.mockResolvedValue(json([domination, { id: 8200, name: "Sorcellerie", icon: "perk-images/Styles/7202_Sorcery.png" }]));
+
+    const runes = await getRunes("16.24.1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/fr_FR/runesReforged.json");
+    expect([...runes]).toEqual([
+      [8100, { name: "Domination", image: "perk-images/Styles/7200_Domination.png" }],
+      [8112, { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" }],
+      [8128, { name: "Moisson noire", image: "perk-images/Styles/Domination/DarkHarvest/DarkHarvest.png" }],
+      // A tree without rows still names the second tree of a player.
+      [8200, { name: "Sorcellerie", image: "perk-images/Styles/7202_Sorcery.png" }],
+    ]);
+  });
+
+  it.each([
+    ["in a folder above", "perk-images/../../evil.png"],
+    ["outside the folder of the runes", "img/Styles/7200_Domination.png"],
+    ["on another site", "https://evil.test/perk-images/x.png"],
+    ["with a query", "perk-images/Styles/7200_Domination.png?x=1"],
+    ["that is not a PNG", "perk-images/Styles/7200_Domination.svg"],
+    ["without a file", "perk-images/.png"],
+  ])("leaves out a tree whose image is %s, and keeps its keystones", async (_label, icon) => {
+    fetchMock.mockResolvedValue(json([{ ...domination, icon }]));
+
+    await expect(getRunes("16.24.1")).resolves.toEqual(
+      new Map([
+        [8112, { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" }],
+        [8128, { name: "Moisson noire", image: "perk-images/Styles/Domination/DarkHarvest/DarkHarvest.png" }],
+      ]),
+    );
+  });
+
+  it("leaves out a keystone it cannot draw or name", async () => {
+    const runes = [
+      { id: 8112, name: "Électrocution", icon: "perk-images/../Electrocute.png" },
+      { id: "8128", name: "Moisson noire", icon: "perk-images/Styles/Domination/DarkHarvest/DarkHarvest.png" },
+      { id: 9923, icon: "perk-images/Styles/Domination/HailOfBlades/HailOfBlades.png" },
+    ];
+    fetchMock.mockResolvedValue(json([{ ...domination, slots: [{ runes }] }]));
+
+    await expect(getRunes("16.24.1")).resolves.toEqual(new Map([[8100, { name: "Domination", image: "perk-images/Styles/7200_Domination.png" }]]));
+  });
+
+  it.each([
+    ["a network failure", () => Promise.reject(new Error("offline"))],
+    ["an error status", () => Promise.resolve(json([domination], 500))],
+    ["an answer that is not a list of trees", () => Promise.resolve(json({ data: {} }))],
+  ])("returns an empty map on %s", async (_label, answer) => {
+    fetchMock.mockImplementation(answer);
+
+    await expect(getRunes("16.24.1")).resolves.toEqual(new Map());
+  });
 });
 
 describe("image URLs", () => {
@@ -76,6 +261,13 @@ describe("image URLs", () => {
       "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/MonkeyKing.png",
     );
     expect(itemUrl("16.24.1", 3157)).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3157.png");
+  });
+
+  it("builds spell URLs for a version, and rune URLs that have none", () => {
+    expect(spellUrl("16.24.1", "SummonerFlash.png")).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png");
+    expect(runeUrl("perk-images/Styles/Domination/Electrocute/Electrocute.png")).toBe(
+      "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png",
+    );
   });
 
   it("has no image for an empty item slot", () => {

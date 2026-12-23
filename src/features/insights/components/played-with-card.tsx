@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { RiotName } from "@/components/ui/riot-name";
 import { EmptyCard, ProblemCard, SkeletonCard } from "@/components/ui/section-state";
 import { WinLoss } from "@/components/ui/win-loss";
 import { Winrate } from "@/components/ui/winrate";
 import { getGameVersion, profileIconUrl } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
 import type { Queue } from "@/lib/queues";
-import { formatRiotId, isRiotId, parseRiotId, profilePath } from "@/lib/riot-id";
+import { profileHref } from "@/lib/riot-id";
 import { getInsights } from "../queries";
 
 const text = fr.profile.playedWith;
@@ -49,7 +50,7 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
               )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate font-semibold">
-                  {mate.gameName} <span className="font-normal text-ink-muted">#{mate.tagLine}</span>
+                  <RiotName gameName={mate.gameName} tagLine={mate.tagLine} />
                 </strong>
                 <span className="text-xs text-ink-muted">{text.together(mate.games)}</span>
               </span>
@@ -61,11 +62,12 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
               </span>
             </>
           );
+          const href = profileHref(mate);
           return (
             <li key={mate.puuid}>
-              {isRiotId(parseRiotId(formatRiotId(mate))) ? (
+              {href ? (
                 // Nothing is asked of Riot for a teammate before a click.
-                <Link href={profilePath(mate)} prefetch={false} className={`${ROW} rounded-lg transition-colors hover:bg-raised`}>
+                <Link href={href} prefetch={false} className={`${ROW} rounded-lg transition-colors hover:bg-raised`}>
                   {row}
                 </Link>
               ) : (

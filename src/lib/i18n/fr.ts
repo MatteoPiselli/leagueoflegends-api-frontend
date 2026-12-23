@@ -235,6 +235,19 @@ export const fr = {
         1900: "URF",
       } as Record<number, string>,
       otherQueue: "Autre mode",
+      detail: {
+        /** Name of the button that unfolds a row: it says which match, its state says whether it is unfolded. */
+        toggle: (champion: string, score: string) => `Détail du match : ${champion}, ${score}`,
+        /** A player without a Riot ID, a bot for instance. */
+        unnamed: "Joueur sans nom",
+        sides: { blue: "côté bleu", red: "côté rouge" },
+        /** "Victoire · côté bleu". */
+        team: (result: string, side: string) => `${result} · ${side}`,
+        /** "28 / 14 / 41 · 62,4 k or": the score of a team, and its gold. */
+        totals: (score: string, gold: string) => `${score} · ${gold} or`,
+        /** Read after the figure next to a damage bar, for a screen reader. */
+        damage: " de dégâts aux champions",
+      },
       more: "Charger plus de matchs",
       moreLoading: "Chargement des matchs…",
       /** Under the list, when a longer one could not be read: the matches already shown stay. */

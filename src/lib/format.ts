@@ -27,6 +27,11 @@ export function formatCompact(value: number): string {
   return WHOLE.format(value);
 }
 
+/** `29412` → "29,4 k", `950` → "950": the thousands of a match, where one decimal still tells players apart. */
+export function formatKilo(value: number): string {
+  return value >= 1_000 ? `${ONE_DECIMAL.format(value / 1_000)}${NBSP}k` : WHOLE.format(value);
+}
+
 /** `1694` seconds → "28:14"; past the hour, "1:02:07". */
 export function formatDuration(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));

@@ -147,10 +147,21 @@ D'après la `<section>` de droite de la planche « A · Tableau de bord (profil)
 - Sous la liste, sauf pour la file Normal : « Les LP d'un match ne s'affichent que s'ils sont certains : une seule partie classée entre deux mises à jour. »
 - États : un squelette pour le résumé et un pour la liste ; « Aucun match récent » quand la file est vide ; l'état d'erreur des autres cartes quand la lecture échoue.
 - « Charger plus de matchs » : un bouton sur toute la largeur sous la liste, tant qu'il reste des matchs plus anciens. Un clic en ajoute 10, jusqu'à 100. La longueur est dans l'adresse (`?matchs=30`), comme la file : elle survit à un rechargement et se partage. La page ne remonte pas, la liste déjà affichée reste en place pendant le chargement et le bouton écrit « Chargement des matchs… ». Changer de file repart de 20. Si la liste plus longue ne peut pas être lue (Riot qui limite, service qui ne répond pas), les matchs déjà affichés restent quand le backend peut encore les servir, une ligne dit pourquoi et le bouton permet de réessayer ; sinon la carte d'erreur habituelle les remplace. Le résumé et la colonne de gauche ne changent pas : ils restent calculés sur les derniers matchs.
-- Écarts avec la maquette : la carte du résumé a un titre et dit sur quoi elle porte, à la place de « Winrate (20) » ; pas de « depuis hier » sous la série (le backend ne donne pas la date de son début) ; sept objets au lieu de six, la relique comprise ; le bouton qui déplie un match arrive avec la tâche 11.
+- Écarts avec la maquette : la carte du résumé a un titre et dit sur quoi elle porte, à la place de « Winrate (20) » ; pas de « depuis hier » sous la série (le backend ne donne pas la date de son début) ; sept objets au lieu de six, la relique comprise ; le bouton qui déplie un match est décrit plus bas (tâche 11).
 - Sur téléphone la colonne passe sous celle de gauche en attendant les onglets de la tâche 12.
 
-Le détail d'un match tient en une seule vue : les deux équipes de 5 joueurs avec champion, Riot ID, KDA, barre de dégâts, objets, sorts et rune principale, plus un bouton « Copier le lien du match ». Ce lien est celui du profil avec `?match=<id>` : il ouvre le profil avec le match déplié.
+#### Détail d'un match (tâche 11)
+
+D'après la ligne dépliée de la planche « A · Tableau de bord (profil) ». La planche mobile n'en dessine pas : sur téléphone les colonnes d'une ligne de joueur passent à la ligne, en attendant la tâche 12.
+
+- Bouton : un carré de 44 px au bout de chaque ligne de match, avec un chevron qui se retourne une fois le match déplié. Pour un lecteur d'écran il nomme son match, « Détail du match : Ahri, 9 / 2 / 7 », et dit s'il est déplié. Plusieurs matchs peuvent rester dépliés en même temps. Déplier ne demande rien au serveur : les dix joueurs arrivent avec la liste.
+- Détail : sous la ligne, dans la même carte, sur le fond de la barre du haut. Les deux équipes l'une sous l'autre, le côté bleu d'abord.
+- En-tête d'équipe : « Victoire · côté bleu » en bleu ou « Défaite · côté rouge » en rose, et à droite le score et l'or de l'équipe, « 28 / 14 / 41 · 62,4 k or ». Pour une partie annulée, « Partie annulée · côté bleu » en gris.
+- Ligne de joueur, de gauche à droite : le portrait du champion en 32 px ; ses deux sorts d'invocateur l'un sous l'autre, puis sa rune clé et son arbre secondaire, en 14 px, avec leur nom français au survol ; son Riot ID, en lien vers son profil (sans lien si la recherche refuserait ce nom ; « Joueur sans nom » pour un bot, qui n'en a pas) ; « 9 / 2 / 7 » ; la barre de dégâts aux champions et son chiffre, « 29,4 k » ; ses sept objets en 22 px, la relique un peu à l'écart.
+- Barre de dégâts : orange pour les deux équipes, pleine pour le joueur qui en a infligé le plus dans le match, les autres en proportion.
+- Le joueur du profil : sa ligne a un fond un peu plus clair, rien d'autre.
+- Pas de détail, donc pas de bouton, pour un mode qui ne se joue pas à deux équipes de cinq au plus, l'une gagnante et l'autre perdante (Arena), ou si un joueur du match ne peut pas être lu.
+- Écarts avec la maquette : les sorts et les runes sont ajoutés (prévus dans ce document, pas dessinés) ; sept objets au lieu de six ; le tag du Riot ID est grisé comme dans « Joué avec » ; le bouton nomme son match au lieu de « Voir le détail du match » / « Masquer le détail du match », l'état déplié étant déjà annoncé ; plusieurs matchs peuvent être dépliés, la maquette n'en ouvre qu'un ; pas de bouton « Copier le lien du match » ni de lien vers un match (retirés à la demande de Matteo).
 
 Il n'y a pas de courbe des LP.
 
@@ -193,6 +204,8 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-23 : À la demande de Matteo, « Charger plus de matchs » : 10 matchs par clic, 100 au plus, longueur dans l'adresse (`?matchs=`). Remplace « pas de bouton Charger plus de matchs ».
 - 2026-12-23 : À la demande de Matteo, le titre d'un jour de matchs n'écrit plus le jour de la semaine : « 20 décembre » au lieu de « Dimanche 20 décembre ». Le bloc esport garde le sien.
 - 2026-12-23 : À la demande de Matteo, le total de LP d'un jour compte aussi les matchs dont les LP ne sont connus qu'ensemble (plusieurs parties entre deux relevés). Remplace « seulement quand chaque match classé du jour affiche ses LP ». Relevé automatique et estimation par match écartés.
+- 2026-12-23 : Détail d'un match : deux équipes empilées, sorts et runes ajoutés à la maquette, sept objets, plusieurs matchs dépliables à la fois.
+- 2026-12-23 : À la demande de Matteo, qui n'en voit pas l'utilité : pas de bouton « Copier le lien du match » ni de lien `?match=<id>`. Remplace « Lien de match en `?match=<id>` sur le profil » du 2026-12-21.
 
 ## Questions ouvertes
 

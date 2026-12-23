@@ -4,6 +4,7 @@ import { getMasteries } from "@/features/masteries/queries";
 import { getMatches } from "@/features/matches/queries";
 import { getRanked } from "@/features/ranked/queries";
 import { backendFetch } from "@/lib/backend";
+import { player as participant } from "../helpers/matches";
 
 jest.mock("server-only", () => ({}));
 jest.mock("@/lib/backend", () => ({
@@ -119,7 +120,8 @@ describe("reads of the profile sections", () => {
   });
 
   describe("matches", () => {
-    const player = { puuid: PUUID, win: true, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363] };
+    const player = participant({ puuid: PUUID });
+    const other = participant({ puuid: "other", championName: "Zed", teamId: 200, win: false });
     const match = (over: Record<string, unknown> = {}) => ({
       matchId: "EUW1_1",
       queueId: 420,
@@ -128,10 +130,11 @@ describe("reads of the profile sections", () => {
       endedAt: "2026-12-23T10:28:14.000Z",
       durationSeconds: 1694,
       remake: false,
-      participants: [{ ...player, puuid: "other", championName: "Zed" }, player],
+      // The backend says more of a player than the app reads.
+      participants: [{ ...other, teamPosition: "MIDDLE" }, { ...player, teamPosition: "MIDDLE" }],
       ...over,
     });
-    const row = { matchId: "EUW1_1", queueId: 420, endedAt: "2026-12-23T10:28:14.000Z", durationSeconds: 1694, remake: false, win: true, lpChange: null, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363] };
+    const row = { matchId: "EUW1_1", queueId: 420, endedAt: "2026-12-23T10:28:14.000Z", durationSeconds: 1694, remake: false, win: true, lpChange: null, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363], players: [other, player] };
 
     it("reads the matches of a queue as the player of the profile lived them", async () => {
       backend.mockResolvedValue({
@@ -174,6 +177,28 @@ describe("reads of the profile sections", () => {
       backend.mockResolvedValue({ matches: wrong && [match(), wrong] });
 
       await expect(getMatches(PUUID, "all", 20, USER)).resolves.toBe("unavailable");
+    });
+
+    it.each([
+      ["without a team", { ...other, teamId: undefined }],
+      ["without a Riot ID", { ...other, gameName: undefined }],
+      ["with a single summoner spell", { ...other, summonerSpells: [4] }],
+      ["with a spell that is not a number", { ...other, summonerSpells: [4, "../x"] }],
+      ["with a rune that is not a whole number", { ...other, keystone: 8112.5 }],
+      ["with negative damage", { ...other, damageToChampions: -1 }],
+      ["with gold that is not a number", { ...other, gold: "12480" }],
+      ["with an item that is not a number", { ...other, items: ["../x", 0, 0, 0, 0, 0, 0] }],
+      ["that is not an object", "other"],
+    ])("keeps the row of a match, without its detail, when it has a player %s", async (_what, wrong) => {
+      backend.mockResolvedValue({ matches: [match({ participants: [wrong, player] })] });
+
+      await expect(getMatches(PUUID, "normal", 20, USER)).resolves.toMatchObject({ matches: [{ ...row, players: null }] });
+    });
+
+    it("keeps the row without its detail when what the detail needs is missing for the player of the profile", async () => {
+      backend.mockResolvedValue({ matches: [match({ participants: [other, { ...player, gold: undefined }] })] });
+
+      await expect(getMatches(PUUID, "normal", 30, USER)).resolves.toMatchObject({ matches: [{ ...row, players: null }] });
     });
   });
 });
