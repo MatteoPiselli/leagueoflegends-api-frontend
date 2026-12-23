@@ -27,7 +27,7 @@ const champion = (championId: number, championName: string, over: Partial<Champi
   csPerMinute: 8.1,
   ...over,
 });
-const show = async (queue: "solo" | "flex" | "normal" = "solo", after?: Promise<unknown>) => render(await ChampionsCard({ puuid: PUUID, userId: USER, queue, after }));
+const show = async (queue: "all" | "solo" | "flex" | "normal" = "solo", after?: Promise<unknown>) => render(await ChampionsCard({ puuid: PUUID, userId: USER, queue, after }));
 const rows = () => within(screen.getByRole("region", { name: fr.profile.champions.title })).getAllByRole("listitem");
 
 beforeEach(() => {
@@ -60,6 +60,16 @@ describe("ChampionsCard", () => {
     expect(screen.getByText("67 %")).toHaveClass("text-win");
     expect(screen.getByText("0 %")).toHaveClass("text-loss");
     expect(screen.getByText("50 %")).toHaveClass("text-ink");
+  });
+
+  it("leaves out the games of each champion across every queue", async () => {
+    query.mockResolvedValue({ games: 38, champions: [champion(62, "MonkeyKing")] });
+
+    await show("all");
+
+    expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
+    expect(screen.getByText("Toutes files · 38 matchs")).toBeInTheDocument();
+    expect(rows().map((row) => row.textContent)).toEqual(["Wukong3,8 KDA · 8,1 CS/min67\u00a0%"]);
   });
 
   it("keeps the five most played", async () => {
