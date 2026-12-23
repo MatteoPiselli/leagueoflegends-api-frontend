@@ -194,7 +194,8 @@ export const fr = {
       title: "Maîtrises",
       empty: "Aucune maîtrise pour le moment.",
       points: (points: string) => `${points} points`,
-      level: (level: number) => `Maîtrise ${level}`,
+      /** Read before the number on the crest, for a screen reader. */
+      level: "Maîtrise ",
     },
     sectionProblems: {
       notFound: { title: "Riot ne trouve plus ce joueur", message: "Relance la recherche depuis la barre du haut." },

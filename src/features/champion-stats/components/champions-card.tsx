@@ -60,7 +60,8 @@ export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCa
               </div>
               <div className="flex flex-col items-end">
                 <Winrate value={champion.winrate} />
-                <span className="text-xs text-ink-muted">{stats.games(champion.games)}</span>
+                {/* Across every queue the games of one champion are spread too thin to mean much: the winrate stands alone. */}
+                {queue === "all" ? null : <span className="text-xs text-ink-muted">{stats.games(champion.games)}</span>}
               </div>
             </li>
           );

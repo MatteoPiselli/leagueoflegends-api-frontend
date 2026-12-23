@@ -15,7 +15,7 @@ function Emblem({ tier, className }: { tier: Tier | null; className: string }) {
   return (
     <span aria-hidden="true" className={`block shrink-0 overflow-hidden ${className}`}>
       {/* The file has wide empty margins: enlarged so that the emblem fills its box. */}
-      <Image src={rankEmblemUrl(emblem)} alt="" width={104} height={104} sizes="104px" className="size-full scale-[1.45] object-contain" />
+      <Image src={rankEmblemUrl(emblem)} alt="" width={82} height={82} sizes="82px" className="size-full scale-[1.45] object-contain" />
     </span>
   );
 }
@@ -40,7 +40,7 @@ function SoloCard({ entry }: { entry: RankedEntry | null }) {
     return (
       <Card title={text.solo} className="gap-3.5">
         <div className="flex items-center gap-3.5">
-          <Emblem tier={null} className="size-18" />
+          <Emblem tier={null} className="size-14" />
           <p className="text-ink-muted">{text.unranked}</p>
         </div>
       </Card>
@@ -50,7 +50,7 @@ function SoloCard({ entry }: { entry: RankedEntry | null }) {
   return (
     <Card title={text.solo} className="gap-3.5">
       <div className="flex items-center gap-3.5">
-        <Emblem tier={entry.tier} className="size-18" />
+        <Emblem tier={entry.tier} className="size-14" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <strong className="font-display text-xl font-bold">{rankLine(entry)}</strong>
           <span className="text-[13px] text-ink-muted">
@@ -73,7 +73,7 @@ function FlexCard({ entry }: { entry: RankedEntry | null }) {
   return (
     <Card title={text.flex} className="gap-2">
       <div className="flex items-center gap-3">
-        <Emblem tier={entry?.tier ?? null} className="size-11" />
+        <Emblem tier={entry?.tier ?? null} className="size-9" />
         {entry ? (
           <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <strong className="text-[15px] font-semibold">{rankLine(entry)}</strong>
@@ -90,7 +90,7 @@ function FlexCard({ entry }: { entry: RankedEntry | null }) {
 }
 
 export function RankedSkeleton() {
-  return <SkeletonCard title={text.solo} rows={1} row="h-18" loading={text.title} />;
+  return <SkeletonCard title={text.solo} rows={1} row="h-14" loading={text.title} />;
 }
 
 /** The two ranked queues of the player, a card each. */

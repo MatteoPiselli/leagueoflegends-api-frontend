@@ -39,8 +39,16 @@ export async function MasteriesCard({ puuid, userId }: { puuid: string; userId: 
           return (
             // A banner: a strip of cloth cut to a point, the crest of the mastery level pinned on it.
             <li key={championId} className={`flex min-w-0 flex-col items-center gap-1 bg-raised px-2 pt-3 pb-7 text-center ${BANNER}`}>
-              <ChampionIcon version={version} championId={champion?.id} size={44} className="size-11 rounded-full" />
-              <Image src={masteryCrestUrl(level)} alt={text.level(level)} width={48} height={48} sizes="48px" className="-mt-3 size-12" />
+              {/* Same portrait as in the Champions card. */}
+              <ChampionIcon version={version} championId={champion?.id} size={40} className="size-10 rounded-[10px]" />
+              <div className="relative -mt-2 size-12">
+                <Image src={masteryCrestUrl(level)} alt="" width={48} height={48} sizes="48px" className="size-full" />
+                {/* The crest is the same from level 10 up: the number tells them apart. */}
+                <span className="absolute -right-1.5 bottom-0 rounded-md bg-canvas px-1 text-[11px] leading-4 font-semibold text-ink tabular-nums">
+                  <span className="sr-only">{text.level}</span>
+                  {level}
+                </span>
+              </div>
               {/* Without Data Dragon there is no name to give: the points still say something. */}
               {champion ? <strong className="max-w-full truncate text-[13px] font-semibold">{champion.name}</strong> : null}
               <span className="text-xs text-ink-muted">{text.points(formatCompact(points))}</span>

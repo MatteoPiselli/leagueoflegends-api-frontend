@@ -28,11 +28,11 @@ describe("MasteriesCard", () => {
     await show();
 
     const tiles = within(screen.getByRole("region", { name: fr.profile.masteries.title })).getAllByRole("listitem");
-    expect(tiles.map((tile) => tile.textContent)).toEqual(["Ahri412\u00a0k points", "Wukong950 points"]);
+    expect(tiles.map((tile) => tile.textContent)).toEqual(["Maîtrise 31Ahri412\u00a0k points", "Maîtrise 2Wukong950 points"]);
     expect(src(tiles[1]?.querySelector("img"))).toContain("/cdn/16.24.1/img/champion/MonkeyKing.png");
     // The crest of the level: the highest one from 10 up, the plain one below 4.
-    expect(src(within(tiles[0]!).getByRole("img", { name: "Maîtrise 31" }))).toContain("/masterycrest_level10.png");
-    expect(src(within(tiles[1]!).getByRole("img", { name: "Maîtrise 2" }))).toContain("/masterycrest_level0.png");
+    expect(src(tiles[0]?.querySelectorAll("img")[1])).toContain("/masterycrest_level10.png");
+    expect(src(tiles[1]?.querySelectorAll("img")[1])).toContain("/masterycrest_level0.png");
   });
 
   it("keeps the points of a champion Data Dragon does not name", async () => {
@@ -41,7 +41,7 @@ describe("MasteriesCard", () => {
 
     const { container } = await show();
 
-    expect(screen.getByRole("listitem")).toHaveTextContent(/^5 k points$/);
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^Maîtrise 55 k points$/);
     expect([...container.querySelectorAll("img")].map(src)).toEqual([expect.stringContaining("/masterycrest_level5.png")]);
   });
 
