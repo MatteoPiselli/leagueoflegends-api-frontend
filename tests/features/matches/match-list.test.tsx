@@ -1,13 +1,13 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MatchList } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
-import { getMatch, getMatches } from "@/features/matches/queries";
+import { getMatches } from "@/features/matches/queries";
 import type { LpGroup, MatchRow } from "@/features/matches/types";
 import { getChampionsByKey, getRunes, getSummonerSpells } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
 import { player, tenPlayers } from "../../helpers/matches";
 
-jest.mock("@/features/matches/queries", () => ({ getMatches: jest.fn(), getMatch: jest.fn() }));
+jest.mock("@/features/matches/queries", () => ({ getMatches: jest.fn() }));
 
 jest.mock("@/lib/ddragon", () => ({
   ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
@@ -18,8 +18,6 @@ jest.mock("@/lib/ddragon", () => ({
 }));
 
 const query = jest.mocked(getMatches);
-/** The read of one match, for a link the list does not hold. */
-const single = jest.mocked(getMatch);
 const USER = "discord:123456789012345678";
 const PUUID = "p".repeat(78);
 // 13:00 in Paris on 23 December.
@@ -44,8 +42,8 @@ const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): 
   ...over,
 });
 const PATH = "/summoner/Kazuya-EUW";
-const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20, open?: string | null) =>
-  render(await MatchList({ puuid: PUUID, userId: USER, queue, count, path: PATH, after, open }));
+const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20) =>
+  render(await MatchList({ puuid: PUUID, userId: USER, queue, count, path: PATH, after }));
 /** What the backend answers next: these matches, or why not. */
 const listed = (matches: MatchRow[] | "busy", hasMore = false, lpGroups: LpGroup[] = []) =>
   query.mockResolvedValueOnce(typeof matches === "string" ? matches : { matches, lpGroups, hasMore });
@@ -57,18 +55,13 @@ const rows = () => screen.getAllByRole("listitem").filter((item) => !item.parent
 /** The button that unfolds a row, or nothing for a row without a detail. */
 const toggleOf = (row: HTMLElement) => within(row).queryByRole("button", { name: /^Détail du match : / });
 const expanded = () => rows().map((row) => toggleOf(row)?.getAttribute("aria-expanded") ?? null);
-const scrollIntoView = jest.fn();
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "nextTick", "setImmediate", "queueMicrotask"] });
   query.mockReset();
-  single.mockReset();
   jest.mocked(getChampionsByKey).mockReset().mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
   jest.mocked(getSummonerSpells).mockReset().mockResolvedValue(new Map([[4, { name: "Saut éclair", image: "SummonerFlash.png" }]]));
   jest.mocked(getRunes).mockReset().mockResolvedValue(new Map([[8112, { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" }]]));
-  scrollIntoView.mockReset();
-  // jsdom does not define it.
-  Element.prototype.scrollIntoView = scrollIntoView;
 });
 
 afterEach(() => jest.useRealTimers());
@@ -315,16 +308,9 @@ describe("MatchList", () => {
   });
 
   describe("detail of a match", () => {
-    const detail = fr.profile.matches.detail;
-    const linked = fr.profile.matches.linked;
     // The player of the profile is on the red side, which lost.
     const players = tenPlayers({ 7: { puuid: PUUID, gameName: "Moi", win: false } });
     const today = (matchId: string, hour: number, over: Partial<MatchRow> = {}) => match(matchId, `2026-12-23T${String(hour).padStart(2, "0")}:00:00.000Z`, { players, win: false, ...over });
-    const older = match("EUW1_9", "2026-12-01T20:00:00.000Z", { players, win: false, queueId: 440 });
-    // Third level under the heading of the list, second level above a card that stands for the list.
-    /** The title of the match of a link, at this level or at any. */
-    const title = (level?: number) => screen.queryByRole("heading", { level, name: linked.title });
-    const before = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
     it("offers to unfold each match whose players are known, all folded at first", async () => {
       listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
@@ -332,11 +318,9 @@ describe("MatchList", () => {
       await show();
 
       expect(expanded()).toEqual(["false", "false"]);
-      // Nothing of the detail is drawn yet, and nothing is read or moved for it.
+      // Nothing of the detail is drawn yet.
       expect(screen.queryByText("Moi")).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: detail.copy.idle })).not.toBeInTheDocument();
-      expect(single).not.toHaveBeenCalled();
-      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(screen.getAllByRole("button")).toHaveLength(2);
     });
 
     it("names each button after its match, so that two of them never read the same", async () => {
@@ -380,20 +364,6 @@ describe("MatchList", () => {
       expect(getRunes).toHaveBeenCalledWith("16.24.1");
       // Its data came with the list.
       expect(query).toHaveBeenCalledTimes(1);
-      expect(single).not.toHaveBeenCalled();
-    });
-
-    it("links to a match by the address of the profile, whatever the queue and the length shown", async () => {
-      const writeText = jest.fn<Promise<void>, [string]>().mockResolvedValue();
-      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-      listed([today("EUW1_2", 10)]);
-      await show("flex", undefined, 30);
-
-      fireEvent.click(toggleOf(rows()[0] as HTMLElement) as HTMLElement);
-      fireEvent.click(screen.getByRole("button", { name: detail.copy.idle }));
-      await act(async () => {});
-
-      expect(writeText).toHaveBeenCalledWith(`http://localhost${PATH}?match=EUW1_2`);
     });
 
     it.each<[string, Partial<MatchRow>]>([
@@ -412,163 +382,6 @@ describe("MatchList", () => {
       expect(expanded()).toEqual([null, "false"]);
       expect(rows()[0]).toHaveTextContent("9 / 2 / 7");
       expect(within(rows()[0] as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
-    });
-
-    describe("opened by a link", () => {
-      it("unfolds from the start the match of the link that the list holds, and brings the page to it", async () => {
-        listed([today("EUW1_3", 10), today("EUW1_2", 9), today("EUW1_1", 8)]);
-
-        await show("all", undefined, 20, "EUW1_2");
-
-        expect(expanded()).toEqual(["false", "true", "false"]);
-        expect(within(rows()[1] as HTMLElement).getByText("Moi")).toBeInTheDocument();
-        expect(scrollIntoView).toHaveBeenCalledTimes(1);
-        expect(rows()[1]).toContainElement(scrollIntoView.mock.contexts[0] as HTMLElement);
-        // Already there: no read apart, no second copy of the match above the list.
-        expect(single).not.toHaveBeenCalled();
-        expect(title()).not.toBeInTheDocument();
-        expect(rows()).toHaveLength(3);
-      });
-
-      it("keeps the match of the link in its row when it has no detail to unfold", async () => {
-        listed([today("EUW1_2", 10, { players: null })]);
-
-        await show("all", undefined, 20, "EUW1_2");
-
-        expect(expanded()).toEqual([null]);
-        expect(single).not.toHaveBeenCalled();
-        expect(title()).not.toBeInTheDocument();
-        expect(scrollIntoView).not.toHaveBeenCalled();
-      });
-
-      it("reads apart a match that the list does not hold, and shows it unfolded above the list", async () => {
-        listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
-        single.mockResolvedValue(older);
-
-        await show("solo", undefined, 20, "EUW1_9");
-
-        expect(single).toHaveBeenCalledTimes(1);
-        expect(single).toHaveBeenCalledWith("EUW1_9", PUUID, USER);
-        // Inside the list of matches, under its own title, before the first day.
-        const [first, day] = within(list()).getAllByRole("heading", { level: 3 });
-        expect(first).toBe(title());
-        expect(day).toHaveTextContent("Aujourd'hui");
-        expect(expanded()).toEqual(["true", "false", "false"]);
-        // A match of another queue than the one listed, drawn like any row.
-        expect(rows()[0]).toHaveTextContent("DéfaiteFlexil y a 21 jours");
-        expect(before(rows()[0] as HTMLElement, day as HTMLElement)).toBe(true);
-        expect(scrollIntoView).toHaveBeenCalledTimes(1);
-        expect(rows()[0]).toContainElement(scrollIntoView.mock.contexts[0] as HTMLElement);
-        // The record of the day does not count it.
-        expect(day?.parentElement?.textContent).toBe("Aujourd'hui0 V · 2 D0 victoire, 2 défaites");
-      });
-
-      it("copies from the match read apart a link to that match", async () => {
-        const writeText = jest.fn<Promise<void>, [string]>().mockResolvedValue();
-        Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-        listed([today("EUW1_2", 10)]);
-        single.mockResolvedValue(older);
-        await show("all", undefined, 20, "EUW1_9");
-
-        fireEvent.click(screen.getByRole("button", { name: detail.copy.idle }));
-        await act(async () => {});
-
-        expect(writeText).toHaveBeenCalledWith(`http://localhost${PATH}?match=EUW1_9`);
-      });
-
-      it("shows a match read apart without a button when it has no detail", async () => {
-        listed([today("EUW1_2", 10)]);
-        single.mockResolvedValue({ ...older, players: null });
-
-        await show("all", undefined, 20, "EUW1_9");
-
-        expect(title()).toBeInTheDocument();
-        expect(expanded()).toEqual([null, "false"]);
-        expect(rows()[0]).toHaveTextContent("Flex");
-      });
-
-      it.each(["notFound", "busy", "unavailable"] as const)("says why the match of the link is not shown (%s), above the matches that stay", async (problem) => {
-        listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
-        single.mockResolvedValue(problem);
-
-        await show("all", undefined, 20, "EUW1_9");
-
-        const status = within(list()).getByRole("status");
-        expect(status).toHaveTextContent(linked.problems[problem]);
-        expect(before(status, rows()[0] as HTMLElement)).toBe(true);
-        expect(title()).not.toBeInTheDocument();
-        expect(expanded()).toEqual(["false", "false"]);
-        expect(scrollIntoView).not.toHaveBeenCalled();
-      });
-
-      it("shows the match of the link above the card of a queue without a match", async () => {
-        listed([]);
-        single.mockResolvedValue(older);
-
-        await show("normal", undefined, 20, "EUW1_9");
-
-        expect(single).toHaveBeenCalledWith("EUW1_9", PUUID, USER);
-        expect(title(2)).toBeInTheDocument();
-        expect(expanded()).toEqual(["true"]);
-        expect(within(rows()[0] as HTMLElement).getAllByRole("img", { name: "Saut éclair" })).toHaveLength(10);
-        const empty = screen.getByText(fr.profile.matches.empty);
-        expect(before(rows()[0] as HTMLElement, empty)).toBe(true);
-      });
-
-      it("says both that the link leads nowhere and that the queue has no match", async () => {
-        listed([]);
-        single.mockResolvedValue("notFound");
-
-        await show("normal", undefined, 20, "EUW1_9");
-
-        const status = screen.getByRole("status");
-        expect(status).toHaveTextContent(linked.problems.notFound);
-        expect(before(status, screen.getByText(fr.profile.matches.empty))).toBe(true);
-      });
-
-      it("still shows the match of the link when the list could not be read", async () => {
-        listed("busy");
-        single.mockResolvedValue(older);
-
-        await show("all", undefined, 20, "EUW1_9");
-
-        expect(title(2)).toBeInTheDocument();
-        expect(expanded()).toEqual(["true"]);
-        const card = screen.getByText(fr.profile.sectionProblems.busy.title);
-        expect(before(rows()[0] as HTMLElement, card)).toBe(true);
-      });
-
-      it("says what went wrong for the link and for the list when neither could be read", async () => {
-        listed("busy");
-        single.mockResolvedValue("unavailable");
-
-        await show("all", undefined, 20, "EUW1_9");
-
-        expect(screen.getByRole("status")).toHaveTextContent(linked.problems.unavailable);
-        expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
-      });
-
-      it("finds the match of the link in the shorter list when the longer one fails", async () => {
-        listed("busy");
-        listed([today("EUW1_2", 10), today("EUW1_1", 8)], true);
-
-        await show("all", undefined, 30, "EUW1_1");
-
-        expect(expanded()).toEqual(["false", "true"]);
-        expect(single).not.toHaveBeenCalled();
-        // The only status left is the one of the longer list.
-        expect(screen.getByRole("status")).toHaveTextContent(fr.profile.matches.moreProblems.busy);
-      });
-
-      it("reads no match apart without a link", async () => {
-        listed([]);
-
-        await show("all", undefined, 20, null);
-
-        expect(single).not.toHaveBeenCalled();
-        expect(title()).not.toBeInTheDocument();
-        expect(screen.queryByRole("status")).not.toBeInTheDocument();
-      });
     });
   });
 });

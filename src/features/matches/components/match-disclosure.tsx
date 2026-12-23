@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { MatchDetail } from "../detail";
 import { MatchDetailView } from "./match-detail";
@@ -12,26 +12,17 @@ type MatchDisclosureProps = {
   label: string;
   detail: MatchDetail;
   version: string;
-  /** The link to the match, without the site. */
-  href: string;
-  /** The match a link asked for: unfolded from the start, and the page stops on it. */
-  linked?: boolean;
 };
 
 /**
  * A row of the list with the button that unfolds its detail. The detail is only drawn once
  * asked for; its data came with the list, so unfolding asks nothing of the server.
  */
-export function MatchDisclosure({ children, label, detail, version, href, linked = false }: MatchDisclosureProps) {
-  const [open, setOpen] = useState(linked);
+export function MatchDisclosure({ children, label, detail, version }: MatchDisclosureProps) {
+  const [open, setOpen] = useState(false);
   const id = useId();
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (linked) row.current?.scrollIntoView({ block: "start" });
-  }, [linked]);
   return (
-    // The scroll margin leaves room above for the title of the day, or « Match du lien ».
-    <div ref={row} className="scroll-mt-16">
+    <div>
       <div className="flex items-center gap-x-4 px-4 py-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">{children}</div>
         <button
@@ -49,7 +40,7 @@ export function MatchDisclosure({ children, label, detail, version, href, linked
       </div>
       {open ? (
         <div id={id} className="border-t border-inset bg-bar p-4">
-          <MatchDetailView detail={detail} version={version} href={href} />
+          <MatchDetailView detail={detail} version={version} />
         </div>
       ) : null}
     </div>

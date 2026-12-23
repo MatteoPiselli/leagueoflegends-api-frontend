@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MatchDetailView } from "@/features/matches/components/match-detail";
 import { MatchDisclosure } from "@/features/matches/components/match-disclosure";
 import type { DetailPlayer, DetailTeam, MatchDetail } from "@/features/matches/detail";
@@ -6,7 +6,6 @@ import { fr } from "@/lib/i18n/fr";
 
 const text = fr.profile.matches.detail;
 const VERSION = "16.24.1";
-const HREF = "/summoner/Mid%20Or%20Feed-FR1?match=EUW1_7654321";
 const LABEL = text.toggle("Wukong", "9 / 2 / 7");
 const flash = { name: "Saut éclair", image: "SummonerFlash.png" };
 const ignite = { name: "Embrasement", image: "SummonerDot.png" };
@@ -41,34 +40,20 @@ const team = (side: "blue" | "red", over: Partial<DetailTeam> = {}): DetailTeam 
 });
 const detailOf = (over: Partial<MatchDetail> = {}): MatchDetail => ({ remake: false, maxDamage: 29_412, teams: [team("blue"), team("red")], ...over });
 
-const view = (detail = detailOf()) => render(<MatchDetailView detail={detail} version={VERSION} href={HREF} />);
-const disclose = (linked?: boolean) =>
+const view = (detail = detailOf()) => render(<MatchDetailView detail={detail} version={VERSION} />);
+const disclose = () =>
   render(
-    <MatchDisclosure label={LABEL} detail={detailOf()} version={VERSION} href={HREF} linked={linked}>
+    <MatchDisclosure label={LABEL} detail={detailOf()} version={VERSION}>
       <span>Victoire</span>
     </MatchDisclosure>,
   );
 /** The button of the row: its name says which match, `aria-expanded` whether it is unfolded. */
 const toggle = () => screen.getByRole("button", { name: LABEL });
-const copyButton = () => screen.queryByRole("button", { name: text.copy.idle });
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
 /** The row of a player, found by the name written in it. */
 const rowOf = (gameName: string) => screen.getByText(gameName).closest("li") as HTMLElement;
 /** The filled part of the damage bar of a player. */
 const barOf = (gameName: string) => rowOf(gameName).querySelector<HTMLElement>(".bg-damage");
-
-const scrollIntoView = jest.fn();
-const writeText = jest.fn<Promise<void>, [string]>();
-/** jsdom has no clipboard: the page gets this one, or none. */
-const clipboard = (value: { writeText: typeof writeText } | undefined) => Object.defineProperty(navigator, "clipboard", { value, configurable: true });
-
-beforeEach(() => {
-  scrollIntoView.mockReset();
-  // jsdom does not define it.
-  Element.prototype.scrollIntoView = scrollIntoView;
-  writeText.mockReset().mockResolvedValue();
-  clipboard({ writeText });
-});
 
 describe("MatchDisclosure", () => {
   it("shows the row alone at first, with a button named after its match", () => {
@@ -78,11 +63,9 @@ describe("MatchDisclosure", () => {
     expect(toggle()).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(toggle()).not.toHaveAttribute("aria-controls");
-    // The detail is not drawn before it is asked for: no player, no image, no link to copy.
+    // The detail is not drawn before it is asked for: no player, no image.
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(document.querySelector("img")).not.toBeInTheDocument();
-    expect(copyButton()).not.toBeInTheDocument();
-    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("unfolds the detail under the row, and names it as what the button controls", () => {
@@ -96,11 +79,10 @@ describe("MatchDisclosure", () => {
     const controlled = document.getElementById(toggle().getAttribute("aria-controls") ?? "");
     expect(controlled).not.toBeNull();
     expect(within(controlled as HTMLElement).getAllByRole("list")).toHaveLength(2);
-    expect(within(controlled as HTMLElement).getByRole("button", { name: text.copy.idle })).toBeInTheDocument();
+    // Nothing to press in the detail: the button of the row is the only one.
+    expect(screen.getAllByRole("button")).toEqual([toggle()]);
     // The row stays above, outside of what unfolds.
     expect(controlled).not.toContainElement(screen.getByText("Victoire"));
-    // Unfolding by hand does not move the page.
-    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("folds the detail back", () => {
@@ -114,33 +96,6 @@ describe("MatchDisclosure", () => {
     expect(toggle()).not.toHaveAttribute("aria-controls");
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.getByText("Victoire")).toBeInTheDocument();
-  });
-
-  it("opens the match of a link from the start, and brings the page to it once", () => {
-    const { rerender } = disclose(true);
-
-    expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("list")).toHaveLength(2);
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
-    expect(scrollIntoView.mock.contexts[0]).toContainElement(toggle());
-
-    // Drawn again with the same link: the page does not jump back.
-    rerender(
-      <MatchDisclosure label={LABEL} detail={detailOf()} version={VERSION} href={HREF} linked>
-        <span>Victoire</span>
-      </MatchDisclosure>,
-    );
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-  });
-
-  it("lets the match of a link be folded like any other", () => {
-    disclose(true);
-
-    fireEvent.click(toggle());
-
-    expect(toggle()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 });
 
@@ -292,72 +247,5 @@ describe("MatchDetailView", () => {
     expect(items.map((image) => image.getAttribute("width"))).toEqual(["22", "22", "22"]);
     // Seven slots, the empty ones too.
     expect(items[0]?.parentElement?.parentElement?.children).toHaveLength(7);
-  });
-
-  describe("link to the match", () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    const copy = async () => {
-      fireEvent.click(screen.getByRole("button", { name: text.copy.idle }));
-      // The clipboard answers later.
-      await act(async () => {});
-    };
-    const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
-
-    it("copies the whole address of the match, site included", async () => {
-      view();
-
-      await copy();
-
-      expect(writeText).toHaveBeenCalledTimes(1);
-      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${HREF}`);
-      expect(writeText.mock.calls[0]?.[0]).toBe("http://localhost/summoner/Mid%20Or%20Feed-FR1?match=EUW1_7654321");
-    });
-
-    it("says the link is copied, then reads as before after two seconds", async () => {
-      view();
-
-      await copy();
-      const button = screen.getByRole("button", { name: text.copy.copied });
-      // Said aloud too, without moving the focus.
-      expect(within(button).getByText(text.copy.copied)).toHaveAttribute("aria-live", "polite");
-
-      wait(1_999);
-      expect(screen.getByRole("button", { name: text.copy.copied })).toBeInTheDocument();
-      wait(1);
-      expect(screen.getByRole("button", { name: text.copy.idle })).toBe(button);
-    });
-
-    it("copies again after the button reads as before", async () => {
-      view();
-
-      await copy();
-      wait(2_000);
-      await copy();
-
-      expect(writeText).toHaveBeenCalledTimes(2);
-      expect(screen.getByRole("button", { name: text.copy.copied })).toBeInTheDocument();
-    });
-
-    it("says the copy failed when the browser refuses, then reads as before", async () => {
-      writeText.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
-      view();
-
-      await copy();
-
-      expect(screen.getByRole("button", { name: text.copy.failed })).toBeInTheDocument();
-      wait(2_000);
-      expect(screen.getByRole("button", { name: text.copy.idle })).toBeInTheDocument();
-    });
-
-    it("says the copy failed on a page without a clipboard", async () => {
-      clipboard(undefined);
-      view();
-
-      await copy();
-
-      expect(screen.getByRole("button", { name: text.copy.failed })).toBeInTheDocument();
-    });
   });
 });

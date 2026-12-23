@@ -1,4 +1,4 @@
-// What a profile shows of the matches: the queue, how many of them, and the one a link opens. All live in the address, so they survive a reload and can be shared.
+// What a profile shows of the matches: the queue, and how many of them. Both live in the address, so they survive a reload and can be shared.
 
 export const QUEUES = ["all", "solo", "flex", "normal"] as const;
 export type Queue = (typeof QUEUES)[number];
@@ -34,17 +34,4 @@ export function queueHref(path: string, queue: Queue, matches = DEFAULT_MATCHES)
   if (queue !== DEFAULT_QUEUE) query.set(QUEUE_PARAM, queue);
   if (matches !== DEFAULT_MATCHES) query.set(MATCHES_PARAM, String(matches));
   return query.size > 0 ? `${path}?${query.toString()}` : path;
-}
-
-/** Query parameter of the profile page that carries the match a link opens. */
-export const MATCH_PARAM = "match";
-
-/** The match asked for in the address, when it has the shape of an EUW match id (the backend's rule). */
-export function matchFromParam(value: string | string[] | undefined): string | null {
-  return typeof value === "string" && /^EUW1_\d{1,15}$/.test(value) ? value : null;
-}
-
-/** The link to a match: the profile, with this match open. `path` is a page address without a query. */
-export function matchHref(path: string, matchId: string): string {
-  return `${path}?${new URLSearchParams({ [MATCH_PARAM]: matchId }).toString()}`;
 }

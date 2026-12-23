@@ -24,8 +24,7 @@ const summoner = { puuid: PUUID, gameName: "Mid Or Feed", tagLine: "FR1", profil
 const insightsRead = Promise.resolve("unavailable" as const);
 const insights = jest.mocked(getInsights);
 
-const show = async (queue: "all" | "solo" | "flex" | "normal", matches = 20, openMatch: string | null = null) =>
-  render(await ProfileSections({ riotId: asked, userId: USER, queue, matches, openMatch }));
+const show = async (queue: "all" | "solo" | "flex" | "normal", matches = 20) => render(await ProfileSections({ riotId: asked, userId: USER, queue, matches }));
 const card = (name: string) => JSON.parse(screen.getByTestId(name).textContent ?? "") as unknown;
 
 beforeEach(() => {
@@ -45,7 +44,7 @@ describe("ProfileSections", () => {
     expect(card("roles")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
     expect(card("mates")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
     expect(card("summary")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
-    expect(card("matches")).toEqual({ puuid: PUUID, userId: USER, queue: "flex", count: 20, path: "/summoner/Mid%20Or%20Feed-FR1", open: null, after: {} });
+    expect(card("matches")).toEqual({ puuid: PUUID, userId: USER, queue: "flex", count: 20, path: "/summoner/Mid%20Or%20Feed-FR1", after: {} });
   });
 
   it("puts the choice of the queue between the summary and the matches", async () => {
@@ -90,16 +89,6 @@ describe("ProfileSections", () => {
     expect(card("matches")).toMatchObject({ queue: "flex", count: 40 });
     const links = within(screen.getByRole("navigation", { name: fr.profile.queues.label })).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).not.toContainEqual(expect.stringContaining("matchs"));
-  });
-
-  it("hands the match of a link to the list of matches, and to no other card", async () => {
-    const { container } = await show("solo", 30, "EUW1_7654321");
-
-    expect(card("matches")).toMatchObject({ queue: "solo", count: 30, open: "EUW1_7654321" });
-    expect([...container.querySelectorAll("[data-testid]")].filter((element) => element.textContent?.includes("EUW1_7654321")).map((element) => element.getAttribute("data-testid"))).toEqual(["matches"]);
-    // The choice of the queue leaves the match of the link behind.
-    const links = within(screen.getByRole("navigation", { name: fr.profile.queues.label })).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).not.toContainEqual(expect.stringContaining("match="));
   });
 
   it("draws nothing for a player who could not be read", async () => {

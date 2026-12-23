@@ -27,3 +27,7 @@ Format : **Contexte** → **Erreur** → **Règle**.
 **Contexte** : « Joué avec » passé à 40 matchs avec « Toutes » (retour de Matteo, 2026-12-23).
 **Erreur** : j'ai écrit « Toutes files · 40 matchs » dans l'en-tête et ajouté un champ au backend pour ce nombre, alors que Matteo avait fait retirer le même nombre de l'en-tête de Champions le jour même. Je ne lui avais pas montré ni demandé ce que l'en-tête dirait.
 **Règle** : avant d'ajouter un texte visible, chercher dans `docs/ecrans.md` et ses décisions si Matteo a déjà tranché le même cas sur une autre carte, et reprendre son choix ; dans la question qui précède le code, écrire le texte exact que l'écran affichera.
+
+**Contexte** : tâche 11, bouton « Copier le lien du match » et lien `?match=<id>` (2026-12-23).
+**Erreur** : j'ai construit en entier une fonction secondaire du plan (bouton, lecture d'un match à part, cas d'erreur, tests) que Matteo avait validée d'un « oui » parmi vingt questions ; à l'écran il n'en a pas vu l'utilité et tout a été retiré.
+**Règle** : avant de coder une fonction secondaire du plan que Matteo n'a pas demandée lui-même, lui redire en une phrase à quoi elle sert et ce qu'elle ajoute à l'écran, et attendre son oui ; sinon livrer d'abord le cœur de la tâche sans elle.

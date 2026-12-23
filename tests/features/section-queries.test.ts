@@ -1,9 +1,9 @@
 import { getChampionStats } from "@/features/champion-stats/queries";
 import { getInsights } from "@/features/insights/queries";
 import { getMasteries } from "@/features/masteries/queries";
-import { getMatch, getMatches } from "@/features/matches/queries";
+import { getMatches } from "@/features/matches/queries";
 import { getRanked } from "@/features/ranked/queries";
-import { BackendError, backendFetch } from "@/lib/backend";
+import { backendFetch } from "@/lib/backend";
 import { player as participant } from "../helpers/matches";
 
 jest.mock("server-only", () => ({}));
@@ -199,54 +199,6 @@ describe("reads of the profile sections", () => {
       backend.mockResolvedValue({ matches: [match({ participants: [other, { ...player, gold: undefined }] })] });
 
       await expect(getMatches(PUUID, "normal", 30, USER)).resolves.toMatchObject({ matches: [{ ...row, players: null }] });
-    });
-
-    describe("a match alone", () => {
-      it("reads the match of a link as the player of the profile lived it", async () => {
-        backend.mockResolvedValue(match({ lpChange: 22 }));
-
-        await expect(getMatch("EUW1_1", PUUID, USER)).resolves.toEqual({ ...row, lpChange: 22 });
-        expect(backend).toHaveBeenCalledWith("/api/matches/EUW1_1", { userId: USER });
-      });
-
-      it("keeps a match alone without its detail when one of its players cannot be read", async () => {
-        backend.mockResolvedValue(match({ matchId: "EUW1_2", participants: [{ ...other, gold: "12480" }, player] }));
-
-        await expect(getMatch("EUW1_2", PUUID, USER)).resolves.toEqual({ ...row, matchId: "EUW1_2", players: null });
-      });
-
-      it("reads as not found a match the player did not play", async () => {
-        backend.mockResolvedValue(match({ matchId: "EUW1_3", participants: [other] }));
-
-        await expect(getMatch("EUW1_3", PUUID, USER)).resolves.toBe("notFound");
-        // Nothing went wrong: the logs stay quiet.
-        expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining("Match read failed"));
-      });
-
-      it.each([
-        ["an answer that is not a match", null],
-        ["a date that is not one", match({ endedAt: "hier" })],
-        ["no players", match({ participants: undefined })],
-        ["a negative score for the player", match({ participants: [other, { ...player, deaths: -1 }] })],
-      ])("does not show a match alone with %s", async (what, wrong) => {
-        backend.mockResolvedValue(wrong);
-
-        await expect(getMatch(`EUW1_4${what.length}`, PUUID, USER)).resolves.toBe("unavailable");
-      });
-
-      it.each([
-        // A match the backend does not have: the link leads nowhere, which is not a failure.
-        [new BackendError(404, "MATCH_NOT_FOUND", "No such match"), "notFound"],
-        [new BackendError(429, "RATE_LIMITED", "Too many requests"), "busy"],
-        [new BackendError(502, "RIOT_RATE_LIMITED", "Riot says wait"), "busy"],
-        [new BackendError(503, "RIOT_UNAVAILABLE", "Riot is down"), "unavailable"],
-        // A link to a match that Riot does not know either.
-        [new BackendError(404, "MATCH_NOT_FOUND", "No such match"), "notFound"],
-      ])("says why a match alone cannot be shown (%p)", async (error, problem) => {
-        backend.mockRejectedValue(error);
-
-        await expect(getMatch(`EUW1_5${error.status}`, PUUID, USER)).resolves.toBe(problem);
-      });
     });
   });
 });

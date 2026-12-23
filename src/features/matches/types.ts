@@ -86,7 +86,7 @@ function readPlayer(value: unknown): MatchPlayer | null {
 }
 
 /** A match of the backend as its row shows it; "absent" when the player is not in it: there would be nothing of theirs to show. */
-export function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
+function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
   if (!isRecord(value)) return null;
   const { matchId, queueId, endedAt, durationSeconds, remake, participants, lpChange } = value;
   if (typeof matchId !== "string" || !isCount(queueId) || typeof endedAt !== "string" || Number.isNaN(Date.parse(endedAt))) return null;

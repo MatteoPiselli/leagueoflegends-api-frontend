@@ -17,7 +17,7 @@ import { profilePath, type RiotId } from "@/lib/riot-id";
  * and error states: a slow or failed one does not hold the others. Nothing is drawn for a player
  * who could not be read: the header already says why.
  */
-export async function ProfileSections({ riotId, userId, queue, matches, openMatch }: { riotId: RiotId; userId: string; queue: Queue; matches: number; openMatch: string | null }) {
+export async function ProfileSections({ riotId, userId, queue, matches }: { riotId: RiotId; userId: string; queue: Queue; matches: number }) {
   // Already asked by the header: one read for the two.
   const summoner = await getSummoner(riotId.gameName, riotId.tagLine, userId);
   if (typeof summoner === "string") return null;
@@ -52,7 +52,7 @@ export async function ProfileSections({ riotId, userId, queue, matches, openMatc
         </Suspense>
         <QueuePicker path={path} current={queue} />
         <Suspense key={`matches-${queue}`} fallback={<MatchListSkeleton />}>
-          <MatchList puuid={puuid} userId={userId} queue={queue} count={matches} path={path} open={openMatch} after={insights} />
+          <MatchList puuid={puuid} userId={userId} queue={queue} count={matches} path={path} after={insights} />
         </Suspense>
       </div>
     </div>

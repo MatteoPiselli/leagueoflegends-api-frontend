@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,10 +7,10 @@ import { formatAgo, formatDayName } from "@/lib/dates";
 import { getChampionsByKey, getGameVersion, getRunes, getSummonerSpells } from "@/lib/ddragon";
 import { formatDecimal, formatDuration, formatSigned } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
-import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, matchHref, queueHref, type Queue } from "@/lib/queues";
+import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
 import { detailOf, type Lookups } from "../detail";
-import { getMatch, getMatches } from "../queries";
+import { getMatches } from "../queries";
 import { resultOf } from "../results";
 import type { MatchRow } from "../types";
 import { Items } from "./items";
@@ -40,11 +39,9 @@ type RowContext = {
   puuid: string;
   version: string;
   lookups: Lookups;
-  /** Address of the profile, without a query. */
-  path: string;
 };
 
-function Match({ match, linked, puuid, version, lookups, path }: RowContext & { match: MatchRow; linked?: boolean }) {
+function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRow }) {
   const result = resultOf(match);
   const ratio = match.deaths > 0 ? stats.kda(formatDecimal((match.kills + match.assists) / match.deaths)) : stats.perfectKda;
   // A few minutes of play say nothing about how the player did.
@@ -76,7 +73,7 @@ function Match({ match, linked, puuid, version, lookups, path }: RowContext & { 
   return (
     <li className={cn("overflow-hidden rounded-xl border border-inset", result.row)}>
       {detail ? (
-        <MatchDisclosure label={text.detail.toggle(champion?.name ?? match.championName, score)} detail={detail} version={version} href={matchHref(path, match.matchId)} linked={linked}>
+        <MatchDisclosure label={text.detail.toggle(champion?.name ?? match.championName, score)} detail={detail} version={version}>
           {row}
         </MatchDisclosure>
       ) : (
@@ -95,8 +92,6 @@ type MatchListProps = {
   count: number;
   /** Address of the profile, without a query: where the link to a longer list points. */
   path: string;
-  /** The match a link asked for: it is drawn unfolded, read apart when the list does not hold it. */
-  open?: string | null;
   /**
    * Another read of the same matches, already on its way. The list waits for it, so that the
    * backend finds the matches in its database instead of asking Riot for them a second time.
@@ -105,7 +100,7 @@ type MatchListProps = {
 };
 
 /** The last matches of a queue, grouped by the day they ended on, each day with its record. */
-export async function MatchList({ puuid, userId, queue, count, path, open = null, after }: MatchListProps) {
+export async function MatchList({ puuid, userId, queue, count, path, after }: MatchListProps) {
   await after;
   const version = getGameVersion();
   // Names and images of Data Dragon, kept an hour: asked for at once, awaited when the rows are drawn.
@@ -115,55 +110,28 @@ export async function MatchList({ puuid, userId, queue, count, path, open = null
   // before is read again, and the link stays to try once more. Its matches are in the backend's
   // database; only its list of IDs, kept five minutes, may have to be asked from Riot again.
   const shown = typeof asked === "string" && count > DEFAULT_MATCHES ? await getMatches(puuid, queue, count - MATCHES_STEP, userId) : asked;
-  const matches = typeof shown === "string" ? [] : shown.matches;
-  // A link may point to a match of another queue, or older than the list: it is read on its own.
-  const linked = open !== null && !matches.some((match) => match.matchId === open) ? await getMatch(open, puuid, userId) : null;
-  const [champions, spells, runes] = await tables;
-  const context: RowContext = { puuid, version: await version, lookups: { champions, spells, runes }, path };
-  // Under the heading of the list it is a third-level title; above a card that stands for the list, a second-level one.
-  const linkedMatch = (Heading: "h2" | "h3") =>
-    linked === null ? null : typeof linked === "string" ? (
-      <p role="status" className="text-[13px] text-ink-secondary">
-        {text.linked.problems[linked]}
-      </p>
-    ) : (
-      <div className="flex flex-col gap-2">
-        <Heading className="px-0.5 py-1.5 font-display text-[15px] font-semibold">{text.linked.title}</Heading>
-        <ul className="flex flex-col gap-2">
-          <Match match={linked} linked {...context} />
-        </ul>
-      </div>
-    );
-  /** A card that stands for the whole list, under the match of the link when there is one. */
-  const alone = (card: ReactNode) =>
-    linked !== null ? (
-      <div className="flex flex-col gap-4">
-        {linkedMatch("h2")}
-        {card}
-      </div>
-    ) : (
-      card
-    );
   if (typeof shown === "string") {
-    return alone(<ProblemCard title={text.title} problem={shown} />);
+    return <ProblemCard title={text.title} problem={shown} />;
   }
+  const { matches, lpGroups } = shown;
   const problem = typeof asked === "string" ? asked : null;
   // At the longest length the backend only says "more" for a list it cut short to spare the
   // key: the same address then brings the rest.
   const more = problem !== null || shown.hasMore;
   if (matches.length === 0 && problem) {
-    return alone(<ProblemCard title={text.title} problem={problem} />);
+    return <ProblemCard title={text.title} problem={problem} />;
   }
   if (matches.length === 0) {
-    return alone(<EmptyCard title={text.title}>{text.empty}</EmptyCard>);
+    return <EmptyCard title={text.title}>{text.empty}</EmptyCard>;
   }
+  const [champions, spells, runes] = await tables;
+  const context: RowContext = { puuid, version: await version, lookups: { champions, spells, runes } };
   return (
     <section aria-labelledby={HEADING_ID} className="flex flex-col gap-4">
       <h2 id={HEADING_ID} className="sr-only">
         {text.title}
       </h2>
-      {linkedMatch("h3")}
-      {groupByDay(matches, shown.lpGroups).map((day) => (
+      {groupByDay(matches, lpGroups).map((day) => (
         <div key={day.date} className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 px-0.5 py-1.5">
             <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
@@ -176,7 +144,7 @@ export async function MatchList({ puuid, userId, queue, count, path, open = null
           </div>
           <ul className="flex flex-col gap-2">
             {day.matches.map((match) => (
-              <Match key={match.matchId} match={match} linked={match.matchId === open} {...context} />
+              <Match key={match.matchId} match={match} {...context} />
             ))}
           </ul>
         </div>

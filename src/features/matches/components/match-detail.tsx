@@ -1,9 +1,5 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { RiotName } from "@/components/ui/riot-name";
 import { cn } from "@/lib/cn";
@@ -16,8 +12,6 @@ import { Items } from "./items";
 
 const matches = fr.profile.matches;
 const text = matches.detail;
-/** How long « Lien copié » stays before the button reads as before. */
-const COPIED_MS = 2_000;
 
 /** A spell or a rune in its 14 px slot; the slot stays, empty, for one Data Dragon does not name. */
 function Icon({ icon, url, round }: { icon: GameIcon | null; url: string | null; round?: boolean }) {
@@ -86,42 +80,13 @@ function Team({ team, remake, version, maxDamage }: { team: DetailTeam; remake: 
   );
 }
 
-/** Copies the address that opens the profile on this match; the button says how it went, then reads as before. */
-function CopyLink({ href }: { href: string }) {
-  const [state, setState] = useState<keyof typeof text.copy>("idle");
-  useEffect(() => {
-    if (state === "idle") return;
-    const timer = setTimeout(() => setState("idle"), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [state]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(new URL(href, window.location.origin).href);
-      setState("copied");
-    } catch {
-      // No clipboard on an insecure page, or the browser refused.
-      setState("failed");
-    }
-  };
-  return (
-    <Button variant="secondary" className="self-start" onClick={() => void copy()}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
-        <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
-      </svg>
-      <span aria-live="polite">{text.copy[state]}</span>
-    </Button>
-  );
-}
-
-/** The two teams of a match, one under the other, and the link to the match. `href` is that link, without the site. */
-export function MatchDetailView({ detail, version, href }: { detail: MatchDetail; version: string; href: string }) {
+/** The two teams of a match, one under the other. Drawn by the client component that unfolds a row. */
+export function MatchDetailView({ detail, version }: { detail: MatchDetail; version: string }) {
   return (
     <div className="flex flex-col gap-4">
       {detail.teams.map((team) => (
         <Team key={team.side} team={team} remake={detail.remake} version={version} maxDamage={detail.maxDamage} />
       ))}
-      <CopyLink href={href} />
     </div>
   );
 }
