@@ -20,6 +20,7 @@ const insights = (over: Partial<Insights> = {}): Insights => ({
   summary: { games: 20, wins: 11, losses: 9, winrate: 55, kda: 3.1, csPerMinute: 7.4 },
   byRole: [],
   playedWith: [],
+  playedWithGames: 20,
   ...over,
 });
 const props = { puuid: PUUID, userId: USER, queue: "all" as const };
@@ -95,6 +96,16 @@ describe("PlayedWithCard", () => {
     ]);
     expect(src(links[0]?.querySelector("img"))).toContain("/cdn/16.24.1/img/profileicon/4568.png");
     expect(links[1]?.querySelector("img")).not.toBeInTheDocument();
+  });
+
+  it("writes the number of matches the teammates were counted on, not the one of the summary", async () => {
+    query.mockResolvedValue(
+      insights({ playedWithGames: 40, playedWith: [{ puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 12, wins: 6, winrate: 50 }] }),
+    );
+
+    render(await PlayedWithCard(props));
+
+    expect(screen.getByText("Toutes files · 40 matchs")).toBeInTheDocument();
   });
 
   it("names a teammate the search would refuse, without a link", async () => {

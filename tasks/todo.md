@@ -43,6 +43,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Carte « Maîtrises » (top 3, images Data Dragon)
    - [x] Un `<Suspense>` et un squelette par carte, état vide et état d'erreur par carte
    - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
+   - [ ] « Joué avec », choix de Matteo du 2026-12-23 (`feat/p2-joue-avec-40-matchs`, avec la PR backend `feat/p2-toutes-trois-files`) : l'en-tête de la carte donne le nombre de matchs que le backend a comptés pour elle (40 avec « Toutes ») ; textes et `docs/ecrans.md` disent que « Toutes » réunit Solo/Duo, Flex et Normal, sans ARAM ni Arena, et que l'icône est celle du dernier match connu du coéquipier
 10. [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
 11. [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match » (`?match=<id>`, le match s'ouvre déplié). **Arrêt 3.**
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser

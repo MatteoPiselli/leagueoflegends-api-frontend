@@ -79,6 +79,7 @@ describe("reads of the profile sections", () => {
         { puuid: "c", gameName: "Ancien", tagLine: "EUW", profileIconId: "../x", games: 3, wins: 1, winrate: 33.3 },
         { puuid: "b", gameName: "", tagLine: "", games: 2, wins: 1, winrate: 50 },
       ],
+      playedWithGames: 40,
       byDay: [],
       updatedAt: "x",
     });
@@ -90,6 +91,7 @@ describe("reads of the profile sections", () => {
         { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, wins: 5, winrate: 62.5 },
         { puuid: "c", gameName: "Ancien", tagLine: "EUW", profileIconId: null, games: 3, wins: 1, winrate: 33.3 },
       ],
+      playedWithGames: 40,
     });
     expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/insights?queue=all`, { userId: USER, timeoutMs: 25_000 });
   });
