@@ -19,3 +19,7 @@ Format : **Contexte** → **Erreur** → **Règle**.
 **Contexte** : retour de Matteo sur la colonne de gauche du profil (tâche 9, 2026-12-23).
 **Erreur** : avec « Toutes », la carte Champions montrait Solo/Duo parce que le backend ne savait pas faire autrement ; j'ai contourné la limite dans le frontend et écrit une note, au lieu de la lever. J'ai aussi dessiné des pastilles de couleur et des initiales là où le jeu a ses propres images (emblèmes de rang, écussons de maîtrise, icônes de profil).
 **Règle** : un filtre fait ce que son nom dit ; si le backend ne le permet pas, changer le backend (deux PR liées) plutôt que d'afficher autre chose avec une explication. Et avant de dessiner un substitut pour un élément du jeu, chercher l'image d'origine : Data Dragon d'abord, CommunityDragon ensuite.
+
+**Contexte** : « Toutes : enlève le nombre de parties » (retours de Matteo sur le profil, 2026-12-23).
+**Erreur** : la phrase pouvait désigner « N parties » sous chaque champion ou « N matchs » dans l'en-tête ; j'ai choisi une lecture sans demander, c'était la mauvaise, et il a fallu une PR de plus.
+**Règle** : quand une demande d'écran peut désigner deux éléments visibles, poser la question avant de coder, en nommant les deux éléments tels qu'ils sont écrits à l'écran.
