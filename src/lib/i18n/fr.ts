@@ -213,7 +213,7 @@ export const fr = {
       results: { win: "Victoire", loss: "Défaite", remake: "Partie annulée" },
       lp: (change: string) => `${change} LP`,
       /** Why some ranked matches show no LP. */
-      lpNote: "Les LP d'un match ne s'affichent que s'ils sont certains : une seule partie classée entre deux mises à jour.",
+      lpNote: "Les LP d'un match ne s'affichent que s'ils sont certains : une seule partie classée entre deux mises à jour. Avec plusieurs parties, seul le total du jour est connu.",
       /** "il y a 2 h · 28:14". */
       when: (ago: string, duration: string) => `${ago} · ${duration}`,
       score: (kills: number, deaths: number, assists: number) => `${kills} / ${deaths} / ${assists}`,

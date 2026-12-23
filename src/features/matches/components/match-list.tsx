@@ -108,7 +108,7 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
   if (typeof shown === "string") {
     return <ProblemCard title={text.title} problem={shown} />;
   }
-  const { matches } = shown;
+  const { matches, lpGroups } = shown;
   const problem = typeof asked === "string" ? asked : null;
   // At the longest length the backend only says "more" for a list it cut short to spare the
   // key: the same address then brings the rest.
@@ -125,7 +125,7 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
       <h2 id={HEADING_ID} className="sr-only">
         {text.title}
       </h2>
-      {groupByDay(matches).map((day) => (
+      {groupByDay(matches, lpGroups).map((day) => (
         <div key={day.date} className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 px-0.5 py-1.5">
             <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
