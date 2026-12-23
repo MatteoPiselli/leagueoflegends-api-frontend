@@ -2,9 +2,6 @@
 
 export const QUEUES = ["all", "solo", "flex", "normal"] as const;
 export type Queue = (typeof QUEUES)[number];
-/** A queue with games of its own: every filter but "all". */
-export type PlayedQueue = Exclude<Queue, "all">;
-
 export const DEFAULT_QUEUE: Queue = "all";
 /** Query parameter of the profile page that carries the chosen queue. */
 export const QUEUE_PARAM = "file";

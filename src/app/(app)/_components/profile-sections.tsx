@@ -20,8 +20,6 @@ export async function ProfileSections({ riotId, userId, queue }: { riotId: RiotI
   const summoner = await getSummoner(riotId.gameName, riotId.tagLine, userId);
   if (typeof summoner === "string") return null;
   const { puuid } = summoner;
-  // The backend has no champion stats across all queues: "all" lists those of Solo/Duo, and the card says so.
-  const championsQueue = queue === "all" ? "solo" : queue;
 
   return (
     <>
@@ -33,7 +31,7 @@ export async function ProfileSections({ riotId, userId, queue }: { riotId: RiotI
           </Suspense>
           {/* Keyed by queue: another queue shows the skeletons instead of the previous figures. */}
           <Suspense key={`champions-${queue}`} fallback={<ChampionsSkeleton />}>
-            <ChampionsCard puuid={puuid} userId={userId} queue={championsQueue} after={getInsights(puuid, queue, userId)} />
+            <ChampionsCard puuid={puuid} userId={userId} queue={queue} after={getInsights(puuid, queue, userId)} />
           </Suspense>
           <Suspense key={`roles-${queue}`} fallback={<RolesSkeleton />}>
             <RolesCard puuid={puuid} userId={userId} queue={queue} />

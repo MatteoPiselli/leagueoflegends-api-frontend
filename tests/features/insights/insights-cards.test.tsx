@@ -7,6 +7,12 @@ import { fr } from "@/lib/i18n/fr";
 
 jest.mock("@/features/insights/queries", () => ({ getInsights: jest.fn() }));
 
+jest.mock("@/lib/ddragon", () => ({
+  ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
+  getGameVersion: jest.fn(async () => "16.24.1"),
+}));
+
+
 const query = jest.mocked(getInsights);
 const USER = "discord:123456789012345678";
 const PUUID = "p".repeat(78);
@@ -17,6 +23,7 @@ const insights = (over: Partial<Insights> = {}): Insights => ({
   ...over,
 });
 const props = { puuid: PUUID, userId: USER, queue: "all" as const };
+const src = (img: Element | null | undefined) => decodeURIComponent(img?.getAttribute("src") ?? "");
 const rows = (title: string) => within(screen.getByRole("region", { name: title })).getAllByRole("listitem");
 
 beforeEach(() => query.mockReset());
@@ -71,8 +78,8 @@ describe("PlayedWithCard", () => {
     query.mockResolvedValue(
       insights({
         playedWith: [
-          { puuid: "a", gameName: "Lumière", tagLine: "FR1", games: 8, winrate: 62.5 },
-          { puuid: "b", gameName: "Mid Or Feed", tagLine: "2468", games: 5, winrate: 40 },
+          { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, winrate: 62.5 },
+          { puuid: "b", gameName: "Mid Or Feed", tagLine: "2468", profileIconId: null, games: 5, winrate: 40 },
         ],
       }),
     );
@@ -82,13 +89,16 @@ describe("PlayedWithCard", () => {
     expect(screen.getByText("Solo/Duo · 20 matchs")).toBeInTheDocument();
     const links = within(screen.getByRole("region", { name: fr.profile.playedWith.title })).getAllByRole("link");
     expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
-      [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "LLumière #FR18 parties ensemble63\u00a0%"],
+      [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "Lumière #FR18 parties ensemble63\u00a0%"],
+      // No icon in any shared match: the initial stands for it.
       ["/summoner/Mid%20Or%20Feed-2468", "MMid Or Feed #24685 parties ensemble40\u00a0%"],
     ]);
+    expect(src(links[0]?.querySelector("img"))).toContain("/cdn/16.24.1/img/profileicon/4568.png");
+    expect(links[1]?.querySelector("img")).not.toBeInTheDocument();
   });
 
   it("names a teammate the search would refuse, without a link", async () => {
-    query.mockResolvedValue(insights({ playedWith: [{ puuid: "a", gameName: "a/b", tagLine: "FR1", games: 2, winrate: 50 }] }));
+    query.mockResolvedValue(insights({ playedWith: [{ puuid: "a", gameName: "a/b", tagLine: "FR1", profileIconId: null, games: 2, winrate: 50 }] }));
 
     render(await PlayedWithCard(props));
 

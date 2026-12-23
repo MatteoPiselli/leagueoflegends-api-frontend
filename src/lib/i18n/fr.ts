@@ -120,7 +120,8 @@ export const fr = {
   },
   profile: {
     title: (riotId: string) => `${riotId} · SummonerFinder`,
-    level: (level: number) => `Niveau ${level}`,
+    /** Read before the number on the icon, for a screen reader. */
+    level: "Niveau ",
     updated: (ago: string) => `Mis à jour ${ago}`,
     loading: "Chargement du profil",
     problems: {
@@ -140,7 +141,7 @@ export const fr = {
     queues: {
       label: "File",
       names: { all: "Toutes", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
-      /** In a sentence, where "Toutes" alone would not say of what. */
+      /** Next to a count of matches, where "Toutes" alone would not say of what. */
       scopes: { all: "Toutes files", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
     },
     stats: {
@@ -174,12 +175,10 @@ export const fr = {
         GRANDMASTER: "Grand Maître",
         CHALLENGER: "Challenger",
       },
-      /** Letters of the rank badge. */
-      badges: { IRON: "F", BRONZE: "B", SILVER: "A", GOLD: "O", PLATINUM: "P", EMERALD: "E", DIAMOND: "D", MASTER: "M", GRANDMASTER: "GM", CHALLENGER: "C" },
     },
     champions: {
       title: "Champions",
-      empty: "Aucun match récent dans cette file.",
+      empty: "Aucun match récent.",
     },
     roles: {
       title: "Performance par rôle",
@@ -195,6 +194,7 @@ export const fr = {
       title: "Maîtrises",
       empty: "Aucune maîtrise pour le moment.",
       points: (points: string) => `${points} points`,
+      level: (level: number) => `Maîtrise ${level}`,
     },
     sectionProblems: {
       notFound: { title: "Riot ne trouve plus ce joueur", message: "Relance la recherche depuis la barre du haut." },

@@ -36,7 +36,8 @@ describe("ProfileHeader", () => {
 
     expect(query).toHaveBeenCalledWith("kazuya", "euw", USER);
     expect(screen.getByRole("heading", { level: 1, name: "Kazuya #EUW" })).toBeInTheDocument();
-    expect(screen.getByText("Niveau 412")).toBeInTheDocument();
+    // On the icon: the number alone, with its name for a screen reader.
+    expect(screen.getByText("412").textContent).toBe("Niveau 412");
     expect(screen.getByText("Mis à jour il y a 3 min")).toBeInTheDocument();
     expect(decodeURIComponent(container.querySelector("img")?.getAttribute("src") ?? "")).toContain(
       "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/profileicon/4568.png",

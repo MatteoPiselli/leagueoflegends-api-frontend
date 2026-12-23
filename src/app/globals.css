@@ -42,18 +42,6 @@
   --color-track: #2a2a2f;
   --color-share: #6e6e78;
 
-  /* Ranked tiers: the ring and the letters of the rank badge */
-  --color-tier-iron: #9a9aa3;
-  --color-tier-bronze: #c98f66;
-  --color-tier-silver: #b9c2cc;
-  --color-tier-gold: #e3b757;
-  --color-tier-platinum: #8fe0b8;
-  --color-tier-emerald: #4fcf86;
-  --color-tier-diamond: #7fd3e5;
-  --color-tier-master: #c9a0f5;
-  --color-tier-grandmaster: #ff9a85;
-  --color-tier-challenger: #f3e2a4;
-
   --color-discord: #5865f2;
   --color-discord-hover: #4752c4;
 }

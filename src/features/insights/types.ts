@@ -9,7 +9,13 @@ export type Role = (typeof ROLES)[number];
 export type RoleStats = { role: Role; games: number; winrate: number };
 
 /** A player met in the same team in several of the last matches. */
-export type Teammate = RiotId & { puuid: string; games: number; winrate: number };
+export type Teammate = RiotId & {
+  puuid: string;
+  /** `null` when no shared match carries it, or when the backend does not send it yet. */
+  profileIconId: number | null;
+  games: number;
+  winrate: number;
+};
 
 /** Views computed by the backend from the last 20 matches of a queue. */
 export type Insights = {
@@ -28,9 +34,11 @@ function readRole(value: unknown): RoleStats | null {
 
 function readTeammate(value: unknown): Teammate | null {
   if (!isRecord(value)) return null;
-  const { puuid, gameName, tagLine, games, winrate } = value;
+  const { puuid, gameName, tagLine, profileIconId, games, winrate } = value;
   if (typeof puuid !== "string" || typeof gameName !== "string" || typeof tagLine !== "string") return null;
-  return isCount(games) && isAmount(winrate) ? { puuid, gameName, tagLine, games, winrate } : null;
+  if (!isCount(games) || !isAmount(winrate)) return null;
+  // The icon goes into an image address: a whole number or nothing.
+  return { puuid, gameName, tagLine, profileIconId: isCount(profileIconId) ? profileIconId : null, games, winrate };
 }
 
 /** A backend answer is only shown once it has the shape of insights. */

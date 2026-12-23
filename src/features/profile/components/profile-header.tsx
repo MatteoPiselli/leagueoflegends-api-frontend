@@ -38,7 +38,7 @@ export function ProfileHeaderSkeleton({ riotId }: { riotId: RiotId }) {
       meta={
         <div role="status">
           <span className="sr-only">{fr.profile.loading}</span>
-          <Skeleton className="h-6 w-52" />
+          <Skeleton className="h-5 w-40" />
         </div>
       }
     />
@@ -65,12 +65,18 @@ export async function ProfileHeader({ riotId, userId }: { riotId: RiotId; userId
     <Frame
       riotId={summoner}
       // Decorative: the name is next to it.
-      icon={<Image src={profileIconUrl(version, summoner.profileIconId)} alt="" width={88} height={88} sizes="88px" preload className={ICON} />}
+      icon={
+        <div className="relative shrink-0">
+          <Image src={profileIconUrl(version, summoner.profileIconId)} alt="" width={88} height={88} sizes="88px" preload className={ICON} />
+          {/* The level sits on the lower edge of the icon, as in the game. */}
+          <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-line-strong bg-canvas px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink">
+            <span className="sr-only">{fr.profile.level}</span>
+            {summoner.summonerLevel}
+          </span>
+        </div>
+      }
       meta={
-        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-ink-muted">
-          <span className="rounded-md bg-raised px-2 py-1">{fr.profile.level(summoner.summonerLevel)}</span>
-          <span>{fr.profile.updated(formatAgo(summoner.updatedAt))}</span>
-        </p>
+        <p className="text-[13px] text-ink-muted">{fr.profile.updated(formatAgo(summoner.updatedAt))}</p>
       }
       action={<RefreshButton summoner={summoner} />}
     />

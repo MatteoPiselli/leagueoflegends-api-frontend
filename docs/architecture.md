@@ -183,10 +183,10 @@ flowchart TD
 - `app/(app)/_components/profile-sections.tsx` assemble les cartes : c'est la couche `app` qui compose, parce qu'une feature n'en importe pas une autre. Il relit le joueur par `getSummoner` (même appel que l'en-tête grâce à `cache()`), passe son PUUID à chaque carte, et ne dessine rien si le joueur n'a pas pu être lu : l'en-tête dit déjà pourquoi.
 - Chaque carte est un Server Component sous son propre `<Suspense>`, avec son squelette. Les trois cartes qui dépendent de la file ont cette file dans leur clé : en changer montre les squelettes, pas les chiffres de la file précédente.
 - Chaque feature (`ranked`, `masteries`, `champion-stats`, `insights`) a son `queries.ts`, son `types.ts` et ses cartes. Une lecture passe par `readBackend` (`lib/backend-read.ts`) : elle rend la réponse une fois reconnue par le lecteur de `types.ts`, ou une raison (`notFound`, `busy`, `unavailable`), sans lever pour une erreur du backend. `getSummoner` passe par là aussi. Les lecteurs ne gardent que les champs affichés et refusent un palier, un poste ou un nombre inattendu.
-- `/insights` et `/champion-stats` se calculent sur les mêmes matchs, et le backend ne met pas en commun deux demandes simultanées : lancées ensemble sur un joueur jamais vu, elles feraient demander deux fois les mêmes matchs à Riot (jusqu'à 42 appels au lieu de 21, sur un budget de 100 par 2 minutes). `ChampionsCard` reçoit donc la promesse de `getInsights` (`after`) et l'attend avant sa propre lecture, qui trouve alors dans la base du backend les matchs que les deux lectures ont en commun : tous pour une file précise, ceux de Solo/Duo quand l'autre lecture porte sur toutes les files. Le classement et les maîtrises partent en parallèle : autre hôte Riot, autre budget.
+- `/insights` et `/champion-stats` se calculent sur les mêmes matchs, et le backend ne met pas en commun deux demandes simultanées : lancées ensemble sur un joueur jamais vu, elles feraient demander deux fois les mêmes matchs à Riot (jusqu'à 42 appels au lieu de 21, sur un budget de 100 par 2 minutes). `ChampionsCard` reçoit donc la promesse de `getInsights` (`after`) et l'attend avant sa propre lecture, qui trouve alors ces matchs dans la base du backend. Le classement et les maîtrises partent en parallèle : autre hôte Riot, autre budget.
 - Délais : 15 s pour le joueur, 25 s pour `insights` (une liste de 20 matchs et leurs détails, la première fois), 15 s pour `champion-stats` qui passe après. Ces trois lectures se suivent et tiennent dans le `maxDuration = 60` de la page. Ce n'est pas garanti pour le redessin qui suit « Mettre à jour » (jusqu'à 40 s d'appel avant lui), mais le backend vient alors de tout relire et répond depuis sa base.
 - Une carte déjà affichée et sans nouvelle clé (classement, maîtrises) retient la transition si sa lecture est lente : après un clic sur une file, les squelettes des trois autres cartes n'apparaissent qu'une fois ces deux lectures revenues. Elles sortent presque toujours de la base du backend ; la pastille cliquée clignote pendant ce temps.
-- La file vient de `?file=` (`lib/queues.ts`) : `solo`, `flex`, `normal`, toute autre valeur vaut « toutes ». Le backend n'a pas de `champion-stats` toutes files (décision backend du 2026-12-21) : avec « toutes », la carte Champions demande `solo`.
+- La file vient de `?file=` (`lib/queues.ts`) : `solo`, `flex`, `normal`, toute autre valeur vaut « toutes ». Les trois cartes calculées sur des matchs reçoivent la file choisie, `all` compris.
 - Les champions sont nommés et illustrés par `getChampionsByKey` (clé numérique → identifiant et nom français de Data Dragon). Sans Data Dragon, la carte Champions garde le nom que porte le match, les maîtrises gardent leurs points.
 - Le sélecteur de file et celui des ligues de l'accueil partagent `components/ui/pill-link.tsx`.
 
@@ -207,6 +207,10 @@ flowchart TD
 ### Data Dragon
 
 `lib/ddragon.ts` donne la version du jeu (revérifiée au plus une fois par heure, avec une version de secours si Data Dragon ne répond pas en 3 s), les champions par identifiant numérique, en français, et les adresses des images (icône de profil, champion, objet). Les sorts d'invocateur et les runes seront ajoutés avec le détail d'un match (tâche 11). `next.config.ts` autorise `next/image` à charger les images de `ddragon.leagueoflegends.com`.
+
+### CommunityDragon
+
+`lib/cdragon.ts` donne l'adresse des images que Data Dragon n'a pas : les emblèmes de rang (`plugins/rcp-fe-lol-shared-components/global/default/images/<palier>.png`, plus `unranked.png`) et les écussons de maîtrise (`game/assets/ux/mastery/legendarychampionmastery/masterycrest_level<n>.png`, pour 0, 4 à 9 et 10). CommunityDragon est un miroir public des fichiers du client du jeu, tenu par la communauté ; le contenu d'un dossier se lit sur `https://raw.communitydragon.org/json/latest/<dossier>/`. Les adresses pointent sur `latest` : ces fichiers ne changent pas de nom d'un patch à l'autre. `next.config.ts` autorise `next/image` à les lire sous `/latest/` seulement. Si le site ne répond pas, l'image manque et le texte à côté reste.
 
 ### Tests
 
@@ -248,6 +252,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
 - 2026-12-23 : Profil : une erreur du backend à la lecture du joueur s'affiche dans la page, elle ne lève pas ; « Mettre à jour » redessine avec `refresh()` et reconnaît un profil non relu à sa date inchangée.
 - 2026-12-23 : Sections du profil : une feature par ressource du backend, assemblées par `app/(app)/_components/profile-sections.tsx` ; lectures par `readBackend`, qui rend une raison au lieu de lever ; `champion-stats` demandé après `insights` pour ne pas doubler les appels Riot ; file du profil dans `?file=`.
+- 2026-12-23 : Emblèmes de rang et écussons de maîtrise lus sur CommunityDragon (`lib/cdragon.ts`), Data Dragon restant la source des champions, objets et icônes de profil. `champion-stats` est lu avec la file choisie, `all` compris.
 
 ## Questions ouvertes
 

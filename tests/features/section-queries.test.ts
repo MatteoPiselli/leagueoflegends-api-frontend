@@ -42,7 +42,7 @@ describe("reads of the profile sections", () => {
   it("reads the masteries of a player", async () => {
     backend.mockResolvedValue({ champions: [{ championId: 103, level: 30, points: 412_345, lastPlayedAt: "x" }], updatedAt: "x" });
 
-    await expect(getMasteries(PUUID, USER)).resolves.toEqual([{ championId: 103, points: 412_345 }]);
+    await expect(getMasteries(PUUID, USER)).resolves.toEqual([{ championId: 103, level: 30, points: 412_345 }]);
     expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/masteries`, { userId: USER });
   });
 
@@ -74,7 +74,9 @@ describe("reads of the profile sections", () => {
       summary: { ...stats, kda: null, streak: null },
       byRole: [{ ...stats, role: "MIDDLE" }],
       playedWith: [
-        { puuid: "a", gameName: "Lumière", tagLine: "FR1", games: 8, wins: 5, winrate: 62.5 },
+        { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, wins: 5, winrate: 62.5 },
+        // A backend that does not send the icon yet, or sends something else than a number.
+        { puuid: "c", gameName: "Ancien", tagLine: "EUW", profileIconId: "../x", games: 3, wins: 1, winrate: 33.3 },
         { puuid: "b", gameName: "", tagLine: "", games: 2, wins: 1, winrate: 50 },
       ],
       byDay: [],
@@ -84,7 +86,10 @@ describe("reads of the profile sections", () => {
     await expect(getInsights(PUUID, "all", USER)).resolves.toEqual({
       summary: { games: 2, wins: 1, losses: 1, winrate: 50, kda: null, csPerMinute: 7.1 },
       byRole: [{ role: "MIDDLE", games: 2, winrate: 50 }],
-      playedWith: [{ puuid: "a", gameName: "Lumière", tagLine: "FR1", games: 8, winrate: 62.5 }],
+      playedWith: [
+        { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, winrate: 62.5 },
+        { puuid: "c", gameName: "Ancien", tagLine: "EUW", profileIconId: null, games: 3, winrate: 33.3 },
+      ],
     });
     expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/insights?queue=all`, { userId: USER, timeoutMs: 25_000 });
   });
