@@ -115,6 +115,7 @@ export async function MatchList({ puuid, userId, queue, after }: MatchListProps)
             {day.wins + day.losses > 0 ? (
               <span className="text-[13px] text-ink-muted">
                 <WinLoss wins={day.wins} losses={day.losses} />
+                {day.lp === null ? null : ` · ${text.lp(formatSigned(day.lp))}`}
               </span>
             ) : null}
           </div>
