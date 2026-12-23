@@ -34,6 +34,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Server Action « Mettre à jour » (`POST /api/summoners/:puuid/refresh`) : bouton désactivé pendant l'envoi, message si le profil a moins de 2 minutes, redirection si le joueur a changé de Riot ID
    - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
 9. [x] Profil : ranked, champions par file, maîtrises, performance par rôle, « Joué avec » — [#22](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/22). Essayé dans le navigateur avec un faux backend ; reste à voir avec l'API Riot réelle (backend de Matteo, preview)
+   - [x] Retours de Matteo : emblèmes de rang et écussons de maîtrise du jeu, bannières, portraits agrandis, icône des coéquipiers, niveau sur l'icône, « Toutes » sur toutes les files (essayé dans le navigateur avec un faux backend)
    - [x] Choix de la file dans l'adresse (`?file=solo|flex|normal`, toutes par défaut) et sélecteur de file au-dessus des colonnes
    - [x] Lectures du backend par section (`/ranked`, `/masteries`, `/insights`, `/champion-stats`), réponses vérifiées, `/champion-stats` après `/insights` pour ne pas demander deux fois les mêmes matchs à Riot
    - [x] Cartes « Classé Solo/Duo » et « Classé Flex » (rang en français, LP, V/D, winrate, « Non classé »)

@@ -12,8 +12,15 @@ type ChampionIconProps = {
   className: string;
 };
 
-/** The square portrait of a champion. Decorative: its name is always written next to it. */
+/**
+ * The square portrait of a champion. Decorative: its name is always written next to it.
+ * Riot's squares come with a dark frame drawn in: the image is enlarged a little inside its box
+ * so that the frame falls outside.
+ */
 export function ChampionIcon({ version, championId, size, className }: ChampionIconProps) {
-  if (!championId) return <span aria-hidden="true" className={cn("block shrink-0 bg-inset", className)} />;
-  return <Image src={championSquareUrl(version, championId)} alt="" width={size} height={size} sizes={`${size}px`} className={cn("shrink-0 bg-inset", className)} />;
+  return (
+    <span aria-hidden="true" className={cn("block shrink-0 overflow-hidden bg-inset", className)}>
+      {championId ? <Image src={championSquareUrl(version, championId)} alt="" width={size} height={size} sizes={`${size}px`} className="size-full scale-[1.14]" /> : null}
+    </span>
+  );
 }

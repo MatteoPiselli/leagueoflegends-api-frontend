@@ -55,10 +55,10 @@ describe("ProfileSections", () => {
     ]);
   });
 
-  it("lists the champions of Solo/Duo when all the queues are chosen", async () => {
+  it("asks every card for all the queues when all are chosen", async () => {
     await show("all");
 
-    expect(card("champions")).toMatchObject({ queue: "solo" });
+    expect(card("champions")).toMatchObject({ queue: "all" });
     expect(card("roles")).toEqual({ puuid: PUUID, userId: USER, queue: "all" });
   });
 

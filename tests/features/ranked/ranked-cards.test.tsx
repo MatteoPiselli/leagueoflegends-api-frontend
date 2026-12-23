@@ -12,6 +12,8 @@ const PUUID = "p".repeat(78);
 const diamond: RankedEntry = { tier: "DIAMOND", division: "II", lp: 64, wins: 142, losses: 121 };
 const show = async () => render(await RankedCards({ puuid: PUUID, userId: USER }));
 const card = (name: string) => within(screen.getByRole("region", { name }));
+/** Address of the emblem of a card; the image is decorative, so it has no role to ask for. */
+const emblem = (name: string) => decodeURIComponent(screen.getByRole("region", { name }).querySelector("img")?.getAttribute("src") ?? "");
 
 describe("RankedCards", () => {
   it("shows the rank of each queue in French, with the record of the season", async () => {
@@ -22,7 +24,7 @@ describe("RankedCards", () => {
     expect(query).toHaveBeenCalledWith(PUUID, USER);
     const solo = card(fr.profile.ranked.solo);
     expect(solo.getByText("Diamant II · 64 LP")).toBeInTheDocument();
-    expect(solo.getByText("D2")).toHaveClass("text-tier-diamond");
+    expect(emblem(fr.profile.ranked.solo)).toContain("/images/diamond.png");
     expect(solo.getByText("142 V · 121 D")).toBeInTheDocument();
     expect(solo.getByText("142 victoires, 121 défaites")).toHaveClass("sr-only");
     expect(solo.getByText(/· 54 %/)).toBeInTheDocument();
@@ -32,6 +34,7 @@ describe("RankedCards", () => {
     const flex = card(fr.profile.ranked.flex);
     expect(flex.getByText("Platine I · 12 LP")).toBeInTheDocument();
     expect(flex.getByText("18 V · 14 D")).toBeInTheDocument();
+    expect(emblem(fr.profile.ranked.flex)).toContain("/images/platinum.png");
   });
 
   it("writes Master and above without a division", async () => {
@@ -40,7 +43,7 @@ describe("RankedCards", () => {
     await show();
 
     expect(card(fr.profile.ranked.solo).getByText("Grand Maître · 512 LP")).toBeInTheDocument();
-    expect(card(fr.profile.ranked.solo).getByText("GM")).toBeInTheDocument();
+    expect(emblem(fr.profile.ranked.solo)).toContain("/images/grandmaster.png");
     expect(card(fr.profile.ranked.solo).getByText("1 victoire, 0 défaite")).toBeInTheDocument();
   });
 
@@ -51,6 +54,8 @@ describe("RankedCards", () => {
 
     expect(card(fr.profile.ranked.solo).getByText(fr.profile.ranked.unranked)).toBeInTheDocument();
     expect(card(fr.profile.ranked.flex).getByText(fr.profile.ranked.unranked)).toBeInTheDocument();
+    expect(emblem(fr.profile.ranked.solo)).toContain("/images/unranked.png");
+    expect(emblem(fr.profile.ranked.flex)).toContain("/images/unranked.png");
     expect(container.querySelector(".bg-win")).not.toBeInTheDocument();
   });
 

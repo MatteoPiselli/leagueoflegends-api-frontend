@@ -15,3 +15,7 @@ Format : **Contexte** → **Erreur** → **Règle**.
 **Contexte** : même essai, après lecture du journal Vercel par Matteo (2026-12-22).
 **Erreur** : j'ai corrigé une cause supposée (adresse de départ) et désigné le secret Discord de Matteo comme suspect, avant d'avoir le message d'erreur ; la vraie cause était dans ma configuration (émetteur Discord non déclaré).
 **Règle** : devant un échec que je ne peux pas reproduire, demander d'abord la ligne de journal exacte, et ne pas renvoyer l'utilisateur vérifier ses réglages tant que mon propre code n'est pas écarté.
+
+**Contexte** : retour de Matteo sur la colonne de gauche du profil (tâche 9, 2026-12-23).
+**Erreur** : avec « Toutes », la carte Champions montrait Solo/Duo parce que le backend ne savait pas faire autrement ; j'ai contourné la limite dans le frontend et écrit une note, au lieu de la lever. J'ai aussi dessiné des pastilles de couleur et des initiales là où le jeu a ses propres images (emblèmes de rang, écussons de maîtrise, icônes de profil).
+**Règle** : un filtre fait ce que son nom dit ; si le backend ne le permet pas, changer le backend (deux PR liées) plutôt que d'afficher autre chose avec une explication. Et avant de dessiner un substitut pour un élément du jeu, chercher l'image d'origine : Data Dragon d'abord, CommunityDragon ensuite.

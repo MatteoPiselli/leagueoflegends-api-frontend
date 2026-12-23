@@ -14,6 +14,7 @@ jest.mock("@/lib/ddragon", () => ({
 
 const query = jest.mocked(getMasteries);
 const champions = jest.mocked(getChampionsByKey);
+const src = (img: Element | null | undefined) => decodeURIComponent(img?.getAttribute("src") ?? "");
 const show = async () => render(await MasteriesCard({ puuid: "p".repeat(78), userId: "discord:1" }));
 
 beforeEach(() => {
@@ -21,24 +22,27 @@ beforeEach(() => {
 });
 
 describe("MasteriesCard", () => {
-  it("names the best champions with their image and points", async () => {
-    query.mockResolvedValue([{ championId: 103, points: 412_345 }, { championId: 62, points: 950 }]);
+  it("names the best champions with their image, the crest of their level and their points", async () => {
+    query.mockResolvedValue([{ championId: 103, level: 31, points: 412_345 }, { championId: 62, level: 2, points: 950 }]);
 
     await show();
 
     const tiles = within(screen.getByRole("region", { name: fr.profile.masteries.title })).getAllByRole("listitem");
     expect(tiles.map((tile) => tile.textContent)).toEqual(["Ahri412\u00a0k points", "Wukong950 points"]);
-    expect(decodeURIComponent(tiles[1]?.querySelector("img")?.getAttribute("src") ?? "")).toContain("/cdn/16.24.1/img/champion/MonkeyKing.png");
+    expect(src(tiles[1]?.querySelector("img"))).toContain("/cdn/16.24.1/img/champion/MonkeyKing.png");
+    // The crest of the level: the highest one from 10 up, the plain one below 4.
+    expect(src(within(tiles[0]!).getByRole("img", { name: "Maîtrise 31" }))).toContain("/masterycrest_level10.png");
+    expect(src(within(tiles[1]!).getByRole("img", { name: "Maîtrise 2" }))).toContain("/masterycrest_level0.png");
   });
 
   it("keeps the points of a champion Data Dragon does not name", async () => {
     champions.mockResolvedValue(new Map());
-    query.mockResolvedValue([{ championId: 999, points: 5000 }]);
+    query.mockResolvedValue([{ championId: 999, level: 5, points: 5000 }]);
 
     const { container } = await show();
 
     expect(screen.getByRole("listitem")).toHaveTextContent(/^5 k points$/);
-    expect(container.querySelector("img")).not.toBeInTheDocument();
+    expect([...container.querySelectorAll("img")].map(src)).toEqual([expect.stringContaining("/masterycrest_level5.png")]);
   });
 
   it("says when there is no mastery, without asking for the champions", async () => {

@@ -5,7 +5,7 @@ import { Winrate } from "@/components/ui/winrate";
 import { getChampionsByKey, getGameVersion } from "@/lib/ddragon";
 import { formatDecimal } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
-import type { PlayedQueue } from "@/lib/queues";
+import type { Queue } from "@/lib/queues";
 import { getChampionStats } from "../queries";
 
 const text = fr.profile.champions;
@@ -20,16 +20,15 @@ export function ChampionsSkeleton() {
 type ChampionsCardProps = {
   puuid: string;
   userId: string;
-  queue: PlayedQueue;
+  queue: Queue;
   /**
-   * Another read of the player's matches, already on its way. The card waits for it, so that the
-   * backend finds in its database the matches the two reads share instead of asking Riot for them
-   * twice: all of them for a given queue, the Solo/Duo ones when the other read covers every queue.
+   * Another read of the same matches, already on its way. The card waits for it, so that the
+   * backend finds the matches in its database instead of asking Riot for them a second time.
    */
   after?: Promise<unknown>;
 };
 
-/** The champions the player picked most over the last matches of a queue. */
+/** The champions the player picked most over the last matches of a queue, or of all of them. */
 export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCardProps) {
   await after;
   const [list, version] = await Promise.all([getChampionStats(puuid, queue, userId), getGameVersion()]);
