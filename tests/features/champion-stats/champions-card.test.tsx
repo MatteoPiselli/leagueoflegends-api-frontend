@@ -62,14 +62,15 @@ describe("ChampionsCard", () => {
     expect(screen.getByText("50 %")).toHaveClass("text-ink");
   });
 
-  it("leaves out the games of each champion across every queue", async () => {
+  it("names every queue without the count of matches", async () => {
     query.mockResolvedValue({ games: 38, champions: [champion(62, "MonkeyKing")] });
 
     await show("all");
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
-    expect(screen.getByText("Toutes files · 38 matchs")).toBeInTheDocument();
-    expect(rows().map((row) => row.textContent)).toEqual(["Wukong3,8 KDA · 8,1 CS/min67\u00a0%"]);
+    expect(screen.getByText("Toutes files")).toBeInTheDocument();
+    expect(screen.queryByText(/38 matchs/)).not.toBeInTheDocument();
+    expect(rows().map((row) => row.textContent)).toEqual(["Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 parties"]);
   });
 
   it("keeps the five most played", async () => {

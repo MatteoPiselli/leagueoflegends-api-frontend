@@ -35,7 +35,8 @@ export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCa
   if (typeof list === "string") {
     return <ProblemCard title={text.title} problem={list} />;
   }
-  const scope = stats.scope(fr.profile.queues.scopes[queue], list.games);
+  // Across every queue the card names its scope without the count of matches: each champion has its own.
+  const scope = queue === "all" ? fr.profile.queues.scopes.all : stats.scope(fr.profile.queues.scopes[queue], list.games);
   if (list.champions.length === 0) {
     return (
       <EmptyCard title={text.title} aside={scope}>
@@ -60,8 +61,7 @@ export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCa
               </div>
               <div className="flex flex-col items-end">
                 <Winrate value={champion.winrate} />
-                {/* Across every queue the games of one champion are spread too thin to mean much: the winrate stands alone. */}
-                {queue === "all" ? null : <span className="text-xs text-ink-muted">{stats.games(champion.games)}</span>}
+                <span className="text-xs text-ink-muted">{stats.games(champion.games)}</span>
               </div>
             </li>
           );
