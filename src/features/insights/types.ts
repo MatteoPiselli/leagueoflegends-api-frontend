@@ -11,7 +11,7 @@ export type RoleStats = { role: Role; games: number; winrate: number };
 /** A player met in the same team in several of the last matches. */
 export type Teammate = RiotId & {
   puuid: string;
-  /** `null` when no shared match carries it, or when the backend does not send it yet. */
+  /** Worn in the teammate's newest match the backend knows, whatever the queue; `null` when it knows none. */
   profileIconId: number | null;
   games: number;
   /** Games won together; the others were lost. */
@@ -31,12 +31,12 @@ export type Summary = GameStats & {
   streak: Streak | null;
 };
 
-/** Views computed by the backend from the last 20 matches of a queue. */
+/** Views computed by the backend from the last 20 matches of a queue; "all" is Solo/Duo, Flex and Normal together. */
 export type Insights = {
   summary: Summary;
   /** Posts the player took, most played first. */
   byRole: RoleStats[];
-  /** Most games together first. */
+  /** Most games together first; counted on 40 matches with "all", where the summary stops at 20. */
   playedWith: Teammate[];
 };
 

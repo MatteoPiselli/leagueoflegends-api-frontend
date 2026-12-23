@@ -24,7 +24,7 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
   if (typeof insights === "string") {
     return <ProblemCard title={text.title} problem={insights} />;
   }
-  const scope = fr.profile.stats.scope(fr.profile.queues.scopes[queue], insights.summary.games);
+  const scope = fr.profile.queues.scopes[queue];
   if (insights.playedWith.length === 0) {
     return (
       <EmptyCard title={text.title} aside={scope}>
@@ -39,12 +39,12 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
           const row = (
             <>
               {mate.profileIconId === null ? (
-                // A match stored before icons were kept: the initial of the name stands for it.
+                // No known match carries an icon: the initial of the name stands for it.
                 <span aria-hidden="true" className={`flex items-center justify-center bg-inset text-xs font-bold text-ink-secondary ${ICON}`}>
                   {[...mate.gameName][0]?.toUpperCase()}
                 </span>
               ) : (
-                // The icon worn in the last match played together. Decorative: the name is next to it.
+                // The icon worn in the teammate's last known match. Decorative: the name is next to it.
                 <Image src={profileIconUrl(version, mate.profileIconId)} alt="" width={36} height={36} sizes="36px" className={`bg-inset ${ICON}`} />
               )}
               <span className="flex min-w-0 flex-1 flex-col">

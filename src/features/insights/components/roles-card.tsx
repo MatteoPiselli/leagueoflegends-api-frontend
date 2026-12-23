@@ -19,7 +19,7 @@ export async function RolesCard({ puuid, userId, queue }: { puuid: string; userI
   if (typeof insights === "string") {
     return <ProblemCard title={text.title} problem={insights} />;
   }
-  const scope = stats.scope(fr.profile.queues.scopes[queue], insights.summary.games);
+  const scope = fr.profile.queues.scopes[queue];
   const played = insights.byRole.filter(({ games }) => games > 0);
   if (played.length === 0) {
     return (

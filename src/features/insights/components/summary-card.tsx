@@ -35,7 +35,7 @@ export async function SummaryCard({ puuid, userId, queue }: { puuid: string; use
     return <ProblemCard title={text.title} problem={insights} />;
   }
   const { summary, byRole } = insights;
-  const scope = stats.scope(fr.profile.queues.scopes[queue], summary.games);
+  const scope = fr.profile.queues.scopes[queue];
   if (summary.games === 0) {
     return (
       <EmptyCard title={text.title} aside={scope}>

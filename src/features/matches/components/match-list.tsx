@@ -66,7 +66,7 @@ function Match({ match, version, champion }: { match: MatchRow; version: string;
         <span className="text-ink-secondary">{text.queues[match.queueId] ?? text.otherQueue}</span>
         <span className="text-ink-muted">{text.when(formatAgo(match.endedAt), formatDuration(match.durationSeconds))}</span>
       </div>
-      <ChampionIcon version={version} championId={champion?.id ?? match.championName} size={48} className="size-12 rounded-xl" />
+      <ChampionIcon version={version} championId={champion?.id ?? match.championName} size={40} className="size-10 rounded-[10px]" />
       <div className="flex w-27 flex-col gap-0.5">
         <span className="sr-only">{champion?.name ?? match.championName}</span>
         <strong className="font-display text-[17px] font-semibold">{text.score(match.kills, match.deaths, match.assists)}</strong>

@@ -38,7 +38,6 @@ beforeEach(() => {
 describe("ChampionsCard", () => {
   it("lists the champions of the queue with their figures, and says what they are computed from", async () => {
     query.mockResolvedValue({
-      games: 17,
       champions: [
         champion(62, "MonkeyKing"),
         champion(4, "TwistedFate", { games: 1, wins: 0, losses: 1, winrate: 0, kda: null }),
@@ -49,7 +48,7 @@ describe("ChampionsCard", () => {
     await show("flex");
 
     expect(query).toHaveBeenCalledWith(PUUID, "flex", USER);
-    expect(screen.getByText("Flex · 17 matchs")).toBeInTheDocument();
+    expect(screen.getByText("Flex")).toBeInTheDocument();
     expect(rows().map((row) => row.textContent)).toEqual([
       "Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 parties",
       // Without Data Dragon's name, the one of the match; a player who never died has no ratio.
@@ -62,19 +61,19 @@ describe("ChampionsCard", () => {
     expect(screen.getByText("50 %")).toHaveClass("text-ink");
   });
 
-  it("names every queue without the count of matches", async () => {
-    query.mockResolvedValue({ games: 38, champions: [champion(62, "MonkeyKing")] });
+  it("names the queue without a count of matches", async () => {
+    query.mockResolvedValue({ champions: [champion(62, "MonkeyKing")] });
 
     await show("all");
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
     expect(screen.getByText("Toutes files")).toBeInTheDocument();
-    expect(screen.queryByText(/38 matchs/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ matchs?/)).not.toBeInTheDocument();
     expect(rows().map((row) => row.textContent)).toEqual(["Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 parties"]);
   });
 
   it("keeps the five most played", async () => {
-    query.mockResolvedValue({ games: 20, champions: Array.from({ length: 8 }, (_, index) => champion(index + 1, `Champion${index + 1}`)) });
+    query.mockResolvedValue({ champions: Array.from({ length: 8 }, (_, index) => champion(index + 1, `Champion${index + 1}`)) });
 
     await show();
 
@@ -84,7 +83,7 @@ describe("ChampionsCard", () => {
   it("waits for the read it is given before asking for its own", async () => {
     let release = () => {};
     const after = new Promise<void>((resolve) => (release = resolve));
-    query.mockResolvedValue({ games: 0, champions: [] });
+    query.mockResolvedValue({ champions: [] });
 
     const card = show("solo", after);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -96,11 +95,11 @@ describe("ChampionsCard", () => {
   });
 
   it("says when the queue has no recent match", async () => {
-    query.mockResolvedValue({ games: 0, champions: [] });
+    query.mockResolvedValue({ champions: [] });
 
     await show("normal");
 
-    expect(screen.getByText("Normal · 0 match")).toBeInTheDocument();
+    expect(screen.getByText("Normal")).toBeInTheDocument();
     expect(screen.getByText(fr.profile.champions.empty)).toBeInTheDocument();
   });
 
