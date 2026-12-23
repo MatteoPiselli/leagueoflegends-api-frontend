@@ -5,11 +5,11 @@ import { WinLoss } from "@/components/ui/win-loss";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
 import { getChampionsByKey, getGameVersion, getRunes, getSummonerSpells } from "@/lib/ddragon";
-import { formatDecimal, formatDuration, formatSigned } from "@/lib/format";
+import { formatDecimal, formatDuration, formatPercent, formatSigned } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
-import { detailOf, type Lookups } from "../detail";
+import { csPerMinute, detailOf, killParticipation, type Lookups } from "../detail";
 import { getMatches } from "../queries";
 import { resultOf } from "../results";
 import type { MatchRow } from "../types";
@@ -49,6 +49,8 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
   const champion = lookups.champions.get(match.championId);
   const score = text.score(match.kills, match.deaths, match.assists);
   const detail = detailOf(match, puuid, lookups);
+  const me = match.players?.find((player) => player.puuid === puuid);
+  const kp = me && match.players ? killParticipation(me, match.players) : null;
   const row = (
     <>
       <div className="flex w-27 flex-col gap-0.5 text-xs">
@@ -58,16 +60,16 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
         <span className="text-ink-muted">{text.when(formatAgo(match.endedAt), formatDuration(match.durationSeconds))}</span>
       </div>
       <ChampionIcon version={version} championId={champion?.id ?? match.championName} size={40} className="size-10 rounded-[10px]" />
-      <div className="flex w-27 flex-col gap-0.5">
+      <div className="flex w-36 flex-col gap-0.5">
         <span className="sr-only">{champion?.name ?? match.championName}</span>
         <strong className="font-display text-[17px] font-semibold">{score}</strong>
-        {showRatio ? <span className="text-xs text-ink-muted">{ratio}</span> : null}
+        {showRatio ? <span className="text-xs text-ink-muted">{kp === null ? ratio : text.pair(ratio, text.kp(formatPercent(kp)))}</span> : null}
       </div>
-      <div className="flex w-20 flex-col gap-0.5 text-xs text-ink-secondary">
-        <span>{text.cs(match.cs)}</span>
+      <div className="flex w-32 flex-col gap-0.5 text-xs text-ink-secondary">
+        <span>{text.pair(text.cs(match.cs), text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds))))}</span>
         <span>{text.vision(match.visionScore)}</span>
       </div>
-      <Items version={version} items={match.items} size="row" className="min-w-45 flex-1" />
+      <Items version={version} items={match.items} size="row" className="flex-1" />
     </>
   );
   return (

@@ -197,7 +197,26 @@ flowchart TD
 - Si la lecture plus longue échoue, `MatchList` relit la longueur précédente et l'affiche avec la raison de l'échec et un lien vers la même longueur pour réessayer. Ses matchs sont dans la base du backend ; seule sa liste d'identifiants, gardée 5 minutes, peut devoir être redemandée à Riot. Si cette seconde lecture échoue aussi, la carte d'erreur remplace la liste.
 - `readMatches` garde d'un match ce que sa ligne montre, pour le joueur du profil retrouvé par son PUUID parmi les dix participants ; un match où il n'est pas est laissé de côté. `lpChange` est gardé s'il est un entier, sinon la ligne n'a pas de LP. `lpGroups` (LP par groupe de matchs) sert au total du jour dans `days.ts` : un groupe compte pour un jour si tous ses matchs y sont listés ; un groupe illisible est laissé de côté. Les numéros d'objet vont dans une adresse d'image : entiers seulement.
 - Le sélecteur de file et celui des ligues de l'accueil partagent `components/ui/pill-link.tsx`.
-- Détail d'un match : `readMatch` garde aussi les dix joueurs (`players`, `null` si l'un d'eux est illisible : la ligne reste, sans détail). `detailOf` (`features/matches/detail.ts`) en fait sur le serveur ce que la vue dessine : deux équipes, totaux, champions, sorts et runes déjà nommés, lien de profil de chaque joueur. Ce modèle part en propriété vers `MatchDisclosure`, composant client qui porte le bouton et ne dessine `MatchDetailView` qu'une fois le match déplié. Déplier ne lit donc rien. La page embarque le modèle des détails, pas leur dessin : quelques kilo-octets par match avant compression (estimation, non mesurée), ce qui reste acceptable jusqu'aux 100 matchs de la liste la plus longue. Une table commune des sorts, runes et champions l'allégerait si ce poids devenait gênant.
+- Détail d'un match : `readMatch` garde aussi les dix joueurs (`players`, `null` si l'un d'eux est illisible : la ligne reste, sans détail). `detailOf` (`features/matches/detail.ts`) en fait sur le serveur ce que la vue dessine : deux équipes, totaux, champions, sorts et runes déjà nommés, lien de profil de chaque joueur. Ce modèle part en propriété vers `MatchDisclosure`, composant client qui porte le bouton et ne dessine `MatchDetailView` qu'une fois le match déplié. Déplier ne lit donc rien, sauf les rangs la première fois (voir ci-dessous). La page embarque le modèle des détails, pas leur dessin : quelques kilo-octets par match avant compression (estimation, non mesurée), ce qui reste acceptable jusqu'aux 100 matchs de la liste la plus longue. Une table commune des sorts, runes et champions l'allégerait si ce poids devenait gênant.
+- Rangs d'un match : la liste porte `ranks` quand le backend les a déjà (une entrée par joueur, dans l'ordre des joueurs, `null` pour un joueur non classé). Sinon `MatchDisclosure` appelle au premier dépliage l'action serveur `readMatchRanks` (`features/matches/actions.ts`), qui exige une session, revérifie l'identifiant du match et lit `GET /api/matches/:matchId/ranks`. Le backend relève alors les rangs chez Riot et les garde avec le match ; le navigateur n'appelle toujours pas le backend. Un échec rend `null` : le détail reste sans rang et le prochain dépliage redemande. `lib/rank.ts` porte la lecture et le nom d'un rang, partagés avec les cartes de classement.
+
+```mermaid
+sequenceDiagram
+  participant N as Navigateur
+  participant S as Serveur Next
+  participant B as Backend
+  participant R as Riot
+  N->>N: déplie un match (détail déjà reçu avec la liste)
+  alt rangs déjà dans la liste
+    N->>N: les affiche
+  else premier dépliage
+    N->>S: readMatchRanks(matchId, joueurs)
+    S->>B: GET /api/matches/:matchId/ranks
+    B->>R: classement de chaque joueur (première fois seulement)
+    B-->>S: rangs, gardés avec le match
+    S-->>N: rangs, ou rien en cas d'échec
+  end
+```
 
 ### Appels au backend
 
@@ -265,6 +284,8 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-23 : Colonne de droite du profil : `features/matches` lit `/matches` après `insights` ; les jours sont regroupés dans le frontend à partir de cette seule liste, sans le `byDay` du backend. Les globs de Jest ne passent plus par `<rootDir>`, pour que les tests tournent aussi depuis un worktree rangé sous un dossier en `.`.
 - 2026-12-23 : « Charger plus de matchs » par l'adresse (`?matchs=`, 10 par clic, 100 au plus) plutôt que par un état côté client : rendu serveur comme le reste du profil, lien partageable, aucune lecture depuis le navigateur.
 - 2026-12-23 : Détail d'un match déplié côté client à partir des joueurs déjà reçus avec la liste, plutôt que par une lecture au clic ou par l'adresse : dépliage immédiat, aucun appel de plus. À la demande de Matteo, pas de lien vers un match (`?match=`) : remplace la décision du 2026-12-21.
+
+- 2026-12-24 : Rangs des joueurs d'un match lus par une action serveur au premier dépliage, pas avec la liste : jusqu'à dix lectures chez Riot par match, à ne payer que pour un match réellement ouvert. KP et CS par minute calculés sur le serveur Next à partir des joueurs déjà reçus.
 
 ## Questions ouvertes
 

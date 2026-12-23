@@ -7,6 +7,11 @@ const CDN = "https://raw.communitydragon.org/latest";
 /** Lowercase names of the emblem files: the ten tiers, and `unranked`. */
 export type RankEmblem = "iron" | "bronze" | "silver" | "gold" | "platinum" | "emerald" | "diamond" | "master" | "grandmaster" | "challenger" | "unranked";
 
+/** The emblem file of a tier as Riot writes it (`GOLD`), or the one of a player without a rank. */
+export function emblemOf(tier: Uppercase<Exclude<RankEmblem, "unranked">> | null): RankEmblem {
+  return tier ? (tier.toLowerCase() as RankEmblem) : "unranked";
+}
+
 /** A 500 px square; the emblem itself fills about two thirds of it. */
 export function rankEmblemUrl(emblem: RankEmblem): string {
   return `${CDN}/plugins/rcp-fe-lol-shared-components/global/default/images/${emblem}.png`;
@@ -20,4 +25,9 @@ export function masteryCrestLevel(level: number): number {
 /** A 256 px square. */
 export function masteryCrestUrl(level: number): string {
   return `${CDN}/game/assets/ux/mastery/legendarychampionmastery/masterycrest_level${masteryCrestLevel(level)}.png`;
+}
+
+/** The small crest of a tier, drawn for lists: an SVG that stays sharp at 16 px. */
+export function rankCrestUrl(emblem: RankEmblem): string {
+  return `${CDN}/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/${emblem}.svg`;
 }

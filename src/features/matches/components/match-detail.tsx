@@ -3,11 +3,14 @@ import Link from "next/link";
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { RiotName } from "@/components/ui/riot-name";
 import { cn } from "@/lib/cn";
+import { emblemOf, rankCrestUrl } from "@/lib/cdragon";
 import { runeUrl, spellUrl, type GameIcon } from "@/lib/ddragon";
-import { formatKilo } from "@/lib/format";
+import { formatDecimal, formatKilo, formatPercent } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
+import { rankName, type Rank } from "@/lib/rank";
 import type { DetailPlayer, DetailTeam, MatchDetail } from "../detail";
 import { resultOf } from "../results";
+import type { MatchRanks } from "../types";
 import { Items } from "./items";
 
 const matches = fr.profile.matches;
@@ -22,13 +25,35 @@ function Icon({ icon, url, round }: { icon: GameIcon | null; url: string | null;
   );
 }
 
-function Player({ player, version, maxDamage }: { player: DetailPlayer; version: string; maxDamage: number }) {
+/** What stands under the name: the rank, "Non classé", a grey dash while it loads, nothing when it could not be read. */
+type RankState = Rank | "unranked" | "loading" | "unknown";
+
+function RankLine({ rank }: { rank: RankState }) {
+  if (rank === "unknown") return null;
+  if (rank === "loading") {
+    // Said once for the whole detail, by `MatchDetailView`.
+    return (
+      <span aria-hidden="true" className="flex h-4 items-center">
+        <span className="block h-1.5 w-12 rounded-sm bg-line-strong" />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-4 items-center gap-1 text-xs font-normal text-ink-muted">
+      {/* An SVG of the game: served as it is, the optimizer has nothing to gain on it. */}
+      <Image src={rankCrestUrl(emblemOf(rank === "unranked" ? null : rank.tier))} alt="" width={16} height={16} unoptimized className="size-4" />
+      {rank === "unranked" ? fr.profile.ranked.unranked : rankName(rank)}
+    </span>
+  );
+}
+
+function Player({ player, rank, version, maxDamage }: { player: DetailPlayer; rank: RankState; version: string; maxDamage: number }) {
   // A bot has no Riot ID: a name alone, rather than a lone "#".
   const name = <span className="truncate">{player.gameName ? <RiotName gameName={player.gameName} tagLine={player.tagLine} /> : text.unnamed}</span>;
   // As tall as the row, so that a finger finds the link.
-  const riotId = "flex min-h-10 min-w-0 flex-[1_1_140px] items-center text-[13px] font-semibold";
+  const riotId = "flex min-h-10 min-w-0 flex-[1_1_140px] flex-col justify-center gap-0.5 text-[13px] font-semibold";
   return (
-    <li className={cn("flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-0.5", player.self && "bg-self")}>
+    <li className={cn("flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-0.5", player.self && "bg-self")}>
       <ChampionIcon version={version} championId={player.champion.id} size={32} className="size-8 rounded-lg" />
       <span className="sr-only">{player.champion.name}</span>
       {/* Spells in the first column, the keystone and the second tree in the next. */}
@@ -43,11 +68,22 @@ function Player({ player, version, maxDamage }: { player: DetailPlayer; version:
         // Nothing is asked of Riot for another player before a click.
         <Link href={player.href} prefetch={false} className={cn(riotId, "hover:text-white")}>
           {name}
+          <RankLine rank={rank} />
         </Link>
       ) : (
-        <span className={riotId}>{name}</span>
+        <span className={riotId}>
+          {name}
+          <RankLine rank={rank} />
+        </span>
       )}
-      <span className="w-21 shrink-0 text-[13px] font-semibold">{matches.score(player.kills, player.deaths, player.assists)}</span>
+      <span className="flex w-21 shrink-0 flex-col gap-0.5 text-[13px] font-semibold">
+        {matches.score(player.kills, player.deaths, player.assists)}
+        {player.killParticipation === null ? null : <span className="text-xs font-normal text-ink-muted">{matches.kp(formatPercent(player.killParticipation))}</span>}
+      </span>
+      <span className="flex w-16 shrink-0 flex-col gap-0.5 text-[13px]">
+        {matches.cs(player.cs)}
+        <span className="text-xs text-ink-muted">{matches.csRate(formatDecimal(player.csPerMinute))}</span>
+      </span>
       <span className="flex w-37.5 shrink-0 items-center gap-2">
         <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded bg-track">
           <span className="block h-full bg-damage" style={{ width: `${maxDamage > 0 ? (player.damage / maxDamage) * 100 : 0}%` }} />
@@ -62,7 +98,7 @@ function Player({ player, version, maxDamage }: { player: DetailPlayer; version:
   );
 }
 
-function Team({ team, remake, version, maxDamage }: { team: DetailTeam; remake: boolean; version: string; maxDamage: number }) {
+function Team({ team, remake, version, maxDamage, rankOf }: { team: DetailTeam; remake: boolean; version: string; maxDamage: number; rankOf: (player: DetailPlayer) => RankState }) {
   const result = resultOf({ remake, win: team.win });
   const label = text.team(result.label, text.sides[team.side]);
   return (
@@ -73,19 +109,33 @@ function Team({ team, remake, version, maxDamage }: { team: DetailTeam; remake: 
       </div>
       <ul aria-label={label} className="flex flex-col gap-1">
         {team.players.map((player, index) => (
-          <Player key={index} player={player} version={version} maxDamage={maxDamage} />
+          <Player key={index} player={player} rank={rankOf(player)} version={version} maxDamage={maxDamage} />
         ))}
       </ul>
     </div>
   );
 }
 
+type MatchDetailViewProps = {
+  detail: MatchDetail;
+  version: string;
+  /** The ranks of the players, once known; `null` before, or when they could not be read. */
+  ranks: MatchRanks | null;
+  /** The ranks are being asked for. */
+  loading: boolean;
+};
+
 /** The two teams of a match, one under the other. Drawn by the client component that unfolds a row. */
-export function MatchDetailView({ detail, version }: { detail: MatchDetail; version: string }) {
+export function MatchDetailView({ detail, version, ranks, loading }: MatchDetailViewProps) {
+  const rankOf = (player: DetailPlayer): RankState => (ranks ? (ranks[player.index] ?? "unranked") : loading ? "loading" : "unknown");
   return (
     <div className="flex flex-col gap-4">
+      {/* Always there, so that a screen reader hears it fill: one announcement for the ten players. */}
+      <span role="status" className="sr-only">
+        {loading && !ranks ? text.ranksLoading : null}
+      </span>
       {detail.teams.map((team) => (
-        <Team key={team.side} team={team} remake={detail.remake} version={version} maxDamage={detail.maxDamage} />
+        <Team key={team.side} team={team} remake={detail.remake} version={version} maxDamage={detail.maxDamage} rankOf={rankOf} />
       ))}
     </div>
   );

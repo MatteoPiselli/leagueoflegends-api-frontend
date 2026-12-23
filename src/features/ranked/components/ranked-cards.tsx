@@ -2,9 +2,10 @@ import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { ProblemCard, SkeletonCard } from "@/components/ui/section-state";
 import { WinLoss } from "@/components/ui/win-loss";
-import { rankEmblemUrl } from "@/lib/cdragon";
+import { emblemOf, rankEmblemUrl } from "@/lib/cdragon";
 import { formatPercent, winrateOf } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
+import { rankName } from "@/lib/rank";
 import { getRanked } from "../queries";
 import type { RankedEntry, Tier } from "../types";
 
@@ -12,18 +13,17 @@ const text = fr.profile.ranked;
 
 /** The emblem of a tier, or the one of a player without a rank. Decorative: the rank is written next to it. */
 function Emblem({ tier, className }: { tier: Tier | null; className: string }) {
-  const emblem = tier ? (tier.toLowerCase() as Lowercase<Tier>) : "unranked";
   return (
     <span aria-hidden="true" className={`block shrink-0 overflow-hidden ${className}`}>
       {/* The file has wide empty margins: enlarged so that the emblem fills its box. */}
-      <Image src={rankEmblemUrl(emblem)} alt="" width={82} height={82} sizes="82px" className="size-full scale-[1.45] object-contain" />
+      <Image src={rankEmblemUrl(emblemOf(tier))} alt="" width={82} height={82} sizes="82px" className="size-full scale-[1.45] object-contain" />
     </span>
   );
 }
 
 /** "Diamant II · 64 LP", "Maître · 312 LP". */
-function rankLine({ tier, division, lp }: RankedEntry): string {
-  return `${text.tiers[tier]}${division ? ` ${division}` : ""} · ${text.lp(lp)}`;
+function rankLine(entry: RankedEntry): string {
+  return `${rankName(entry)} · ${text.lp(entry.lp)}`;
 }
 
 /** The main queue: emblem, rank, record over the season and its share of wins as a bar. */

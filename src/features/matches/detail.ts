@@ -1,11 +1,13 @@
 import type { Champion, GameIcon } from "@/lib/ddragon";
 import { profileHref } from "@/lib/riot-id";
-import type { MatchPlayer, MatchRow } from "./types";
+import type { MatchPlayer, MatchRanks, MatchRow } from "./types";
 
 // What the detail of a match draws. Built on the server and handed to the client component that
 // unfolds a row: names and images are already looked up, the browser asks for nothing.
 
 export type DetailPlayer = {
+  /** Place among the players of the match: where their rank is in `ranks`. */
+  index: number;
   /** The player of the profile the match is listed on. */
   self: boolean;
   gameName: string;
@@ -17,6 +19,10 @@ export type DetailPlayer = {
   kills: number;
   deaths: number;
   assists: number;
+  /** Share of the kills of their team they took part in, 0 to 100; `null` when the team has none. */
+  killParticipation: number | null;
+  cs: number;
+  csPerMinute: number;
   damage: number;
   items: number[];
   /** `null` for a spell or a rune Data Dragon does not name: an empty slot. */
@@ -36,7 +42,10 @@ export type DetailTeam = {
 };
 
 export type MatchDetail = {
+  matchId: string;
   remake: boolean;
+  /** `null` until the detail of the match has been opened once, by anyone. */
+  ranks: MatchRanks | null;
   /** The most damage one player dealt: the full length of a damage bar. */
   maxDamage: number;
   teams: DetailTeam[];
@@ -53,6 +62,17 @@ const SIDES = [
   { teamId: 200, side: "red" },
 ] as const;
 const TEAM_SIZE = 5;
+
+/** Kills and assists of a player over the kills of their team, 0 to 100; `null` for a team without a kill. */
+export function killParticipation(player: MatchPlayer, players: MatchPlayer[]): number | null {
+  const teamKills = sum(players.filter((mate) => mate.teamId === player.teamId), (mate) => mate.kills);
+  return teamKills > 0 ? Math.min(100, ((player.kills + player.assists) / teamKills) * 100) : null;
+}
+
+/** Minions and monsters killed per minute of the match. */
+export function csPerMinute(cs: number, durationSeconds: number): number {
+  return durationSeconds > 0 ? cs / (durationSeconds / 60) : 0;
+}
 
 const sum = (players: MatchPlayer[], pick: (player: MatchPlayer) => number) => players.reduce((total, player) => total + pick(player), 0);
 
@@ -71,7 +91,9 @@ export function detailOf(match: MatchRow, puuid: string, { champions, spells, ru
   const wins = teams.map(({ members }) => members.filter((player) => player.win).length === members.length);
   if (teams.some(({ members }, side) => !wins[side] && members.some((player) => player.win)) || wins[0] === wins[1]) return null;
   return {
+    matchId: match.matchId,
     remake: match.remake,
+    ranks: match.ranks,
     maxDamage: Math.max(...players.map((player) => player.damageToChampions)),
     teams: teams.map(({ side, members }, index) => ({
       side,
@@ -81,6 +103,7 @@ export function detailOf(match: MatchRow, puuid: string, { champions, spells, ru
       assists: sum(members, (player) => player.assists),
       gold: sum(members, (player) => player.gold),
       players: members.map((player) => ({
+        index: players.indexOf(player),
         self: player.puuid === puuid,
         gameName: player.gameName,
         tagLine: player.tagLine,
@@ -89,6 +112,9 @@ export function detailOf(match: MatchRow, puuid: string, { champions, spells, ru
         kills: player.kills,
         deaths: player.deaths,
         assists: player.assists,
+        killParticipation: killParticipation(player, players),
+        cs: player.cs,
+        csPerMinute: csPerMinute(player.cs, match.durationSeconds),
         damage: player.damageToChampions,
         items: player.items,
         spells: [spells.get(player.summonerSpells[0]) ?? null, spells.get(player.summonerSpells[1]) ?? null],

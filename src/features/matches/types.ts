@@ -1,4 +1,8 @@
+import { readRank, type Rank } from "@/lib/rank";
 import { isAmount, isCount, isRecord, readList } from "@/lib/read";
+
+/** An EUW match id, the backend's rule. */
+export const MATCH_ID = /^EUW1_\d{1,15}$/;
 
 /** One match as its row shows it: the game, and what the player of the profile did in it. */
 export type MatchRow = {
@@ -26,7 +30,12 @@ export type MatchRow = {
   items: number[];
   /** Everyone in the match, for its detail; `null` when one of them cannot be read: the row stays, without a detail. */
   players: MatchPlayer[] | null;
+  /** The ranks the backend keeps with the match, once its detail was opened; `null` before that. */
+  ranks: MatchRanks | null;
 };
+
+/** The rank of each player of a match, in the order of its players; `null` for one without a rank in the queue. */
+export type MatchRanks = (Rank | null)[];
 
 /** What a match says of one player: the row shows it for the player of the profile, the detail for all of them. */
 type PlayerStats = Pick<MatchRow, "win" | "championId" | "championName" | "kills" | "deaths" | "assists" | "cs" | "visionScore" | "items">;
@@ -85,10 +94,23 @@ function readPlayer(value: unknown): MatchPlayer | null {
   return { ...stats, puuid, gameName, tagLine, teamId, gold, damageToChampions, summonerSpells: [firstSpell, secondSpell], keystone, secondaryStyle };
 }
 
+/** The ranks of the `players` of a match, or `null` when they are missing, or not one for each player. */
+export function readRanks(value: unknown, players: number): MatchRanks | null {
+  if (!Array.isArray(value) || value.length !== players) return null;
+  const ranks: MatchRanks = [];
+  for (const item of value) {
+    const rank = isRecord(item) ? readRank(item.tier, item.division) : null;
+    // Something that is neither a rank nor "no rank" spoils the whole list: better none than a wrong one.
+    if (item !== null && !rank) return null;
+    ranks.push(rank);
+  }
+  return ranks;
+}
+
 /** A match of the backend as its row shows it; "absent" when the player is not in it: there would be nothing of theirs to show. */
 function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
   if (!isRecord(value)) return null;
-  const { matchId, queueId, endedAt, durationSeconds, remake, participants, lpChange } = value;
+  const { matchId, queueId, endedAt, durationSeconds, remake, participants, lpChange, ranks } = value;
   if (typeof matchId !== "string" || !isCount(queueId) || typeof endedAt !== "string" || Number.isNaN(Date.parse(endedAt))) return null;
   if (!isAmount(durationSeconds) || typeof remake !== "boolean" || !Array.isArray(participants)) return null;
   const player: unknown = participants.find((participant) => isRecord(participant) && participant.puuid === puuid);
@@ -96,6 +118,7 @@ function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
   const stats = readStats(player);
   if (!stats) return null;
   // The detail is an extra: a player that cannot be read takes it away, not the row.
+  const players = readList(participants, readPlayer);
   return {
     matchId,
     queueId,
@@ -104,7 +127,8 @@ function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
     remake,
     lpChange: Number.isSafeInteger(lpChange) ? (lpChange as number) : null,
     ...stats,
-    players: readList(participants, readPlayer),
+    players,
+    ranks: players ? readRanks(ranks, players.length) : null,
   };
 }
 
