@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { ProblemCard, SkeletonCard } from "@/components/ui/section-state";
+import { WinLoss } from "@/components/ui/win-loss";
 import { rankEmblemUrl } from "@/lib/cdragon";
 import { formatPercent, winrateOf } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
@@ -25,15 +26,6 @@ function rankLine({ tier, division, lp }: RankedEntry): string {
   return `${text.tiers[tier]}${division ? ` ${division}` : ""} · ${text.lp(lp)}`;
 }
 
-function WinLoss({ entry }: { entry: RankedEntry }) {
-  return (
-    <>
-      <span aria-hidden="true">{fr.profile.stats.record(entry.wins, entry.losses)}</span>
-      <span className="sr-only">{fr.profile.stats.recordSpoken(entry.wins, entry.losses)}</span>
-    </>
-  );
-}
-
 /** The main queue: emblem, rank, record over the season and its share of wins as a bar. */
 function SoloCard({ entry }: { entry: RankedEntry | null }) {
   if (!entry) {
@@ -54,7 +46,7 @@ function SoloCard({ entry }: { entry: RankedEntry | null }) {
         <div className="flex min-w-0 flex-col gap-0.5">
           <strong className="font-display text-xl font-bold">{rankLine(entry)}</strong>
           <span className="text-[13px] text-ink-muted">
-            <WinLoss entry={entry} />
+            <WinLoss wins={entry.wins} losses={entry.losses} />
             {winrate === null ? null : ` · ${formatPercent(winrate)}`}
           </span>
         </div>
@@ -78,7 +70,7 @@ function FlexCard({ entry }: { entry: RankedEntry | null }) {
           <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <strong className="text-[15px] font-semibold">{rankLine(entry)}</strong>
             <span className="text-[13px] text-ink-muted">
-              <WinLoss entry={entry} />
+              <WinLoss wins={entry.wins} losses={entry.losses} />
             </span>
           </div>
         ) : (

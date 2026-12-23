@@ -14,6 +14,8 @@ export type Teammate = RiotId & {
   /** `null` when no shared match carries it, or when the backend does not send it yet. */
   profileIconId: number | null;
   games: number;
+  /** Games won together; the others were lost. */
+  wins: number;
   winrate: number;
 };
 
@@ -34,11 +36,11 @@ function readRole(value: unknown): RoleStats | null {
 
 function readTeammate(value: unknown): Teammate | null {
   if (!isRecord(value)) return null;
-  const { puuid, gameName, tagLine, profileIconId, games, winrate } = value;
+  const { puuid, gameName, tagLine, profileIconId, games, wins, winrate } = value;
   if (typeof puuid !== "string" || typeof gameName !== "string" || typeof tagLine !== "string") return null;
-  if (!isCount(games) || !isAmount(winrate)) return null;
+  if (!isCount(games) || !isCount(wins) || wins > games || !isAmount(winrate)) return null;
   // The icon goes into an image address: a whole number or nothing.
-  return { puuid, gameName, tagLine, profileIconId: isCount(profileIconId) ? profileIconId : null, games, winrate };
+  return { puuid, gameName, tagLine, profileIconId: isCount(profileIconId) ? profileIconId : null, games, wins, winrate };
 }
 
 /** A backend answer is only shown once it has the shape of insights. */
