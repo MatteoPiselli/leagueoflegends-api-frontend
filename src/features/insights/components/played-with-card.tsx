@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { EmptyCard, ProblemCard, SkeletonCard } from "@/components/ui/section-state";
+import { WinLoss } from "@/components/ui/win-loss";
 import { Winrate } from "@/components/ui/winrate";
 import { getGameVersion, profileIconUrl } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
@@ -52,7 +53,12 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
                 </strong>
                 <span className="text-xs text-ink-muted">{text.together(mate.games)}</span>
               </span>
-              <Winrate value={mate.winrate} className="text-[13px]" />
+              <span className="flex shrink-0 flex-col items-end">
+                <Winrate value={mate.winrate} className="text-[13px]" />
+                <span className="text-xs text-ink-muted">
+                  <WinLoss wins={mate.wins} losses={mate.games - mate.wins} />
+                </span>
+              </span>
             </>
           );
           return (

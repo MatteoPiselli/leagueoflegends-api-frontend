@@ -78,8 +78,8 @@ describe("PlayedWithCard", () => {
     query.mockResolvedValue(
       insights({
         playedWith: [
-          { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, winrate: 62.5 },
-          { puuid: "b", gameName: "Mid Or Feed", tagLine: "2468", profileIconId: null, games: 5, winrate: 40 },
+          { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, wins: 5, winrate: 62.5 },
+          { puuid: "b", gameName: "Mid Or Feed", tagLine: "2468", profileIconId: null, games: 5, wins: 2, winrate: 40 },
         ],
       }),
     );
@@ -89,16 +89,16 @@ describe("PlayedWithCard", () => {
     expect(screen.getByText("Solo/Duo · 20 matchs")).toBeInTheDocument();
     const links = within(screen.getByRole("region", { name: fr.profile.playedWith.title })).getAllByRole("link");
     expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
-      [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "Lumière #FR18 parties ensemble63\u00a0%"],
+      [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "Lumière #FR18 parties ensemble63\u00a0%5 V · 3 D5 victoires, 3 défaites"],
       // No icon in any shared match: the initial stands for it.
-      ["/summoner/Mid%20Or%20Feed-2468", "MMid Or Feed #24685 parties ensemble40\u00a0%"],
+      ["/summoner/Mid%20Or%20Feed-2468", "MMid Or Feed #24685 parties ensemble40\u00a0%2 V · 3 D2 victoires, 3 défaites"],
     ]);
     expect(src(links[0]?.querySelector("img"))).toContain("/cdn/16.24.1/img/profileicon/4568.png");
     expect(links[1]?.querySelector("img")).not.toBeInTheDocument();
   });
 
   it("names a teammate the search would refuse, without a link", async () => {
-    query.mockResolvedValue(insights({ playedWith: [{ puuid: "a", gameName: "a/b", tagLine: "FR1", profileIconId: null, games: 2, winrate: 50 }] }));
+    query.mockResolvedValue(insights({ playedWith: [{ puuid: "a", gameName: "a/b", tagLine: "FR1", profileIconId: null, games: 2, wins: 1, winrate: 50 }] }));
 
     render(await PlayedWithCard(props));
 
