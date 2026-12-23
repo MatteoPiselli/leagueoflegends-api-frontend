@@ -51,11 +51,11 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
      - [x] Lecture plus longue en échec : les matchs déjà affichés restent, avec la raison et un lien pour réessayer
      - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur avec un faux backend
      - [x] PR vers `refonte`, liée à celle du backend : fusionnée le 2026-12-23
-   - [ ] Total de LP du jour par groupe de matchs, demande de Matteo du 2026-12-23
+   - [x] Total de LP du jour par groupe de matchs, demande de Matteo du 2026-12-23 — [#35](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/35)
      - [x] `lpGroups` lu dans la réponse des matchs, total du jour calculé depuis les groupes
      - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`
      - [x] Essai sur un serveur de test avec un faux backend : « Aujourd'hui » affiche le total avec un groupe de deux matchs
-     - [ ] PR vers `refonte`, liée à celle du backend
+     - [x] PR vers `refonte`, liée à celle du backend : fusionnée le 2026-12-23
    - [x] Lecture du résumé (`/insights` : moyennes K/D/A et série en cours) et carte « Résumé » (winrate, KDA, CS/min, série)
    - [x] Lecture des matchs (`features/matches`, `GET /api/summoners/:puuid/matches`), réponse vérifiée, après `/insights` pour ne pas demander deux fois les mêmes matchs à Riot
    - [x] Liste des matchs groupés par jour (heure de Paris) avec le bilan V/D du jour ; une partie annulée est listée sans compter
