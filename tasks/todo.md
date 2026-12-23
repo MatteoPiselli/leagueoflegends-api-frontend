@@ -44,7 +44,13 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Un `<Suspense>` et un squelette par carte, état vide et état d'erreur par carte
    - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
    - [ ] « Joué avec », choix de Matteo du 2026-12-23 (`feat/p2-joue-avec-40-matchs`, avec la PR backend `feat/p2-toutes-trois-files`) : l'en-tête de la carte donne le nombre de matchs que le backend a comptés pour elle (40 avec « Toutes ») ; textes et `docs/ecrans.md` disent que « Toutes » réunit Solo/Duo, Flex et Normal, sans ARAM ni Arena, et que l'icône est celle du dernier match connu du coéquipier
-10. [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
+10. [x] Profil : résumé, matchs groupés par jour, LP par match quand il est certain — [#28](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/28). Essayé dans le navigateur avec un faux backend ; reste à voir avec l'API Riot réelle (backend de Matteo, preview)
+   - [x] Lecture du résumé (`/insights` : moyennes K/D/A et série en cours) et carte « Résumé » (winrate, KDA, CS/min, série)
+   - [x] Lecture des matchs (`features/matches`, `GET /api/summoners/:puuid/matches`), réponse vérifiée, après `/insights` pour ne pas demander deux fois les mêmes matchs à Riot
+   - [x] Liste des matchs groupés par jour (heure de Paris) avec le bilan V/D du jour ; une partie annulée est listée sans compter
+   - [x] Ligne de match : résultat écrit, LP quand le backend les donne, file, durée, date, champion, KDA, CS, vision, objets
+   - [x] Sélecteur de file déplacé dans la colonne de droite, entre le résumé et les matchs
+   - [x] Squelettes, état vide et état d'erreur ; tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
 11. [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match » (`?match=<id>`, le match s'ouvre déplié). **Arrêt 3.**
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
