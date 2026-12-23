@@ -43,7 +43,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Carte « Maîtrises » (top 3, images Data Dragon)
    - [x] Un `<Suspense>` et un squelette par carte, état vide et état d'erreur par carte
    - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
-10. [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
+10. [x] Profil : résumé, matchs groupés par jour, LP par match quand il est certain — [#28](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/28). Essayé dans le navigateur avec un faux backend ; reste à voir avec l'API Riot réelle (backend de Matteo, preview)
    - [x] Lecture du résumé (`/insights` : moyennes K/D/A et série en cours) et carte « Résumé » (winrate, KDA, CS/min, série)
    - [x] Lecture des matchs (`features/matches`, `GET /api/summoners/:puuid/matches`), réponse vérifiée, après `/insights` pour ne pas demander deux fois les mêmes matchs à Riot
    - [x] Liste des matchs groupés par jour (heure de Paris) avec le bilan V/D du jour ; une partie annulée est listée sans compter
