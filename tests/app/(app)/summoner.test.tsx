@@ -21,8 +21,10 @@ jest.mock("@/features/profile/components/profile-header", () => ({
 }));
 
 jest.mock("@/app/(app)/_components/profile-sections", () => ({
-  ProfileSections: ({ riotId, userId, queue }: { riotId: { gameName: string; tagLine: string }; userId: string; queue: string }) =>
-    jest.requireActual<typeof import("react")>("react").createElement("div", { "data-testid": "sections" }, `${riotId.gameName}#${riotId.tagLine} ${userId} ${queue}`),
+  ProfileSections: ({ riotId, userId, queue, matches, openMatch }: { riotId: { gameName: string; tagLine: string }; userId: string; queue: string; matches: number; openMatch: string | null }) =>
+    jest
+      .requireActual<typeof import("react")>("react")
+      .createElement("div", { "data-testid": "sections", "data-matches": matches, "data-open": String(openMatch) }, `${riotId.gameName}#${riotId.tagLine} ${userId} ${queue}`),
 }));
 
 const user = jest.mocked(requireUser);
@@ -53,6 +55,28 @@ describe("ProfilePage", () => {
     render(await page("Kazuya-EUW", query));
 
     expect(screen.getByTestId("sections")).toHaveTextContent(`Kazuya#EUW discord:123456789012345678 ${queue}`);
+  });
+
+  it.each([
+    [{ match: "EUW1_7654321" }, "EUW1_7654321"],
+    [{}, "null"],
+    // Only what has the shape of a match id of the server goes on to the backend.
+    [{ match: "NA1_7654321" }, "null"],
+    [{ match: "EUW1_7654321/../../admin" }, "null"],
+    [{ match: ["EUW1_1", "EUW1_2"] }, "null"],
+  ])("opens the match of the address (%p)", async (query, open) => {
+    render(await page("Kazuya-EUW", query));
+
+    expect(screen.getByTestId("sections")).toHaveAttribute("data-open", open);
+  });
+
+  it("reads the match, the queue and the length of the list side by side", async () => {
+    render(await page("Kazuya-EUW", { file: "flex", matchs: "40", match: "EUW1_7654321" }));
+
+    const sections = screen.getByTestId("sections");
+    expect(sections).toHaveTextContent("Kazuya#EUW discord:123456789012345678 flex");
+    expect(sections).toHaveAttribute("data-matches", "40");
+    expect(sections).toHaveAttribute("data-open", "EUW1_7654321");
   });
 
   it("keeps the way home, the search and the sign-out at the top", async () => {

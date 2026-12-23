@@ -41,6 +41,10 @@
   /* Bars: the track, and a share that says nothing about winning or losing */
   --color-track: #2a2a2f;
   --color-share: #6e6e78;
+  /* Damage dealt, in the detail of a match: the same for both teams */
+  --color-damage: #e0663a;
+  /* Row of the profile's player among the ten of a match */
+  --color-self: #22222a;
 
   --color-discord: #5865f2;
   --color-discord-hover: #4752c4;

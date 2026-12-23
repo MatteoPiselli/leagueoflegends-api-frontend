@@ -2,6 +2,7 @@
 // builders are pure, so client components may import them.
 
 import { cache } from "react";
+import { isRecord } from "@/lib/read";
 
 const CDN = "https://ddragon.leagueoflegends.com";
 const LOCALE = "fr_FR";
@@ -40,29 +41,78 @@ export type Champion = {
   name: string;
 };
 
-/**
- * Champions by their numeric key, the `championId` the backend returns. Masteries only carry
- * that key, so this is how they get a name and an image. Fetched and parsed once per render.
- */
-export const getChampionsByKey = cache(async (version: string): Promise<Map<number, Champion>> => {
-  const champions = new Map<number, Champion>();
+/** A data file of a version, in French, or `null` when Data Dragon does not serve it in time. */
+async function fetchData(version: string, file: string): Promise<unknown> {
   try {
-    const response = await fetch(`${CDN}/cdn/${version}/data/${LOCALE}/champion.json`, {
+    const response = await fetch(`${CDN}/cdn/${version}/data/${LOCALE}/${file}`, {
       next: { revalidate: ONE_HOUR },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) return champions;
-    const payload = (await response.json()) as { data?: Record<string, { key?: string; id?: string; name?: string }> };
-    for (const champion of Object.values(payload.data ?? {})) {
-      const key = Number(champion.key);
-      if (Number.isInteger(key) && champion.id && champion.name) {
-        champions.set(key, { id: champion.id, name: champion.name });
-      }
-    }
+    return response.ok ? ((await response.json()) as unknown) : null;
   } catch {
-    // An empty map: callers fall back to the champion id they already have.
+    return null;
+  }
+}
+
+const isName = (value: unknown): value is string => typeof value === "string" && value !== "";
+
+/** The entries under `data` of a Data Dragon file; none when the file is missing or is not shaped as expected. */
+function entries(payload: unknown): Record<string, unknown>[] {
+  return isRecord(payload) && isRecord(payload.data) ? Object.values(payload.data).filter(isRecord) : [];
+}
+
+/**
+ * Champions by their numeric key, the `championId` the backend returns. Masteries only carry
+ * that key, so this is how they get a name and an image. Fetched and parsed once per render.
+ * An empty map when Data Dragon fails: callers fall back to the champion id they already have.
+ */
+export const getChampionsByKey = cache(async (version: string): Promise<Map<number, Champion>> => {
+  const champions = new Map<number, Champion>();
+  for (const champion of entries(await fetchData(version, "champion.json"))) {
+    const key = Number(champion.key);
+    if (Number.isInteger(key) && isName(champion.id) && isName(champion.name)) {
+      champions.set(key, { id: champion.id, name: champion.name });
+    }
   }
   return champions;
+});
+
+/** A summoner spell or a rune: its French name, and the file of its image. */
+export type GameIcon = { name: string; image: string };
+
+// These go into image addresses: plain file names and folders only.
+const SPELL_IMAGE = /^\w+\.png$/;
+const RUNE_IMAGE = /^perk-images(\/\w+)+\.png$/;
+
+/** Summoner spells by the numeric id a match carries. An empty map when Data Dragon fails: the detail shows empty slots. */
+export const getSummonerSpells = cache(async (version: string): Promise<Map<number, GameIcon>> => {
+  const spells = new Map<number, GameIcon>();
+  for (const spell of entries(await fetchData(version, "summoner.json"))) {
+    const key = Number(spell.key);
+    const image = isRecord(spell.image) ? spell.image.full : undefined;
+    if (Number.isInteger(key) && isName(spell.name) && isName(image) && SPELL_IMAGE.test(image)) {
+      spells.set(key, { name: spell.name, image });
+    }
+  }
+  return spells;
+});
+
+/** Rune trees and their keystones, by the numeric id a match carries. An empty map when Data Dragon fails. */
+export const getRunes = cache(async (version: string): Promise<Map<number, GameIcon>> => {
+  const runes = new Map<number, GameIcon>();
+  const add = (rune: unknown) => {
+    if (isRecord(rune) && Number.isInteger(rune.id) && isName(rune.name) && isName(rune.icon) && RUNE_IMAGE.test(rune.icon)) {
+      runes.set(rune.id as number, { name: rune.name, image: rune.icon });
+    }
+  };
+  const trees = await fetchData(version, "runesReforged.json");
+  for (const tree of Array.isArray(trees) ? trees.filter(isRecord) : []) {
+    add(tree);
+    // The first row of a tree holds its keystones.
+    const first: unknown = Array.isArray(tree.slots) ? tree.slots[0] : undefined;
+    if (isRecord(first) && Array.isArray(first.runes)) first.runes.forEach(add);
+  }
+  return runes;
 });
 
 export function profileIconUrl(version: string, profileIconId: number): string {
@@ -77,4 +127,14 @@ export function championSquareUrl(version: string, championId: string): string {
 /** Returns `null` for an empty item slot (id 0). */
 export function itemUrl(version: string, itemId: number): string | null {
   return itemId > 0 ? `${CDN}/cdn/${version}/img/item/${itemId}.png` : null;
+}
+
+/** `image` is the file name of a spell from `getSummonerSpells`. */
+export function spellUrl(version: string, image: string): string {
+  return `${CDN}/cdn/${version}/img/spell/${image}`;
+}
+
+/** `image` is the path of a rune from `getRunes`; rune images do not depend on the version. */
+export function runeUrl(image: string): string {
+  return `${CDN}/cdn/img/${image}`;
 }

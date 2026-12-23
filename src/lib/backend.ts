@@ -107,7 +107,7 @@ export type BackendProblem = "notFound" | "busy" | "unavailable";
 
 /** Which message a backend error deserves. Its own words stay in the logs. */
 export function problemOf(error: BackendError): BackendProblem {
-  if (error.code === "SUMMONER_NOT_FOUND") return "notFound";
+  if (error.code === "SUMMONER_NOT_FOUND" || error.code === "MATCH_NOT_FOUND") return "notFound";
   // Riot's limit, or the backend's own limit per user.
   if (error.code === "RIOT_RATE_LIMITED" || error.status === 429) return "busy";
   return "unavailable";
