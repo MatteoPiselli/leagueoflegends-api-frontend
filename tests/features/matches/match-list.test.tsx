@@ -58,11 +58,32 @@ describe("groupByDay", () => {
       match("d", "2026-12-22T09:00:00.000Z", { win: false }),
     ]);
 
+    expect(days.map((day) => day.lp)).toEqual([null, null]);
     expect(days.map((day) => [day.date, day.wins, day.losses, day.matches.map(({ matchId }) => matchId)])).toEqual([
       // 00:30 in Paris is already the 23rd.
       ["2026-12-23", 1, 1, ["a", "b"]],
       ["2026-12-22", 0, 1, ["c", "d"]],
     ]);
+  });
+
+  it("totals the LP of a day only when every ranked match of the day has its own", () => {
+    const at = (day: number) => `2026-12-${day}T10:00:00.000Z`;
+    const days = groupByDay([
+      // Solo/Duo and Flex add up; a normal game and a remake have no LP to miss.
+      match("a", at(23), { lpChange: 22 }),
+      match("b", at(23), { queueId: 440, win: false, lpChange: -18 }),
+      match("c", at(23), { queueId: 400 }),
+      match("d", at(23), { remake: true, lpChange: -5 }),
+      // One ranked match without its LP: no total.
+      match("e", at(22), { lpChange: 20 }),
+      match("f", at(22)),
+      // No ranked match at all.
+      match("g", at(21), { queueId: 400 }),
+      match("h", at(20), { lpChange: -20 }),
+      match("i", at(20), { lpChange: 20 }),
+    ]);
+
+    expect(days.map((day) => day.lp)).toEqual([4, null, null, 0]);
   });
 });
 
@@ -79,7 +100,7 @@ describe("MatchList", () => {
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
     expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent)).toEqual([
-      "Aujourd'hui1 V · 1 D1 victoire, 1 défaite",
+      "Aujourd'hui1 V · 1 D1 victoire, 1 défaite · +4 LP",
       "Hier1 V · 0 D1 victoire, 0 défaite",
       // A day of remakes only has no record.
       "Dimanche 20 décembre",
