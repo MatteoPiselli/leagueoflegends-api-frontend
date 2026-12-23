@@ -108,7 +108,7 @@ describe("MatchList", () => {
       "Aujourd'hui1 V · 1 D1 victoire, 1 défaite · +4 LP",
       "Hier1 V · 0 D1 victoire, 0 défaite",
       // A day of remakes only has no record.
-      "Dimanche 20 décembre",
+      "20 décembre",
     ]);
     expect(within(list()).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
       "Victoire+22 LPSolo/Duoil y a 2 h · 28:14Wukong9 / 2 / 78,0 KDA231 CSVision 22",
