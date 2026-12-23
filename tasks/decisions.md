@@ -23,3 +23,4 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-22 | Bloc esport sur Leaguepedia seule : plus de bandeau « En direct », de lien de stream ni de classement ; annule « Regarder le stream » | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-21 | Logo « S ruban rouge » dessiné en SVG d'après les maquettes | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-23 | En-tête du profil : barre du haut avec recherche, sans menu de compte ; « Mettre à jour » dit quand recommencer sous 2 minutes et suit un joueur renommé | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-23 | Bloc esport : titre « Esport » seul, emblème de chaque ligue dans le sélecteur, logos d'équipe sans fond gris | [ecrans.md](../docs/ecrans.md) |

@@ -13,6 +13,23 @@ export const LEAGUES_OF: Record<LeagueKey, BackendLeague[]> = {
   international: ["worlds", "msi", "first_stand", "ewc"],
 };
 
+const WIKI_IMAGE_ROOT = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images";
+// 48 px: twice the 20 px shown, and a width the host is known to serve for every one of them.
+const wikiIcon = (file: string) => `${WIKI_IMAGE_ROOT}/${file}/revision/latest/scale-to-width-down/48`;
+
+/**
+ * Emblems of the leagues, on Leaguepedia (the folders are the first characters of the MD5 of the
+ * file name). The wiki has no rule for naming them, so they are listed here rather than looked up;
+ * a file renamed there leaves the button with its name alone.
+ */
+export const LEAGUE_ICONS: Record<Exclude<LeagueKey, "international">, string> = {
+  lec: wikiIcon("3/3b/LoL_EMEA_Championshiplogo_square.png"),
+  lcs: wikiIcon("9/98/LCS2021_logo.png"),
+  lck: wikiIcon("f/f8/LCK_2021_logo.png"),
+  lpl: wikiIcon("a/a8/LPL_2020_square.png"),
+  lcp: wikiIcon("a/a7/League_of_Legends_Championship_Pacificlogo_square.png"),
+};
+
 export function isBackendLeague(value: unknown): value is BackendLeague {
   return BACKEND_LEAGUES.includes(value as BackendLeague);
 }

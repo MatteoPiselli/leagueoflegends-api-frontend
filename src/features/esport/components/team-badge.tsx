@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { cn } from "@/lib/cn";
 import type { Team } from "../types";
 
 const PIXELS = 30;
@@ -14,18 +15,23 @@ function initials(name: string): string {
 }
 
 /**
- * The logo of a team in a square, or its short name when there is no logo or it does not load.
+ * The logo of a team, bare, or its short name on a tile when there is no logo or it does not load.
  * Decorative: the name is always next to it, at least for screen readers.
  */
 export function TeamBadge({ team }: { team: Pick<Team, "name" | "code" | "image"> }) {
   // Tied to the address: a row may show another team after a refresh.
   const [failedImage, setFailedImage] = useState<string | null>(null);
 
+  const logo = team.image && team.image !== failedImage ? team.image : null;
+
   return (
-    <span aria-hidden="true" className="flex size-7.5 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-line-strong text-[10px] font-bold">
-      {team.image && team.image !== failedImage ? (
+    <span
+      aria-hidden="true"
+      className={cn("flex size-7.5 shrink-0 items-center justify-center text-[10px] font-bold", !logo && "overflow-hidden rounded-lg bg-line-strong")}
+    >
+      {logo ? (
         <Image
-          src={team.image}
+          src={logo}
           alt=""
           width={PIXELS}
           height={PIXELS}
@@ -33,8 +39,8 @@ export function TeamBadge({ team }: { team: Pick<Team, "name" | "code" | "image"
           // optimizer of Next included: its thumbnails, already small, are asked by the browser itself.
           unoptimized
           referrerPolicy="no-referrer"
-          className="size-full object-contain p-0.5"
-          onError={() => setFailedImage(team.image)}
+          className="size-full object-contain"
+          onError={() => setFailedImage(logo)}
         />
       ) : (
         (team.code ?? initials(team.name)).slice(0, 4)

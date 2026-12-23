@@ -80,7 +80,7 @@ Il n'y a pas de notification : Matteo voit les demandes en ouvrant `/admin`. Une
 
 ### Bloc esport de l'accueil
 
-D'après la planche « Accueil · recherche et esport », sous l'en-tête, sur 1240 px de large. Titre « Côté compétition », puis le sélecteur de ligue (LEC, LCS, LCK, LPL, LCP, International) qui filtre tout le bloc ; International regroupe Worlds, MSI, First Stand et EWC :
+D'après la planche « Accueil · recherche et esport », sous l'en-tête, sur 1240 px de large. Titre « Esport », sans surtitre, puis le sélecteur de ligue (LEC, LCS, LCK, LPL, LCP, International) qui filtre tout le bloc ; International regroupe Worlds, MSI, First Stand et EWC. Chaque bouton porte l'emblème de sa ligue avant son nom, International un globe. Ces emblèmes sont des fichiers de Leaguepedia dont l'adresse est écrite dans `features/esport/leagues.ts` (le wiki ne les nomme pas de façon régulière) ; ils sont dessinés en blanc par un filtre, parce que plusieurs sont noirs ou bleu nuit. Un emblème qui ne charge pas laisse le nom seul. Sous le sélecteur :
 
 - « Prochains matchs », groupés par jour (« Samedi 17 janvier »), à l'heure de Paris, avec le format (BO3) ;
 - « Derniers résultats », avec la date, le score de la série et le perdant atténué.
@@ -95,7 +95,7 @@ Ce qui manque n'est pas affiché : une carte sans match est absente, et une lign
 
 Le bloc affiche toujours « Données : Leaguepedia, CC BY-SA 3.0 », en lien : la licence du wiki le demande.
 
-Équipes : le carré montre le logo de l'équipe, une vignette de 96 px sur `static.wikia.nocookie.net` que le navigateur demande lui-même (`unoptimized`) : cet hébergeur répond 403 à l'optimiseur d'images de Next. Toute autre adresse est refusée à la lecture. Sans logo, ou s'il ne charge pas, le carré montre le sigle, et sans sigle des initiales (équipe sans page sur Leaguepedia). Sur téléphone, une ligne de match montre le carré seul (logo ou sigle) ; s'il n'a que des initiales, le nom passe sous le carré. Le perdant d'un match a son logo atténué, comme son nom.
+Équipes : le carré montre le logo de l'équipe, sans fond derrière lui, une vignette de 96 px sur `static.wikia.nocookie.net` que le navigateur demande lui-même (`unoptimized`) : cet hébergeur répond 403 à l'optimiseur d'images de Next. Toute autre adresse est refusée à la lecture. Sans logo, ou s'il ne charge pas, le carré montre le sigle sur une pastille grise, et sans sigle des initiales (équipe sans page sur Leaguepedia). Sur téléphone, une ligne de match montre le carré seul (logo ou sigle) ; s'il n'a que des initiales, le nom passe sous le carré. Le perdant d'un match a son logo atténué, comme son nom.
 
 Écarts avec la maquette : elle dessine des sigles, remplacés par les logos à la demande de Matteo. Elle dessine aussi un bandeau « En direct » et une carte « Classement », retirés avec lolesports. Les onglets font 44 px de haut au lieu de 40.
 
@@ -152,6 +152,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-22 : Logos d'équipe aussi avec Leaguepedia, affichés sans l'optimiseur d'images ; sans clé lolesports, aucun logo n'apparaissait.
 - 2026-12-22 : À la demande de Matteo, lolesports supprimé, Leaguepedia seule source. Le bandeau « En direct », le lien « Regarder le stream » et le classement disparaissent ; « Prochains matchs » et « Derniers résultats » passent côte à côte ; la mention Leaguepedia est toujours affichée. Annule la décision du 2026-12-21 sur le lien de stream.
 - 2026-12-23 : En-tête du profil : barre du haut avec recherche et déconnexion, sans menu de compte ni « Ctrl K » ; « Mettre à jour » dit quand recommencer si le profil a moins de 2 minutes ; un joueur qui a changé de Riot ID est suivi vers sa nouvelle adresse.
+- 2026-12-23 : À la demande de Matteo, bloc esport : titre « Esport » seul (plus de surtitre ni de « Côté compétition ») ; chaque ligue du sélecteur porte son emblème, lu sur Leaguepedia et dessiné en blanc, « International » un globe ; les logos d'équipe n'ont plus de pastille grise derrière eux, seul un sigle de remplacement en garde une.
 
 ## Questions ouvertes
 
