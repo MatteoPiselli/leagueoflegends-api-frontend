@@ -21,7 +21,6 @@ const insights = (over: Partial<Insights> = {}): Insights => ({
   summary: { games: 20, wins: 11, losses: 9, winrate: 55, kills: 6.2, deaths: 4.1, assists: 6.5, kda: 3.1, csPerMinute: 7.4, streak: { result: "win", count: 3 } },
   byRole: [],
   playedWith: [],
-  playedWithGames: 20,
   ...over,
 });
 const props = { puuid: PUUID, userId: USER, queue: "all" as const };
@@ -99,14 +98,16 @@ describe("PlayedWithCard", () => {
     expect(links[1]?.querySelector("img")).not.toBeInTheDocument();
   });
 
-  it("writes the number of matches the teammates were counted on, not the one of the summary", async () => {
+  it("names every queue without a number of matches: the teammates are counted on more than the summary", async () => {
     query.mockResolvedValue(
-      insights({ playedWithGames: 40, playedWith: [{ puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 12, wins: 6, winrate: 50 }] }),
+      insights({ playedWith: [{ puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 12, wins: 6, winrate: 50 }] }),
     );
 
     render(await PlayedWithCard(props));
 
-    expect(screen.getByText("Toutes files · 40 matchs")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: fr.profile.playedWith.title });
+    expect(within(card).getByText("Toutes files")).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/\d+ matchs/);
   });
 
   it("names a teammate the search would refuse, without a link", async () => {

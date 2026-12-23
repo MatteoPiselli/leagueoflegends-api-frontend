@@ -24,7 +24,9 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
   if (typeof insights === "string") {
     return <ProblemCard title={text.title} problem={insights} />;
   }
-  const scope = fr.profile.stats.scope(fr.profile.queues.scopes[queue], insights.playedWithGames);
+  // Across the three queues the teammates are counted on 40 matches, not the 20 of the summary:
+  // like Champions, the card then names its scope without a count.
+  const scope = queue === "all" ? fr.profile.queues.scopes.all : fr.profile.stats.scope(fr.profile.queues.scopes[queue], insights.summary.games);
   if (insights.playedWith.length === 0) {
     return (
       <EmptyCard title={text.title} aside={scope}>

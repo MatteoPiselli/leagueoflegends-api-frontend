@@ -23,3 +23,7 @@ Format : **Contexte** → **Erreur** → **Règle**.
 **Contexte** : « Toutes : enlève le nombre de parties » (retours de Matteo sur le profil, 2026-12-23).
 **Erreur** : la phrase pouvait désigner « N parties » sous chaque champion ou « N matchs » dans l'en-tête ; j'ai choisi une lecture sans demander, c'était la mauvaise, et il a fallu une PR de plus.
 **Règle** : quand une demande d'écran peut désigner deux éléments visibles, poser la question avant de coder, en nommant les deux éléments tels qu'ils sont écrits à l'écran.
+
+**Contexte** : « Joué avec » passé à 40 matchs avec « Toutes » (retour de Matteo, 2026-12-23).
+**Erreur** : j'ai écrit « Toutes files · 40 matchs » dans l'en-tête et ajouté un champ au backend pour ce nombre, alors que Matteo avait fait retirer le même nombre de l'en-tête de Champions le jour même. Je ne lui avais pas montré ni demandé ce que l'en-tête dirait.
+**Règle** : avant d'ajouter un texte visible, chercher dans `docs/ecrans.md` et ses décisions si Matteo a déjà tranché le même cas sur une autre carte, et reprendre son choix ; dans la question qui précède le code, écrire le texte exact que l'écran affichera.

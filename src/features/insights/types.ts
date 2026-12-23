@@ -36,10 +36,8 @@ export type Insights = {
   summary: Summary;
   /** Posts the player took, most played first. */
   byRole: RoleStats[];
-  /** Most games together first. */
+  /** Most games together first; counted on 40 matches with "all", where the summary stops at 20. */
   playedWith: Teammate[];
-  /** Games the teammates were counted on: up to 40 with "all", where the summary stops at 20. */
-  playedWithGames: number;
 };
 
 function readRole(value: unknown): RoleStats | null {
@@ -79,12 +77,5 @@ export function readInsights(value: unknown): Insights | null {
   const playedWith = readList(value.playedWith, readTeammate);
   if (!summary || !byRole || !playedWith) return null;
   // A match can come without a name for a player: there would be no profile to link to.
-  return {
-    summary,
-    byRole,
-    playedWith: playedWith.filter(({ gameName, tagLine }) => gameName && tagLine),
-    // A backend that does not send it yet counted the teammates on the games of the summary.
-    // The two repositories deploy apart: to drop once the backend of `refonte` is the one in production.
-    playedWithGames: isCount(value.playedWithGames) ? value.playedWithGames : summary.games,
-  };
+  return { summary, byRole, playedWith: playedWith.filter(({ gameName, tagLine }) => gameName && tagLine) };
 }
