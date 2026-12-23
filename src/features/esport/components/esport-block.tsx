@@ -20,12 +20,9 @@ function Frame({ league, children }: { league: LeagueKey; children: ReactNode })
   return (
     <section aria-labelledby={titleId} className="mx-auto flex w-full max-w-310 flex-col gap-5 px-4 pt-10 pb-12 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-xs font-semibold tracking-[1px] text-brand-text uppercase">{fr.esport.kicker}</p>
-          <h2 id={titleId} className="font-display text-[28px] leading-tight font-bold">
-            {fr.esport.title}
-          </h2>
-        </div>
+        <h2 id={titleId} className="font-display text-[28px] leading-tight font-bold">
+          {fr.esport.title}
+        </h2>
         <LeaguePicker current={league} />
       </div>
       {children}

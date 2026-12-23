@@ -81,8 +81,7 @@ export const fr = {
     patchNotes: (patch: string) => `Patch ${patch} · lire les notes du patch →`,
   },
   esport: {
-    kicker: "Esport",
-    title: "Côté compétition",
+    title: "Esport",
     pickerLabel: "Ligue",
     leagues: { lec: "LEC", lcs: "LCS", lck: "LCK", lpl: "LPL", lcp: "LCP", international: "International" },
     bestOf: (games: number) => `BO${games}`,

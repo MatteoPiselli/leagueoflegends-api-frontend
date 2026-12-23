@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { EsportBlock, EsportSkeleton } from "@/features/esport/components/esport-block";
+import { LEAGUE_ICONS } from "@/features/esport/leagues";
 import { getEsport } from "@/features/esport/queries";
 import type { EsportData, Match, Team } from "@/features/esport/types";
 import { fr } from "@/lib/i18n/fr";
@@ -60,6 +61,40 @@ describe("EsportBlock", () => {
     expect(links.filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["LPL"]);
   });
 
+  it("puts the emblem of each league before its name, and a globe for the international events", async () => {
+    query.mockResolvedValue(data());
+
+    await show();
+
+    // Decorative, and asked from Leaguepedia by the browser itself.
+    for (const league of ["lec", "lcs", "lck", "lpl", "lcp"] as const) {
+      const icon = screen.getByRole("link", { name: fr.esport.leagues[league] }).querySelector("img");
+      expect(icon).toHaveAttribute("src", LEAGUE_ICONS[league]);
+      expect(icon).toHaveAttribute("alt", "");
+    }
+    expect(new Set(Object.values(LEAGUE_ICONS)).size).toBe(5);
+    const globe = screen.getByRole("link", { name: fr.esport.leagues.international }).querySelector("svg");
+    expect(globe).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("leaves the name alone when the emblem of a league does not load", async () => {
+    query.mockResolvedValue(data());
+    await show();
+    const lck = screen.getByRole("link", { name: "LCK" });
+
+    fireEvent.error(lck.querySelector("img")!);
+
+    expect(lck.querySelector("img")).not.toBeInTheDocument();
+    expect(lck).toHaveTextContent("LCK");
+  });
+
+  it("is titled by its subject alone", async () => {
+    query.mockResolvedValue(data());
+    await show();
+
+    expect(screen.getByRole("heading", { level: 2, name: "Esport" })).toBeInTheDocument();
+  });
+
   it("groups the upcoming matches by day, in French time", async () => {
     query.mockResolvedValue(
       data({
@@ -112,19 +147,21 @@ describe("EsportBlock", () => {
     const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/G2.png/revision/latest/scale-to-width-down/96?cb=1";
     query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("G2 Esports", "G2", null, null, logo), team("Fnatic", "FNC")])] }));
 
-    const { container } = await show();
+    await show();
 
     const row = within(screen.getByRole("region", { name: fr.esport.upcoming })).getByRole("listitem");
-    const image = container.querySelector("img");
+    const image = row.querySelector("img");
     // The browser asks Leaguepedia itself, without the image optimizer.
     expect(image).toHaveAttribute("src", logo);
     expect(image).toHaveAttribute("alt", "");
+    // A logo stands bare; only a short name gets a tile behind it.
+    expect(image?.parentElement).not.toHaveClass("bg-line-strong");
     expect(within(row).queryByText("G2")).not.toBeInTheDocument();
-    expect(within(row).getByText("FNC")).toBeInTheDocument();
+    expect(within(row).getByText("FNC")).toHaveClass("bg-line-strong");
 
     fireEvent.error(image!);
 
-    expect(container.querySelector("img")).not.toBeInTheDocument();
+    expect(row.querySelector("img")).not.toBeInTheDocument();
     expect(within(row).getByText("G2")).toBeInTheDocument();
   });
 
