@@ -142,14 +142,21 @@ describe("reads of the profile sections", () => {
           // The player is not in this one: nothing of theirs to show.
           match({ matchId: "EUW1_3", participants: [{ ...player, puuid: "other" }] }),
         ],
+        hasMore: true,
         updatedAt: "x",
       });
 
-      await expect(getMatches(PUUID, "solo", USER)).resolves.toEqual([
+      await expect(getMatches(PUUID, "solo", 30, USER)).resolves.toEqual({ hasMore: true, matches: [
         { ...row, lpChange: -18 },
         { ...row, matchId: "EUW1_2" },
-      ]);
-      expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/matches?queue=solo`, { userId: USER, timeoutMs: 15_000 });
+      ] });
+      expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/matches?queue=solo&count=30`, { userId: USER, timeoutMs: 15_000 });
+    });
+
+    it("has nothing more to offer when the backend does not say so", async () => {
+      backend.mockResolvedValue({ matches: [], updatedAt: "x" });
+
+      await expect(getMatches(PUUID, "flex", 20, USER)).resolves.toEqual({ matches: [], hasMore: false });
     });
 
     it.each([
@@ -164,7 +171,7 @@ describe("reads of the profile sections", () => {
     ])("does not show matches with %s", async (_what, wrong) => {
       backend.mockResolvedValue({ matches: wrong && [match(), wrong] });
 
-      await expect(getMatches(PUUID, "all", USER)).resolves.toBe("unavailable");
+      await expect(getMatches(PUUID, "all", 20, USER)).resolves.toBe("unavailable");
     });
   });
 });

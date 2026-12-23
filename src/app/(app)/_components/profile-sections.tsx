@@ -17,11 +17,12 @@ import { profilePath, type RiotId } from "@/lib/riot-id";
  * and error states: a slow or failed one does not hold the others. Nothing is drawn for a player
  * who could not be read: the header already says why.
  */
-export async function ProfileSections({ riotId, userId, queue }: { riotId: RiotId; userId: string; queue: Queue }) {
+export async function ProfileSections({ riotId, userId, queue, matches }: { riotId: RiotId; userId: string; queue: Queue; matches: number }) {
   // Already asked by the header: one read for the two.
   const summoner = await getSummoner(riotId.gameName, riotId.tagLine, userId);
   if (typeof summoner === "string") return null;
   const { puuid } = summoner;
+  const path = profilePath(summoner);
   // The read of the matches of the queue that Riot serves: the others wait for it, then find them in the backend's database.
   const insights = getInsights(puuid, queue, userId);
 
@@ -49,9 +50,9 @@ export async function ProfileSections({ riotId, userId, queue }: { riotId: RiotI
         <Suspense key={`summary-${queue}`} fallback={<SummarySkeleton />}>
           <SummaryCard puuid={puuid} userId={userId} queue={queue} />
         </Suspense>
-        <QueuePicker path={profilePath(summoner)} current={queue} />
+        <QueuePicker path={path} current={queue} />
         <Suspense key={`matches-${queue}`} fallback={<MatchListSkeleton />}>
-          <MatchList puuid={puuid} userId={userId} queue={queue} after={insights} />
+          <MatchList puuid={puuid} userId={userId} queue={queue} count={matches} path={path} after={insights} />
         </Suspense>
       </div>
     </div>
