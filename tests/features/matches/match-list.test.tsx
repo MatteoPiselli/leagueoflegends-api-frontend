@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { readMatchRanks } from "@/features/matches/actions";
 import { MatchList } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
 import { getMatches } from "@/features/matches/queries";
@@ -8,6 +9,8 @@ import { fr } from "@/lib/i18n/fr";
 import { player, tenPlayers } from "../../helpers/matches";
 
 jest.mock("@/features/matches/queries", () => ({ getMatches: jest.fn() }));
+// The rows unfold in the browser and ask a server action for the ranks: no session, no backend here.
+jest.mock("@/features/matches/actions", () => ({ readMatchRanks: jest.fn() }));
 
 jest.mock("@/lib/ddragon", () => ({
   ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
@@ -18,6 +21,7 @@ jest.mock("@/lib/ddragon", () => ({
 }));
 
 const query = jest.mocked(getMatches);
+const ranksQuery = jest.mocked(readMatchRanks);
 const USER = "discord:123456789012345678";
 const PUUID = "p".repeat(78);
 // 13:00 in Paris on 23 December.
@@ -39,6 +43,7 @@ const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): 
   visionScore: 22,
   items: [3089, 3020, 0, 0, 0, 0, 3363],
   players: null,
+  ranks: null,
   ...over,
 });
 const PATH = "/summoner/Kazuya-EUW";
@@ -55,10 +60,13 @@ const rows = () => screen.getAllByRole("listitem").filter((item) => !item.parent
 /** The button that unfolds a row, or nothing for a row without a detail. */
 const toggleOf = (row: HTMLElement) => within(row).queryByRole("button", { name: /^Détail du match : / });
 const expanded = () => rows().map((row) => toggleOf(row)?.getAttribute("aria-expanded") ?? null);
+/** Unfolds or folds a row, and lets the answer about its ranks come in. */
+const press = (row: HTMLElement | undefined) => act(async () => fireEvent.click(toggleOf(row as HTMLElement) as HTMLElement));
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "nextTick", "setImmediate", "queueMicrotask"] });
   query.mockReset();
+  ranksQuery.mockReset().mockResolvedValue(null);
   jest.mocked(getChampionsByKey).mockReset().mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
   jest.mocked(getSummonerSpells).mockReset().mockResolvedValue(new Map([[4, { name: "Saut éclair", image: "SummonerFlash.png" }]]));
   jest.mocked(getRunes).mockReset().mockResolvedValue(new Map([[8112, { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" }]]));
@@ -167,14 +175,120 @@ describe("MatchList", () => {
       "20 décembre",
     ]);
     expect(within(list()).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Victoire+22 LPSolo/Duoil y a 2 h · 28:14Wukong9 / 2 / 78,0 KDA231 CSVision 22",
+      "Victoire+22 LPSolo/Duoil y a 2 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS · 8,2/minVision 22",
       // Without Data Dragon's name, the one of the match; no death, no ratio.
-      "Défaite\u221218 LPFlexil y a 4 h · 28:14TwistedFate2 / 0 / 5KDA parfait231 CSVision 22",
+      "Défaite\u221218 LPFlexil y a 4 h · 28:14TwistedFate2 / 0 / 5KDA parfait231 CS · 8,2/minVision 22",
       // No LP when the backend gives none; a queue the app has no name for.
-      "VictoireAutre modeil y a 16 h · 28:14Wukong9 / 2 / 78,0 KDA231 CSVision 22",
+      "VictoireAutre modeil y a 16 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS · 8,2/minVision 22",
       // Nobody wins or loses a remake, whatever the match says, and its ratio means nothing.
-      "Partie annuléeSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CSVision 22",
+      "Partie annuléeSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CS · 72,9/minVision 22",
     ]);
+  });
+
+  describe("figures of a row", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    /** The player of the profile in a match of ten: 8 kills and 5 assists out of the 21 kills of the red side. */
+    const played = (overs: Parameters<typeof tenPlayers>[0] = {}) =>
+      tenPlayers({ 5: { kills: 13 }, 6: { kills: 0 }, 7: { puuid: PUUID, win: false, kills: 8, assists: 5 }, 8: { kills: 0 }, 9: { kills: 0 }, ...overs });
+    /** What a row writes under its score, the last thing it writes in bold; nothing when the score stands alone. */
+    const underScore = (row: HTMLElement) => [...row.querySelectorAll("strong")].at(-1)?.nextElementSibling ?? null;
+    /** The line under the score of each row, and its line of minions. */
+    const figures = () => rows().map((row) => [underScore(row)?.textContent ?? null, within(row).getByText(/ CS/).textContent]);
+
+    it("writes the minions per minute next to the minions", async () => {
+      listed([
+        match("a", at, { cs: 189, durationSeconds: 1575 }),
+        match("b", at, { cs: 231, durationSeconds: 1694 }),
+        // A support; a match over the hour.
+        match("c", at, { cs: 24, durationSeconds: 1694 }),
+        match("d", at, { cs: 412, durationSeconds: 3727 }),
+        match("e", at, { cs: 0 }),
+      ]);
+
+      await show();
+
+      expect(figures().map(([, cs]) => cs)).toEqual(["189 CS · 7,2/min", "231 CS · 8,2/min", "24 CS · 0,9/min", "412 CS · 6,6/min", "0 CS · 0,0/min"]);
+    });
+
+    it("writes a rate of zero, not a broken one, for a match that lasted no time", async () => {
+      listed([match("a", at, { cs: 189, durationSeconds: 0 })]);
+
+      await show();
+
+      expect(figures()).toEqual([["8,0 KDA", "189 CS · 0,0/min"]]);
+      expect(list().textContent).not.toMatch(/NaN|∞|Infinity/);
+    });
+
+    it("writes next to the ratio the share of the kills of their team the player took part in", async () => {
+      listed([match("a", at, { win: false, kills: 8, deaths: 2, assists: 5, players: played() })]);
+
+      await show();
+
+      expect(figures()).toEqual([["6,5 KDA · 62\u00a0% KP", "231 CS · 8,2/min"]]);
+    });
+
+    it("writes the share of kills after a perfect ratio too, and from nothing to everything", async () => {
+      listed([
+        match("a", at, { win: false, kills: 8, deaths: 0, assists: 5, players: played() }),
+        match("b", at, { win: false, kills: 0, deaths: 3, assists: 0, players: played({ 7: { puuid: PUUID, win: false, kills: 0, assists: 0 } }) }),
+        match("c", at, { win: false, kills: 21, deaths: 3, assists: 0, players: played({ 5: { kills: 0 }, 7: { puuid: PUUID, win: false, kills: 21, assists: 0 } }) }),
+      ]);
+
+      await show();
+
+      expect(figures().map(([ratio]) => ratio)).toEqual(["KDA parfait · 62\u00a0% KP", "0,0 KDA · 0\u00a0% KP", "7,0 KDA · 100\u00a0% KP"]);
+    });
+
+    it("counts the kills of the side of the player only", async () => {
+      // The blue side, with its 45 kills, changes nothing to the 21 of the red one.
+      listed([match("a", at, { win: false, players: played({ 0: { kills: 40 } }) })]);
+
+      await show();
+
+      expect(figures().map(([ratio]) => ratio)).toEqual(["8,0 KDA · 62\u00a0% KP"]);
+    });
+
+    it("writes the ratio alone when the team of the player has no kill", async () => {
+      const players = played({ 5: { kills: 0 }, 7: { puuid: PUUID, win: false, kills: 0, assists: 0 } });
+      listed([match("a", at, { win: false, kills: 0, deaths: 6, assists: 0, players }), match("b", at, { win: false, kills: 0, deaths: 0, assists: 0, players })]);
+
+      await show();
+
+      expect(figures().map(([ratio]) => ratio)).toEqual(["0,0 KDA", "KDA parfait"]);
+      expect(list().textContent).not.toContain("KP");
+    });
+
+    it("writes the ratio alone when the players of the match could not be read, or the player is not among them", async () => {
+      listed([match("a", at, { players: null }), match("b", at, { players: tenPlayers() })]);
+
+      await show();
+
+      expect(figures().map(([ratio]) => ratio)).toEqual(["8,0 KDA", "8,0 KDA"]);
+      expect(list().textContent).not.toContain("KP");
+    });
+
+    it("writes neither ratio nor share of kills for a remake, whoever played it", async () => {
+      listed([match("a", at, { remake: true, durationSeconds: 190, players: played() })]);
+
+      await show();
+
+      const [row] = rows();
+      expect(underScore(row as HTMLElement)).toBeNull();
+      expect(row?.textContent).not.toMatch(/KDA|KP/);
+      // The minions stay, with their rate.
+      expect(row).toHaveTextContent("231 CS · 72,9/min");
+    });
+
+    it("writes the share of kills of a match that has no detail to unfold", async () => {
+      // Arena: sixteen players in eight pairs, the player of the profile in one of them.
+      const players = Array.from({ length: 16 }, (_, index) => player({ puuid: index === 0 ? PUUID : `p${index}`, teamId: (index % 8) + 1, kills: 4, assists: 2 }));
+      listed([match("a", at, { players })]);
+
+      await show();
+
+      expect(figures().map(([ratio]) => ratio)).toEqual(["8,0 KDA · 75\u00a0% KP"]);
+      expect(expanded()).toEqual([null]);
+    });
   });
 
   it("writes the result in words, with the color of the result behind", async () => {
@@ -341,7 +455,7 @@ describe("MatchList", () => {
       await show();
       const button = toggleOf(rows()[0] as HTMLElement) as HTMLElement;
 
-      fireEvent.click(button);
+      await act(async () => fireEvent.click(button));
 
       expect(button).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
       expect(button).toHaveAttribute("aria-expanded", "true");
@@ -351,7 +465,7 @@ describe("MatchList", () => {
       listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
       await show();
 
-      fireEvent.click(toggleOf(rows()[1] as HTMLElement) as HTMLElement);
+      await press(rows()[1]);
 
       expect(expanded()).toEqual(["false", "true"]);
       const [, row] = rows();
@@ -364,6 +478,61 @@ describe("MatchList", () => {
       expect(getRunes).toHaveBeenCalledWith("16.24.1");
       // Its data came with the list.
       expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    it("writes for each player of the detail their share of kills and their minions per minute", async () => {
+      const figures = tenPlayers({ 5: { kills: 13 }, 6: { kills: 0 }, 7: { puuid: PUUID, gameName: "Moi", win: false, kills: 8, assists: 5, cs: 189 }, 8: { kills: 0 }, 9: { kills: 0 } });
+      listed([today("EUW1_1", 8, { durationSeconds: 1575, players: figures })]);
+      await show();
+
+      await press(rows()[0]);
+
+      const mine = within(rows()[0] as HTMLElement).getByText("Moi").closest("li");
+      expect(mine).toHaveTextContent("8 / 2 / 562 % KP189 CS7,2/min");
+      // The blue side is measured against its own 45 kills.
+      expect(within(rows()[0] as HTMLElement).getByText("Joueur0").closest("li")).toHaveTextContent("9 / 2 / 736 % KP231 CS8,8/min");
+    });
+
+    it("asks for the ranks of the match unfolded, and of no other, with the number of its players", async () => {
+      // The ranks follow the order of the match, not the one of the teams on screen.
+      ranksQuery.mockResolvedValueOnce(tenPlayers().map((_one, index) => (index === 7 ? { tier: "GOLD", division: "I" } : index === 0 ? { tier: "MASTER", division: null } : null)));
+      listed([today("EUW1_2", 10), today("EUW1_1", 8)]);
+      await show();
+      expect(ranksQuery).not.toHaveBeenCalled();
+
+      await press(rows()[1]);
+
+      expect(ranksQuery).toHaveBeenCalledTimes(1);
+      expect(ranksQuery).toHaveBeenCalledWith("EUW1_1", 10);
+      const [, row] = rows();
+      expect(within(row as HTMLElement).getByText("Moi").closest("li")).toHaveTextContent("Moi #EUWOr I");
+      expect(within(row as HTMLElement).getByText("Joueur0").closest("li")).toHaveTextContent("Joueur0 #EUWMaître");
+      expect(within(row as HTMLElement).getAllByText(fr.profile.ranked.unranked)).toHaveLength(8);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("shows at once the ranks that came with a match, without asking for them", async () => {
+      const ranks = tenPlayers().map((_one, index) => (index === 7 ? ({ tier: "DIAMOND", division: "II" } as const) : null));
+      listed([today("EUW1_2", 10, { ranks }), today("EUW1_1", 8)]);
+      await show();
+
+      await press(rows()[0]);
+
+      expect(ranksQuery).not.toHaveBeenCalled();
+      expect(within(rows()[0] as HTMLElement).getByText("Moi").closest("li")).toHaveTextContent("Moi #EUWDiamant II");
+      expect(within(rows()[0] as HTMLElement).getAllByText("Non classé")).toHaveLength(9);
+    });
+
+    it("keeps the detail, without ranks, of a match whose ranks cannot be read", async () => {
+      listed([today("EUW1_1", 8)]);
+      await show();
+
+      await press(rows()[0]);
+
+      expect(ranksQuery).toHaveBeenCalledWith("EUW1_1", 10);
+      expect(within(rows()[0] as HTMLElement).getAllByRole("list").map((team) => within(team).getAllByRole("listitem").length)).toEqual([5, 5]);
+      expect(screen.queryByText("Non classé")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
     });
 
     it.each<[string, Partial<MatchRow>]>([

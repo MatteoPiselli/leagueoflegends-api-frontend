@@ -1,10 +1,18 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { readMatchRanks } from "@/features/matches/actions";
 import { MatchDetailView } from "@/features/matches/components/match-detail";
 import { MatchDisclosure } from "@/features/matches/components/match-disclosure";
 import type { DetailPlayer, DetailTeam, MatchDetail } from "@/features/matches/detail";
+import type { MatchRanks } from "@/features/matches/types";
 import { fr } from "@/lib/i18n/fr";
 
+// The row is a client component that calls a server action: the session and the backend stay out of the browser.
+jest.mock("@/features/matches/actions", () => ({ readMatchRanks: jest.fn() }));
+
+const ask = jest.mocked(readMatchRanks);
 const text = fr.profile.matches.detail;
+const MATCH = "EUW1_7654321098";
+const gold = { tier: "GOLD", division: "I" } as const;
 const VERSION = "16.24.1";
 const LABEL = text.toggle("Wukong", "9 / 2 / 7");
 const flash = { name: "Saut éclair", image: "SummonerFlash.png" };
@@ -13,6 +21,7 @@ const electrocute = { name: "Électrocution", image: "perk-images/Styles/Dominat
 const sorcery = { name: "Sorcellerie", image: "perk-images/Styles/7202_Sorcery.png" };
 
 const player = (over: Partial<DetailPlayer> = {}): DetailPlayer => ({
+  index: 0,
   self: false,
   gameName: "Kazuya",
   tagLine: "EUW",
@@ -21,6 +30,9 @@ const player = (over: Partial<DetailPlayer> = {}): DetailPlayer => ({
   kills: 9,
   deaths: 2,
   assists: 7,
+  killParticipation: 61.9,
+  cs: 189,
+  csPerMinute: 7.2,
   damage: 29_412,
   items: [3089, 3020, 0, 0, 0, 0, 3363],
   spells: [flash, ignite],
@@ -35,18 +47,33 @@ const team = (side: "blue" | "red", over: Partial<DetailTeam> = {}): DetailTeam 
   deaths: 14,
   assists: 41,
   gold: 62_449,
-  players: [player({ gameName: side === "blue" ? "Bleu" : "Rouge" })],
+  // "Bleu" is the first player of the match, "Rouge" the second.
+  players: [player(side === "blue" ? { gameName: "Bleu", index: 0 } : { gameName: "Rouge", index: 1 })],
   ...over,
 });
-const detailOf = (over: Partial<MatchDetail> = {}): MatchDetail => ({ remake: false, maxDamage: 29_412, teams: [team("blue"), team("red")], ...over });
+const detailOf = (over: Partial<MatchDetail> = {}): MatchDetail => ({ matchId: MATCH, remake: false, ranks: null, maxDamage: 29_412, teams: [team("blue"), team("red")], ...over });
 
-const view = (detail = detailOf()) => render(<MatchDetailView detail={detail} version={VERSION} />);
-const disclose = () =>
+const view = (detail = detailOf(), ranks: MatchRanks | null = null, loading = false) => render(<MatchDetailView detail={detail} version={VERSION} ranks={ranks} loading={loading} />);
+const disclose = (detail = detailOf()) =>
   render(
-    <MatchDisclosure label={LABEL} detail={detailOf()} version={VERSION}>
+    <MatchDisclosure label={LABEL} detail={detail} version={VERSION}>
       <span>Victoire</span>
     </MatchDisclosure>,
   );
+/** The next read of the ranks waits for the answer given to what this returns. */
+const waiting = () => {
+  let answer: (ranks: MatchRanks | null) => void = () => {};
+  ask.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  return (ranks: MatchRanks | null) => act(async () => answer(ranks));
+};
+/** Unfolds or folds the row, and lets an answer that is already there come in. */
+const press = () => act(async () => fireEvent.click(toggle()));
+/** What says, in the row of each player, that their rank is on its way. */
+// The one place that says the ranks are coming; it stays, empty, the rest of the time.
+const loadings = () => screen.queryAllByRole("status").filter((status) => status.textContent);
+const dashOf = (name: string) => rowOf(name).querySelector('[aria-hidden="true"] > .bg-line-strong');
+/** The small crest next to a rank: decorative, so found by its address. */
+const crestOf = (gameName: string) => rowOf(gameName).querySelector<HTMLImageElement>('img[src*="ranked-mini-crests"]');
 /** The button of the row: its name says which match, `aria-expanded` whether it is unfolded. */
 const toggle = () => screen.getByRole("button", { name: LABEL });
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
@@ -54,6 +81,10 @@ const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
 const rowOf = (gameName: string) => screen.getByText(gameName).closest("li") as HTMLElement;
 /** The filled part of the damage bar of a player. */
 const barOf = (gameName: string) => rowOf(gameName).querySelector<HTMLElement>(".bg-damage");
+
+beforeEach(() => {
+  ask.mockReset().mockResolvedValue(null);
+});
 
 describe("MatchDisclosure", () => {
   it("shows the row alone at first, with a button named after its match", () => {
@@ -68,10 +99,10 @@ describe("MatchDisclosure", () => {
     expect(document.querySelector("img")).not.toBeInTheDocument();
   });
 
-  it("unfolds the detail under the row, and names it as what the button controls", () => {
+  it("unfolds the detail under the row, and names it as what the button controls", async () => {
     disclose();
 
-    fireEvent.click(toggle());
+    await press();
 
     // The name does not change: the state alone says it is unfolded.
     expect(toggle()).toHaveAccessibleName(LABEL);
@@ -85,17 +116,186 @@ describe("MatchDisclosure", () => {
     expect(controlled).not.toContainElement(screen.getByText("Victoire"));
   });
 
-  it("folds the detail back", () => {
+  it("folds the detail back", async () => {
     disclose();
 
-    fireEvent.click(toggle());
-    fireEvent.click(toggle());
+    await press();
+    await press();
 
     expect(toggle()).toHaveAccessibleName(LABEL);
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(toggle()).not.toHaveAttribute("aria-controls");
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.getByText("Victoire")).toBeInTheDocument();
+  });
+
+  describe("ranks of the players", () => {
+    it("asks for nothing before the match is unfolded", () => {
+      disclose();
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(loadings()).toHaveLength(0);
+    });
+
+    it("asks for the ranks the first time the match is unfolded, the rest of the detail showing at once", async () => {
+      const answer = waiting();
+      disclose();
+
+      fireEvent.click(toggle());
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(ask).toHaveBeenCalledWith(MATCH, 2);
+      // The detail came with the list: it does not wait for the ranks.
+      expect(screen.getAllByRole("list")).toHaveLength(2);
+      expect(rowOf("Bleu")).toHaveTextContent("9 / 2 / 7");
+      // One place says that the ranks are coming, in words for who does not see the grey dashes.
+      expect(loadings()).toHaveLength(1);
+      expect(loadings()[0]).toHaveTextContent("Chargement des rangs");
+      expect(dashOf("Bleu")).toBeInTheDocument();
+      expect(dashOf("Rouge")).toBeInTheDocument();
+      expect(screen.queryByText(fr.profile.ranked.unranked)).not.toBeInTheDocument();
+      expect(crestOf("Bleu")).not.toBeInTheDocument();
+
+      await answer([gold, null]);
+
+      expect(loadings()).toHaveLength(0);
+      expect(within(rowOf("Bleu")).getByText("Or I")).toBeInTheDocument();
+      expect(within(rowOf("Rouge")).getByText("Non classé")).toBeInTheDocument();
+      expect(ask).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks with the number of players of the two teams together", async () => {
+      const blue = team("blue", { players: [player({ gameName: "Un", index: 0 }), player({ gameName: "Deux", index: 1 }), player({ gameName: "Trois", index: 2 })] });
+      const red = team("red", { players: [player({ gameName: "Quatre", index: 3 }), player({ gameName: "Cinq", index: 4 })] });
+      disclose(detailOf({ matchId: "EUW1_42", teams: [blue, red] }));
+
+      await press();
+
+      expect(ask).toHaveBeenCalledWith("EUW1_42", 5);
+    });
+
+    it("draws a small crest next to each rank, for the eye alone", async () => {
+      const answer = waiting();
+      disclose();
+      fireEvent.click(toggle());
+
+      await answer([{ tier: "MASTER", division: null }, null]);
+
+      expect(within(rowOf("Bleu")).getByText("Maître")).toBeInTheDocument();
+      expect(crestOf("Bleu")?.getAttribute("src")).toBe("https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/master.svg");
+      expect(crestOf("Rouge")?.getAttribute("src")).toContain("/ranked-mini-crests/unranked.svg");
+      expect(crestOf("Bleu")).toHaveAttribute("alt", "");
+      expect(crestOf("Bleu")).toHaveAttribute("width", "16");
+    });
+
+    it("asks for nothing when the ranks came with the match, and shows them at once", async () => {
+      disclose(detailOf({ ranks: [null, gold] }));
+
+      await press();
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(loadings()).toHaveLength(0);
+      expect(within(rowOf("Bleu")).getByText("Non classé")).toBeInTheDocument();
+      expect(within(rowOf("Rouge")).getByText("Or I")).toBeInTheDocument();
+
+      await press();
+      await press();
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(within(rowOf("Rouge")).getByText("Or I")).toBeInTheDocument();
+    });
+
+    it("does not ask again when a match whose ranks were read is folded and unfolded", async () => {
+      ask.mockResolvedValueOnce([gold, null]);
+      disclose();
+
+      await press();
+      await press();
+      expect(screen.queryByText("Or I")).not.toBeInTheDocument();
+      await press();
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(loadings()).toHaveLength(0);
+      expect(within(rowOf("Bleu")).getByText("Or I")).toBeInTheDocument();
+      expect(within(rowOf("Rouge")).getByText("Non classé")).toBeInTheDocument();
+    });
+
+    it("shows the detail without ranks when they could not be read", async () => {
+      const answer = waiting();
+      disclose();
+      fireEvent.click(toggle());
+      expect(loadings()).toHaveLength(1);
+
+      await answer(null);
+
+      // Nothing waits any more, and nobody is said to be without a rank.
+      expect(loadings()).toHaveLength(0);
+      expect(screen.queryByText(fr.profile.ranked.unranked)).not.toBeInTheDocument();
+      expect(crestOf("Bleu")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("list")).toHaveLength(2);
+      expect(rowOf("Bleu")).toHaveTextContent("Bleu #EUW9 / 2 / 7");
+    });
+
+    it("asks again each time the match is unfolded, as long as the ranks could not be read", async () => {
+      disclose();
+
+      await press();
+      expect(ask).toHaveBeenCalledTimes(1);
+      // Folding asks for nothing.
+      await press();
+      expect(ask).toHaveBeenCalledTimes(1);
+
+      await press();
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(fr.profile.ranked.unranked)).not.toBeInTheDocument();
+      await press();
+
+      const answer = waiting();
+      fireEvent.click(toggle());
+      expect(ask).toHaveBeenCalledTimes(3);
+      expect(ask).toHaveBeenLastCalledWith(MATCH, 2);
+      expect(loadings()).toHaveLength(1);
+      await answer([gold, { tier: "DIAMOND", division: "II" }]);
+
+      expect(within(rowOf("Bleu")).getByText("Or I")).toBeInTheDocument();
+      expect(within(rowOf("Rouge")).getByText("Diamant II")).toBeInTheDocument();
+      // Read at last: folding and unfolding asks for nothing more.
+      await press();
+      await press();
+      expect(ask).toHaveBeenCalledTimes(3);
+    });
+
+    it("does not ask twice when the match is folded and unfolded while the ranks are on their way", async () => {
+      const answer = waiting();
+      disclose();
+
+      fireEvent.click(toggle());
+      fireEvent.click(toggle());
+      expect(loadings()).toHaveLength(0);
+      fireEvent.click(toggle());
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(loadings()).toHaveLength(1);
+
+      await answer([gold, null]);
+
+      expect(loadings()).toHaveLength(0);
+      expect(within(rowOf("Bleu")).getByText("Or I")).toBeInTheDocument();
+    });
+
+    it("keeps the ranks that arrive while the match is folded, for the next time it is unfolded", async () => {
+      const answer = waiting();
+      disclose();
+      fireEvent.click(toggle());
+      fireEvent.click(toggle());
+
+      await answer([gold, null]);
+      expect(screen.queryByText("Or I")).not.toBeInTheDocument();
+      await press();
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(within(rowOf("Bleu")).getByText("Or I")).toBeInTheDocument();
+    });
   });
 });
 
@@ -140,9 +340,132 @@ describe("MatchDetailView", () => {
 
     const rows = within(screen.getByRole("list", { name: "Victoire · côté bleu" })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      `WukongUn #EUW1 / 2 / 329,4\u00a0k${text.damage}`,
-      `WukongDeux #EUW0 / 0 / 1229,4\u00a0k${text.damage}`,
+      `WukongUn #EUW1 / 2 / 362\u00a0% KP189 CS7,2/min29,4\u00a0k${text.damage}`,
+      `WukongDeux #EUW0 / 0 / 1262\u00a0% KP189 CS7,2/min29,4\u00a0k${text.damage}`,
     ]);
+  });
+
+  it("writes under the score of a player their share of the kills of their team, as a whole percentage", () => {
+    const players = [
+      player({ gameName: "Un", killParticipation: 61.9 }),
+      player({ gameName: "Deux", killParticipation: 0 }),
+      player({ gameName: "Trois", killParticipation: 100 }),
+      player({ gameName: "Quatre", killParticipation: 35.5 }),
+    ];
+    view(detailOf({ teams: [team("blue", { players }), team("red")] }));
+
+    expect(within(rowOf("Un")).getByText("62 % KP")).toBeInTheDocument();
+    // Under the score, in the same column.
+    expect(within(rowOf("Un")).getByText("62 % KP").parentElement).toHaveTextContent("9 / 2 / 762 % KP");
+    expect(within(rowOf("Deux")).getByText("0 % KP")).toBeInTheDocument();
+    expect(within(rowOf("Trois")).getByText("100 % KP")).toBeInTheDocument();
+    expect(within(rowOf("Quatre")).getByText("36 % KP")).toBeInTheDocument();
+  });
+
+  it("writes no share of kills for the players of a team without a kill", () => {
+    const blue = team("blue", { kills: 0, players: [player({ gameName: "Sans", kills: 0, deaths: 4, assists: 0, killParticipation: null })] });
+    view(detailOf({ teams: [blue, team("red")] }));
+
+    expect(rowOf("Sans").textContent).toBe(`WukongSans #EUW0 / 4 / 0189 CS7,2/min29,4\u00a0k${text.damage}`);
+    expect(rowOf("Sans").textContent).not.toContain("KP");
+    // The other team keeps its own.
+    expect(within(rowOf("Rouge")).getByText("62 % KP")).toBeInTheDocument();
+  });
+
+  it("writes the minions of a player, and under them their rate with one decimal", () => {
+    const players = [
+      player({ gameName: "Un", cs: 189, csPerMinute: 7.2 }),
+      player({ gameName: "Deux", cs: 231, csPerMinute: 8.18 }),
+      // A support, and a match that lasted no time.
+      player({ gameName: "Trois", cs: 24, csPerMinute: 0.85 }),
+      player({ gameName: "Quatre", cs: 0, csPerMinute: 0 }),
+    ];
+    view(detailOf({ teams: [team("blue", { players }), team("red")] }));
+
+    expect(within(rowOf("Un")).getByText("7,2/min").parentElement).toHaveTextContent("189 CS7,2/min");
+    expect(within(rowOf("Deux")).getByText("8,2/min").parentElement).toHaveTextContent("231 CS8,2/min");
+    expect(within(rowOf("Trois")).getByText("0,9/min").parentElement).toHaveTextContent("24 CS0,9/min");
+    expect(within(rowOf("Quatre")).getByText("0,0/min").parentElement).toHaveTextContent("0 CS0,0/min");
+  });
+
+  describe("ranks of the players", () => {
+    const five = () => {
+      // The red side is listed first in the match here: the place of a player is not their row.
+      const blue = team("blue", { players: [player({ gameName: "Un", index: 3 }), player({ gameName: "Deux", index: 4 })] });
+      const red = team("red", { players: [player({ gameName: "Trois", index: 0 }), player({ gameName: "Quatre", index: 1, href: null }), player({ gameName: "Cinq", index: 2 })] });
+      return detailOf({ teams: [blue, red] });
+    };
+    const ranks: MatchRanks = [gold, null, { tier: "MASTER", division: null }, { tier: "IRON", division: "IV" }, { tier: "EMERALD", division: "III" }];
+
+    it("writes under the name of each player the rank at their place in the match", () => {
+      view(five(), ranks);
+
+      expect(rowOf("Un")).toHaveTextContent("Un #EUWFer IV9 / 2 / 7");
+      expect(rowOf("Deux")).toHaveTextContent("Deux #EUWÉmeraude III9 / 2 / 7");
+      expect(rowOf("Trois")).toHaveTextContent("Trois #EUWOr I9 / 2 / 7");
+      expect(rowOf("Quatre")).toHaveTextContent("Quatre #EUWNon classé9 / 2 / 7");
+      // No division from Master up.
+      expect(rowOf("Cinq")).toHaveTextContent("Cinq #EUWMaître9 / 2 / 7");
+      expect(loadings()).toHaveLength(0);
+    });
+
+    it("draws the small crest of each tier, and the one of a player without a rank", () => {
+      view(five(), ranks);
+
+      const crest = (gameName: string) => /ranked-mini-crests\/(\w+)\.svg$/.exec(crestOf(gameName)?.getAttribute("src") ?? "")?.[1];
+      expect(["Un", "Deux", "Trois", "Quatre", "Cinq"].map(crest)).toEqual(["iron", "emerald", "gold", "unranked", "master"]);
+      // The address of CommunityDragon as it is: an SVG has nothing to gain from the optimizer.
+      expect(crestOf("Trois")?.getAttribute("src")).toBe("https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/gold.svg");
+      // The words next to it say the rank: the crest is not read aloud.
+      expect(crestOf("Trois")).toHaveAttribute("alt", "");
+      expect(within(rowOf("Trois")).getAllByRole("img").map((image) => image.getAttribute("alt"))).toEqual(["Saut éclair", "Embrasement", "Électrocution", "Sorcellerie"]);
+      expect(crestOf("Trois")).toHaveAttribute("width", "16");
+      expect(crestOf("Trois")).toHaveAttribute("height", "16");
+    });
+
+    it("writes the rank in the link of a player who has a page, and as plain text for the others", () => {
+      view(five(), ranks);
+
+      expect(within(rowOf("Trois")).getByRole("link")).toHaveTextContent("Trois #EUWOr I");
+      expect(within(rowOf("Trois")).getByRole("link")).toHaveAttribute("href", "/summoner/Kazuya-EUW");
+      expect(within(rowOf("Quatre")).queryByRole("link")).not.toBeInTheDocument();
+      expect(within(rowOf("Quatre")).getByText("Non classé")).toBeInTheDocument();
+    });
+
+    it("says once that the ranks are on their way, and draws a dash for each player", () => {
+      view(five(), null, true);
+
+      // The words are for a screen reader, said once; the grey dashes are for the eye.
+      expect(loadings()).toHaveLength(1);
+      expect(screen.getByText(text.ranksLoading)).toHaveClass("sr-only");
+      expect(["Un", "Deux", "Trois", "Quatre", "Cinq"].map((name) => dashOf(name) !== null)).toEqual([true, true, true, true, true]);
+      expect(within(rowOf("Un")).queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.queryByText(fr.profile.ranked.unranked)).not.toBeInTheDocument();
+      expect(crestOf("Un")).not.toBeInTheDocument();
+    });
+
+    it("writes nothing under the names when the ranks are neither known nor asked for", () => {
+      view(five());
+
+      expect(loadings()).toHaveLength(0);
+      expect(screen.queryByText(fr.profile.ranked.unranked)).not.toBeInTheDocument();
+      expect(document.querySelector('img[src*="ranked-mini-crests"]')).not.toBeInTheDocument();
+      expect(rowOf("Un")).toHaveTextContent("Un #EUW9 / 2 / 7");
+    });
+
+    it("shows the ranks it has rather than a wait", () => {
+      view(five(), ranks, true);
+
+      expect(loadings()).toHaveLength(0);
+      expect(within(rowOf("Trois")).getByText("Or I")).toBeInTheDocument();
+    });
+
+    it("writes the rank of a player without a name too", () => {
+      const bot = player({ gameName: "", tagLine: "", href: null, index: 1 });
+      view(detailOf({ teams: [team("blue", { players: [bot] }), team("red", { players: [] })] }), [null, { tier: "SILVER", division: "II" }]);
+
+      expect(screen.getByText(text.unnamed).closest("li")).toHaveTextContent(`${text.unnamed}Argent II9 / 2 / 7`);
+    });
   });
 
   it("sets apart the row of the player of the profile, and no other", () => {
@@ -177,7 +500,7 @@ describe("MatchDetailView", () => {
     view(detailOf({ teams: [team("blue", { players: [bot] }), team("red")] }));
 
     const [row] = within(screen.getByRole("list", { name: "Victoire · côté bleu" })).getAllByRole("listitem");
-    expect(row?.textContent).toBe(`Wukong${text.unnamed}1 / 2 / 329,4\u00a0k${text.damage}`);
+    expect(row?.textContent).toBe(`Wukong${text.unnamed}1 / 2 / 362\u00a0% KP189 CS7,2/min29,4\u00a0k${text.damage}`);
     expect(text.unnamed).toBe("Joueur sans nom");
     expect(row?.textContent).not.toContain("#");
     expect(within(row as HTMLElement).queryByRole("link")).not.toBeInTheDocument();
@@ -204,7 +527,7 @@ describe("MatchDetailView", () => {
     // The bar is for the eye: the figure next to it says the same to everyone.
     expect(barOf("Quart")?.parentElement).toHaveAttribute("aria-hidden", "true");
     expect(rowOf("Quart").textContent).toContain(`10,0\u00a0k${text.damage}`);
-    expect(rowOf("Rien").textContent).toContain(`9 / 2 / 70${text.damage}`);
+    expect(rowOf("Rien").textContent).toContain(`7,2/min0${text.damage}`);
   });
 
   it("draws empty bars, not broken ones, when nobody dealt damage", () => {
@@ -245,7 +568,10 @@ describe("MatchDetailView", () => {
     const items = images.slice(1);
     expect(items.map((image) => /item\/(\d+)\.png/.exec(src(image))?.[1])).toEqual(["3089", "3020", "3363"]);
     expect(items.map((image) => image.getAttribute("width"))).toEqual(["22", "22", "22"]);
-    // Seven slots, the empty ones too.
-    expect(items[0]?.parentElement?.parentElement?.children).toHaveLength(7);
+    // Seven slots, the empty ones too: six in the grid, the trinket next to it.
+    const grid = items[0]?.parentElement?.parentElement;
+    expect(grid?.children).toHaveLength(6);
+    expect(grid?.parentElement?.children).toHaveLength(2);
+    expect(grid?.parentElement?.lastElementChild).toContainElement(items[2] as HTMLElement);
   });
 });

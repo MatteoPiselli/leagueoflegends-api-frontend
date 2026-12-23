@@ -218,6 +218,12 @@ export const fr = {
       when: (ago: string, duration: string) => `${ago} · ${duration}`,
       score: (kills: number, deaths: number, assists: number) => `${kills} / ${deaths} / ${assists}`,
       cs: (cs: number) => `${cs} CS`,
+      /** "7,2/min": CS per minute, next to or under the CS. */
+      csRate: (rate: string) => `${rate}/min`,
+      /** "62 % KP": share of the kills of the team the player took part in. */
+      kp: (percent: string) => `${percent} KP`,
+      /** "8,0 KDA · 62 % KP", "189 CS · 7,2/min". */
+      pair: (first: string, second: string) => `${first} · ${second}`,
       vision: (score: number) => `Vision ${score}`,
       /** Riot's queue ids, see static.developer.riotgames.com/docs/lol/queues.json. */
       queues: {
@@ -247,6 +253,8 @@ export const fr = {
         totals: (score: string, gold: string) => `${score} · ${gold} or`,
         /** Read after the figure next to a damage bar, for a screen reader. */
         damage: " de dégâts aux champions",
+        /** Read by a screen reader while the ranks of the players are asked for. */
+        ranksLoading: "Chargement des rangs",
       },
       more: "Charger plus de matchs",
       moreLoading: "Chargement des matchs…",

@@ -134,7 +134,7 @@ describe("reads of the profile sections", () => {
       participants: [{ ...other, teamPosition: "MIDDLE" }, { ...player, teamPosition: "MIDDLE" }],
       ...over,
     });
-    const row = { matchId: "EUW1_1", queueId: 420, endedAt: "2026-12-23T10:28:14.000Z", durationSeconds: 1694, remake: false, win: true, lpChange: null, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363], players: [other, player] };
+    const row = { matchId: "EUW1_1", queueId: 420, endedAt: "2026-12-23T10:28:14.000Z", durationSeconds: 1694, remake: false, win: true, lpChange: null, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363], players: [other, player], ranks: null };
 
     it("reads the matches of a queue as the player of the profile lived them", async () => {
       backend.mockResolvedValue({
@@ -156,6 +156,48 @@ describe("reads of the profile sections", () => {
         { ...row, matchId: "EUW1_2" },
       ] });
       expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/matches?queue=solo&count=30`, { userId: USER, timeoutMs: 15_000 });
+    });
+
+    it("reads the ranks the backend keeps with a match, one for each of its players", async () => {
+      backend.mockResolvedValue({
+        matches: [
+          // Master and above have no division; a player without a rank keeps their place.
+          match({ ranks: [{ tier: "MASTER", division: "I" }, null] }),
+          match({ matchId: "EUW1_2", ranks: [{ tier: "GOLD", division: "II" }, { tier: "IRON", division: "IV" }] }),
+          // A detail nobody opened yet.
+          match({ matchId: "EUW1_3" }),
+          match({ matchId: "EUW1_4", ranks: null }),
+        ],
+      });
+
+      const read = await getMatches(PUUID, "solo", 20, USER);
+
+      expect(read).toMatchObject({ matches: [{ matchId: "EUW1_1" }, { matchId: "EUW1_2" }, { matchId: "EUW1_3" }, { matchId: "EUW1_4" }] });
+      expect(typeof read === "string" ? read : read.matches.map((one) => one.ranks)).toEqual([
+        [{ tier: "MASTER", division: null }, null],
+        [{ tier: "GOLD", division: "II" }, { tier: "IRON", division: "IV" }],
+        null,
+        null,
+      ]);
+    });
+
+    it.each<[string, unknown]>([
+      ["one rank short", [{ tier: "GOLD", division: "I" }]],
+      ["one rank too many", [{ tier: "GOLD", division: "I" }, null, null]],
+      ["a tier the game does not have", [{ tier: "WOOD", division: "I" }, null]],
+      ["a division the game does not have", [null, { tier: "GOLD", division: "V" }]],
+      ["a rank written as a word", ["GOLD I", null]],
+      ["something else than a list", { 0: null, 1: null }],
+    ])("keeps the match, its detail too, without the ranks when they come with %s", async (_what, ranks) => {
+      backend.mockResolvedValue({ matches: [match({ ranks })] });
+
+      await expect(getMatches(PUUID, "flex", 20, USER)).resolves.toMatchObject({ matches: [{ ...row, ranks: null }] });
+    });
+
+    it("has no ranks for a match whose players could not be read, whatever comes with it", async () => {
+      backend.mockResolvedValue({ matches: [match({ participants: [{ ...other, teamId: undefined }, player], ranks: [null, null] })] });
+
+      await expect(getMatches(PUUID, "normal", 20, USER)).resolves.toMatchObject({ matches: [{ players: null, ranks: null }] });
     });
 
     it("has nothing more to offer when the backend does not say so", async () => {

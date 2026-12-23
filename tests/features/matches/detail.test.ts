@@ -1,5 +1,5 @@
-import { detailOf, type Lookups } from "@/features/matches/detail";
-import type { MatchPlayer, MatchRow } from "@/features/matches/types";
+import { csPerMinute, detailOf, killParticipation, type Lookups } from "@/features/matches/detail";
+import type { MatchPlayer, MatchRanks, MatchRow } from "@/features/matches/types";
 import { player, tenPlayers } from "../../helpers/matches";
 
 const PUUID = "p7";
@@ -37,6 +37,7 @@ const match = (players: MatchPlayer[] | null, over: Partial<MatchRow> = {}): Mat
   visionScore: 22,
   items: [3089, 3020, 0, 0, 0, 0, 3363],
   players,
+  ranks: null,
   ...over,
 });
 /** The detail of a match with these players, which the tests below expect to have one. */
@@ -46,6 +47,62 @@ const detail = (players: MatchPlayer[], over: Partial<MatchRow> = {}, given = lo
   return read;
 };
 const names = (players: { gameName: string }[]) => players.map(({ gameName }) => gameName);
+
+describe("killParticipation", () => {
+  it("is the share of the kills of their team a player took part in", () => {
+    // 21 kills on the red side: 8 kills and 5 assists make 13 of them.
+    const players = tenPlayers({ 5: { kills: 13 }, 6: { kills: 0 }, 7: { kills: 8, assists: 5 }, 8: { kills: 0 }, 9: { kills: 0 } });
+
+    expect(killParticipation(players[7] as MatchPlayer, players)).toBeCloseTo((13 / 21) * 100);
+    expect(killParticipation(players[6] as MatchPlayer, players)).toBeCloseTo((7 / 21) * 100);
+  });
+
+  it("counts the kills of the team of the player only, wherever they are in the match", () => {
+    const players = tenPlayers({ 0: { kills: 30 }, 7: { kills: 9, assists: 0 } }).reverse();
+    const me = players.find((one) => one.puuid === "p7") as MatchPlayer;
+
+    // Five players at 9 kills on the red side; the 30 kills of the blue side change nothing.
+    expect(killParticipation(me, players)).toBe(20);
+  });
+
+  it("is zero for a player who took part in none of the kills", () => {
+    const players = tenPlayers({ 2: { kills: 0, assists: 0 } });
+
+    expect(killParticipation(players[2] as MatchPlayer, players)).toBe(0);
+  });
+
+  it("has no share to give for a team without a kill", () => {
+    const players = tenPlayers().map((one) => (one.teamId === 200 ? { ...one, kills: 0 } : one));
+
+    // The assists of the fixture stay: they are not kills of the team.
+    expect(killParticipation(players[7] as MatchPlayer, players)).toBeNull();
+    expect(killParticipation(players[0] as MatchPlayer, players)).not.toBeNull();
+  });
+
+  it("never goes over a hundred, whatever the match says", () => {
+    const players = tenPlayers({ 0: { kills: 3, assists: 5 }, 1: { kills: 0 }, 2: { kills: 0 }, 3: { kills: 0 }, 4: { kills: 0 } });
+
+    expect(killParticipation(players[0] as MatchPlayer, players)).toBe(100);
+  });
+
+  it("has no share to give for a player whose team is not among the players", () => {
+    expect(killParticipation(player({ teamId: 100 }), [])).toBeNull();
+  });
+});
+
+describe("csPerMinute", () => {
+  it("divides the minions by the minutes of the match", () => {
+    expect(csPerMinute(189, 1575)).toBeCloseTo(7.2);
+    expect(csPerMinute(231, 1694)).toBeCloseTo(8.18, 2);
+    expect(csPerMinute(0, 1694)).toBe(0);
+    // Under a minute, the rate is the one a whole minute would give.
+    expect(csPerMinute(4, 30)).toBe(8);
+  });
+
+  it.each([0, -60])("is zero, not a division by zero, for a match of %p seconds", (duration) => {
+    expect(csPerMinute(189, duration)).toBe(0);
+  });
+});
 
 describe("detailOf", () => {
   it("splits the players in two teams, the blue side first whatever the order of the match", () => {
@@ -160,6 +217,58 @@ describe("detailOf", () => {
     const [blue] = detail(tenPlayers(), {}, nothing).teams;
 
     expect(blue?.players[0]).toMatchObject({ champion: { id: "Ahri", name: "Ahri" }, spells: [null, null], keystone: null, secondary: null, kills: 9, deaths: 2, assists: 7, items: [3089, 3020, 0, 0, 0, 0, 3363] });
+  });
+
+  it("carries the id of the match, the one its ranks are asked with", () => {
+    expect(detail(tenPlayers(), { matchId: "EUW1_7654321" }).matchId).toBe("EUW1_7654321");
+  });
+
+  it("carries the ranks the match came with, or none", () => {
+    const ranks: MatchRanks = tenPlayers().map((_one, index) => (index === 3 ? null : { tier: "GOLD", division: "I" }));
+
+    expect(detail(tenPlayers(), { ranks }).ranks).toBe(ranks);
+    expect(detail(tenPlayers()).ranks).toBeNull();
+  });
+
+  it("gives each player their place in the match, whatever the team they end up in", () => {
+    // Riot lists the blue side first; nothing here counts on it.
+    const players = tenPlayers().reverse();
+
+    const { teams } = detail(players);
+
+    // `Joueur9` is first in the match and first of the red side: its rank is the first of the list.
+    expect(teams.map((team) => team.players.map((one) => [one.gameName, one.index]))).toEqual([
+      [["Joueur4", 5], ["Joueur3", 6], ["Joueur2", 7], ["Joueur1", 8], ["Joueur0", 9]],
+      [["Joueur9", 0], ["Joueur8", 1], ["Joueur7", 2], ["Joueur6", 3], ["Joueur5", 4]],
+    ]);
+  });
+
+  it("gives each player their share of the kills of their team, their minions and their rate", () => {
+    const players = tenPlayers({ 5: { kills: 13 }, 6: { kills: 0 }, 7: { kills: 8, assists: 5, cs: 189 }, 8: { kills: 0 }, 9: { kills: 0 } });
+
+    const [blue, red] = detail(players, { durationSeconds: 1575 }).teams;
+
+    expect(red?.players[2]?.killParticipation).toBeCloseTo((13 / 21) * 100);
+    expect(red?.players[2]?.cs).toBe(189);
+    expect(red?.players[2]?.csPerMinute).toBeCloseTo(7.2);
+    // The other side is measured against its own 45 kills.
+    expect(blue?.players[0]?.killParticipation).toBeCloseTo((16 / 45) * 100);
+    expect(blue?.players[0]).toMatchObject({ cs: 231, csPerMinute: 8.8 });
+  });
+
+  it("has no share of kills for the players of a team without a kill, the other team keeping its own", () => {
+    const players = tenPlayers().map((one) => (one.teamId === 100 ? { ...one, kills: 0 } : one));
+
+    const [blue, red] = detail(players).teams;
+
+    expect(blue?.players.map((one) => one.killParticipation)).toEqual([null, null, null, null, null]);
+    expect(red?.players.every((one) => one.killParticipation !== null)).toBe(true);
+  });
+
+  it("has a rate of zero for a match that lasted no time", () => {
+    const [blue] = detail(tenPlayers(), { durationSeconds: 0 }).teams;
+
+    expect(blue?.players[0]).toMatchObject({ cs: 231, csPerMinute: 0 });
   });
 
   it("carries the remake of the match", () => {

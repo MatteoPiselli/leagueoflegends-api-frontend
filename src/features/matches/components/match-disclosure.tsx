@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { readMatchRanks } from "../actions";
 import type { MatchDetail } from "../detail";
 import { MatchDetailView } from "./match-detail";
 
@@ -16,11 +17,25 @@ type MatchDisclosureProps = {
 
 /**
  * A row of the list with the button that unfolds its detail. The detail is only drawn once
- * asked for; its data came with the list, so unfolding asks nothing of the server.
+ * asked for; its data came with the list, so it shows at once. Only the ranks of the players
+ * may be missing: they are asked for the first time a match is unfolded, and arrive after the rest.
  */
 export function MatchDisclosure({ children, label, detail, version }: MatchDisclosureProps) {
   const [open, setOpen] = useState(false);
+  const [ranks, setRanks] = useState(detail.ranks);
+  const [loading, startLoading] = useTransition();
   const id = useId();
+  const toggle = () => {
+    setOpen(!open);
+    // Ranks that could not be read are asked for again each time the match is unfolded.
+    if (open || ranks || loading) return;
+    const players = detail.teams.reduce((count, team) => count + team.players.length, 0);
+    startLoading(async () => {
+      // A call that fails outright (network, server) leaves the detail as it is, without ranks.
+      const read = await readMatchRanks(detail.matchId, players).catch(() => null);
+      if (read) setRanks(read);
+    });
+  };
   return (
     <div>
       <div className="flex items-center gap-x-4 px-4 py-3">
@@ -30,7 +45,7 @@ export function MatchDisclosure({ children, label, detail, version }: MatchDiscl
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           aria-label={label}
-          onClick={() => setOpen(!open)}
+          onClick={toggle}
           className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-line-strong text-ink-secondary transition-colors hover:bg-raised hover:text-ink"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={cn(open && "rotate-180")}>
@@ -40,7 +55,7 @@ export function MatchDisclosure({ children, label, detail, version }: MatchDiscl
       </div>
       {open ? (
         <div id={id} className="border-t border-inset bg-bar p-4">
-          <MatchDetailView detail={detail} version={version} />
+          <MatchDetailView detail={detail} version={version} ranks={ranks} loading={loading} />
         </div>
       ) : null}
     </div>
