@@ -116,6 +116,8 @@ describe("MatchList", () => {
     const images = [...list().querySelectorAll("img")].map(src);
     expect(images).toHaveLength(4);
     expect(images[0]).toContain("/cdn/16.24.1/img/champion/MonkeyKing.png");
+    // The same 40 px portrait as in the Champions card.
+    expect(list().querySelector("img")).toHaveAttribute("width", "40");
     expect(images.slice(1).map((image) => /item\/(\d+)\.png/.exec(image)?.[1])).toEqual(["3089", "3020", "3363"]);
   });
 

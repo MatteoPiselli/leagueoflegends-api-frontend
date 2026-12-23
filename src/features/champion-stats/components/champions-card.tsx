@@ -35,8 +35,7 @@ export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCa
   if (typeof list === "string") {
     return <ProblemCard title={text.title} problem={list} />;
   }
-  // Across every queue the card names its scope without the count of matches: each champion has its own.
-  const scope = queue === "all" ? fr.profile.queues.scopes.all : stats.scope(fr.profile.queues.scopes[queue], list.games);
+  const scope = fr.profile.queues.scopes[queue];
   if (list.champions.length === 0) {
     return (
       <EmptyCard title={text.title} aside={scope}>

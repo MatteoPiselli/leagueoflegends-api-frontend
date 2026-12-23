@@ -44,7 +44,7 @@ describe("RolesCard", () => {
     const { container } = render(await RolesCard(props));
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
-    expect(screen.getByText("Toutes files · 20 matchs")).toBeInTheDocument();
+    expect(screen.getByText("Toutes files")).toBeInTheDocument();
     expect(rows(fr.profile.roles.title).map((row) => row.textContent)).toEqual([
       "Mid14 parties57\u00a0%",
       "Top3 parties67\u00a0%",
@@ -87,7 +87,7 @@ describe("PlayedWithCard", () => {
 
     render(await PlayedWithCard({ ...props, queue: "solo" }));
 
-    expect(screen.getByText("Solo/Duo · 20 matchs")).toBeInTheDocument();
+    expect(screen.getByText("Solo/Duo")).toBeInTheDocument();
     const links = within(screen.getByRole("region", { name: fr.profile.playedWith.title })).getAllByRole("link");
     expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
       [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "Lumière #FR18 parties ensemble63\u00a0%5 V · 3 D5 victoires, 3 défaites"],
@@ -98,7 +98,7 @@ describe("PlayedWithCard", () => {
     expect(links[1]?.querySelector("img")).not.toBeInTheDocument();
   });
 
-  it("names every queue without a number of matches: the teammates are counted on more than the summary", async () => {
+  it("names the queue without a count of matches", async () => {
     query.mockResolvedValue(
       insights({ playedWith: [{ puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 12, wins: 6, winrate: 50 }] }),
     );
@@ -107,7 +107,7 @@ describe("PlayedWithCard", () => {
 
     const card = screen.getByRole("region", { name: fr.profile.playedWith.title });
     expect(within(card).getByText("Toutes files")).toBeInTheDocument();
-    expect(card).not.toHaveTextContent(/\d+ matchs/);
+    expect(card).not.toHaveTextContent(/\d+ matchs?/);
   });
 
   it("names a teammate the search would refuse, without a link", async () => {
@@ -145,7 +145,7 @@ describe("SummaryCard", () => {
     render(await SummaryCard({ ...props, queue: "solo" }));
 
     expect(query).toHaveBeenCalledWith(PUUID, "solo", USER);
-    expect(screen.getByText("Solo/Duo · 20 matchs")).toBeInTheDocument();
+    expect(screen.getByText("Solo/Duo")).toBeInTheDocument();
     expect(figures()).toEqual(["Winrate55\u00a0%11 V · 9 D11 victoires, 9 défaites", "KDA moyen3,16,2 / 4,1 / 6,5", "CS / min7,4Mid surtout", "Série en cours3 V3 victoires de suite"]);
     expect(screen.getByText("3 V").parentElement).toHaveClass("text-win");
   });
@@ -164,7 +164,7 @@ describe("SummaryCard", () => {
 
     render(await SummaryCard({ ...props, queue: "normal" }));
 
-    expect(screen.getByText("Normal · 0 match")).toBeInTheDocument();
+    expect(screen.getByText("Normal")).toBeInTheDocument();
     expect(screen.getByText(fr.profile.summary.empty)).toBeInTheDocument();
   });
 

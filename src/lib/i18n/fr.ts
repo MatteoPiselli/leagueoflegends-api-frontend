@@ -143,12 +143,10 @@ export const fr = {
     queues: {
       label: "File",
       names: { all: "Toutes", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
-      /** Next to a count of matches, where "Toutes" alone would not say of what. */
+      /** What a card is computed from, at the right of its title, where "Toutes" alone would not say of what. */
       scopes: { all: "Toutes files", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
     },
     stats: {
-      /** What a card is computed from: "Solo/Duo · 17 matchs". */
-      scope: (queue: string, matches: number) => `${queue} · ${matches} ${matches > 1 ? "matchs" : "match"}`,
       games: (count: number) => `${count} ${count > 1 ? "parties" : "partie"}`,
       record: (wins: number, losses: number) => `${wins} V · ${losses} D`,
       recordSpoken: (wins: number, losses: number) => `${wins} ${wins > 1 ? "victoires" : "victoire"}, ${losses} ${losses > 1 ? "défaites" : "défaite"}`,

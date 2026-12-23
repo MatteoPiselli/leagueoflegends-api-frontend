@@ -9,8 +9,6 @@ export type ChampionStats = GameStats & {
 };
 
 export type ChampionStatsList = {
-  /** Matches the stats are computed from, remakes left out. */
-  games: number;
   /** Most played first. */
   champions: ChampionStats[];
 };
@@ -24,7 +22,7 @@ function readChampion(value: unknown): ChampionStats | null {
 
 /** A backend answer is only shown once it has the shape of champion stats. */
 export function readChampionStats(value: unknown): ChampionStatsList | null {
-  if (!isRecord(value) || !isCount(value.games)) return null;
+  if (!isRecord(value)) return null;
   const champions = readList(value.champions, readChampion);
-  return champions && { games: value.games, champions };
+  return champions && { champions };
 }

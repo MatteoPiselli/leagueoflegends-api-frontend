@@ -57,7 +57,6 @@ describe("reads of the profile sections", () => {
     backend.mockResolvedValue({ queue: "flex", games: 2, champions: [{ ...stats, championId: 103, championName: "Ahri" }], updatedAt: "x" });
 
     await expect(getChampionStats(PUUID, "flex", USER)).resolves.toEqual({
-      games: 2,
       champions: [{ games: 2, wins: 1, losses: 1, winrate: 50, kda: 4, csPerMinute: 7.1, championId: 103, championName: "Ahri" }],
     });
     expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/champion-stats?queue=flex`, { userId: USER, timeoutMs: 15_000 });
