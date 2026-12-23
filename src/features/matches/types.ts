@@ -26,9 +26,17 @@ export type MatchRow = {
   items: number[];
 };
 
+/** Ranked matches that two readings of the player's LP enclose, with the LP they moved together. */
+export type LpGroup = {
+  matchIds: string[];
+  lpChange: number;
+};
+
 /** The newest matches of a queue, as many as were asked for or as the backend could afford. */
 export type MatchPage = {
   matches: MatchRow[];
+  /** A match alone between two readings is a group of one, and has its `lpChange` too. */
+  lpGroups: LpGroup[];
   /** Older matches exist that a longer list would show. */
   hasMore: boolean;
 };
@@ -66,6 +74,13 @@ function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
   };
 }
 
+function readLpGroup(value: unknown): LpGroup | null {
+  if (!isRecord(value)) return null;
+  const { matchIds, lpChange } = value;
+  if (!Array.isArray(matchIds) || matchIds.length === 0 || !matchIds.every((id) => typeof id === "string")) return null;
+  return Number.isSafeInteger(lpChange) ? { matchIds: matchIds as string[], lpChange: lpChange as number } : null;
+}
+
 /**
  * A backend answer is only shown once it has the shape of a list of matches. A match the player
  * is not found in is left out: there would be nothing of theirs to show.
@@ -78,6 +93,8 @@ export function readMatches(value: unknown, puuid: string): MatchPage | null {
     if (row === null) return null;
     if (row !== "absent") rows.push(row);
   }
+  // The LP of a day is a detail: a group that cannot be read is left out, the matches stay.
+  const groups = Array.isArray(value.lpGroups) ? value.lpGroups.map(readLpGroup).filter((group) => group !== null) : [];
   // A backend that does not say so yet has nothing more to offer.
-  return { matches: rows, hasMore: value.hasMore === true };
+  return { matches: rows, lpGroups: groups, hasMore: value.hasMore === true };
 }

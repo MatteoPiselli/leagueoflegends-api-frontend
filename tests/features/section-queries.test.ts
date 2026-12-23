@@ -142,11 +142,13 @@ describe("reads of the profile sections", () => {
           // The player is not in this one: nothing of theirs to show.
           match({ matchId: "EUW1_3", participants: [{ ...player, puuid: "other" }] }),
         ],
+        // A group that cannot be read is left out.
+        lpGroups: [{ matchIds: ["EUW1_1"], lpChange: -18 }, { matchIds: ["EUW1_2", "EUW1_4"], lpChange: 3 }, { matchIds: [], lpChange: 3 }, { matchIds: ["EUW1_5"], lpChange: "3" }],
         hasMore: true,
         updatedAt: "x",
       });
 
-      await expect(getMatches(PUUID, "solo", 30, USER)).resolves.toEqual({ hasMore: true, matches: [
+      await expect(getMatches(PUUID, "solo", 30, USER)).resolves.toEqual({ hasMore: true, lpGroups: [{ matchIds: ["EUW1_1"], lpChange: -18 }, { matchIds: ["EUW1_2", "EUW1_4"], lpChange: 3 }], matches: [
         { ...row, lpChange: -18 },
         { ...row, matchId: "EUW1_2" },
       ] });
@@ -156,7 +158,7 @@ describe("reads of the profile sections", () => {
     it("has nothing more to offer when the backend does not say so", async () => {
       backend.mockResolvedValue({ matches: [], updatedAt: "x" });
 
-      await expect(getMatches(PUUID, "flex", 20, USER)).resolves.toEqual({ matches: [], hasMore: false });
+      await expect(getMatches(PUUID, "flex", 20, USER)).resolves.toEqual({ matches: [], lpGroups: [], hasMore: false });
     });
 
     it.each([

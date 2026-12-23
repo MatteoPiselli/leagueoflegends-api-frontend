@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MatchList } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
 import { getMatches } from "@/features/matches/queries";
-import type { MatchRow } from "@/features/matches/types";
+import type { LpGroup, MatchRow } from "@/features/matches/types";
 import { getChampionsByKey } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
 
@@ -41,7 +41,8 @@ const PATH = "/summoner/Kazuya-EUW";
 const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20) =>
   render(await MatchList({ puuid: PUUID, userId: USER, queue, count, path: PATH, after }));
 /** What the backend answers next: these matches, or why not. */
-const listed = (matches: MatchRow[] | "busy", hasMore = false) => query.mockResolvedValueOnce(typeof matches === "string" ? matches : { matches, hasMore });
+const listed = (matches: MatchRow[] | "busy", hasMore = false, lpGroups: LpGroup[] = []) =>
+  query.mockResolvedValueOnce(typeof matches === "string" ? matches : { matches, lpGroups, hasMore });
 const more = () => screen.queryByRole("link", { name: fr.profile.matches.more });
 const list = () => screen.getByRole("region", { name: fr.profile.matches.title });
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
@@ -61,7 +62,7 @@ describe("groupByDay", () => {
       match("b", "2026-12-22T23:30:00.000Z", { win: false }),
       match("c", "2026-12-22T22:30:00.000Z", { remake: true }),
       match("d", "2026-12-22T09:00:00.000Z", { win: false }),
-    ]);
+    ], []);
 
     expect(days.map((day) => day.lp)).toEqual([null, null]);
     expect(days.map((day) => [day.date, day.wins, day.losses, day.matches.map(({ matchId }) => matchId)])).toEqual([
@@ -86,13 +87,57 @@ describe("groupByDay", () => {
       match("g", at(21), { queueId: 400 }),
       match("h", at(20), { lpChange: -20 }),
       match("i", at(20), { lpChange: 20 }),
-    ]);
+    ], []);
 
     expect(days.map((day) => day.lp)).toEqual([4, null, null, 0]);
+  });
+
+  it("totals the LP that several matches of a day moved together", () => {
+    const at = (day: number) => `2026-12-${day}T10:00:00.000Z`;
+    const days = groupByDay(
+      [
+        // Two matches known together, one on its own.
+        match("a", at(23), { lpChange: 22 }),
+        match("b", at(23), { win: false }),
+        match("c", at(23)),
+        // A group that runs over two days cannot be split between them.
+        match("d", at(22)),
+        match("e", at(21), { win: false }),
+        // A group with a match that is not listed says nothing of the listed one.
+        match("f", at(20)),
+        // One match of the day in no group.
+        match("g", at(19)),
+        match("h", at(19)),
+      ],
+      [
+        { matchIds: ["a"], lpChange: 22 },
+        { matchIds: ["c", "b"], lpChange: 3 },
+        { matchIds: ["e", "d"], lpChange: 1 },
+        { matchIds: ["z", "f"], lpChange: 40 },
+        { matchIds: ["h"], lpChange: 20 },
+      ],
+    );
+
+    expect(days.map((day) => day.lp)).toEqual([25, null, null, null, null]);
+  });
+
+  it("does not count the own LP of a match that a group it cannot use names", () => {
+    const days = groupByDay([match("a", "2026-12-23T10:00:00.000Z", { lpChange: 22 })], [{ matchIds: ["a", "z"], lpChange: 40 }]);
+
+    expect(days[0]?.lp).toBeNull();
   });
 });
 
 describe("MatchList", () => {
+  it("shows in the record of a day the LP that its matches moved together, and none on their rows", async () => {
+    listed([match("a", "2026-12-23T10:00:00.000Z"), match("b", "2026-12-23T08:00:00.000Z", { win: false })], false, [{ matchIds: ["b", "a"], lpChange: 3 }]);
+
+    await show();
+
+    expect(within(list()).getByRole("heading", { level: 3 }).parentElement?.textContent).toBe("Aujourd'hui1 V · 1 D1 victoire, 1 défaite · +3 LP");
+    expect(within(list()).getAllByRole("listitem").map((row) => row.textContent?.includes("LP"))).toEqual([false, false]);
+  });
+
   it("lists the matches by day with the record of each day", async () => {
     listed([
       match("a", "2026-12-23T10:00:00.000Z", { lpChange: 22 }),
