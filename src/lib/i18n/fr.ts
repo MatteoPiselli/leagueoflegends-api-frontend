@@ -137,6 +137,70 @@ export const fr = {
         message: "Le service ne répond pas pour le moment. Recharge la page dans quelques minutes.",
       },
     },
+    queues: {
+      label: "File",
+      names: { all: "Toutes", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
+      /** In a sentence, where "Toutes" alone would not say of what. */
+      scopes: { all: "Toutes files", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
+    },
+    stats: {
+      /** What a card is computed from: "Solo/Duo · 17 matchs". */
+      scope: (queue: string, matches: number) => `${queue} · ${matches} ${matches > 1 ? "matchs" : "match"}`,
+      games: (count: number) => `${count} ${count > 1 ? "parties" : "partie"}`,
+      record: (wins: number, losses: number) => `${wins} V · ${losses} D`,
+      recordSpoken: (wins: number, losses: number) => `${wins} ${wins > 1 ? "victoires" : "victoire"}, ${losses} ${losses > 1 ? "défaites" : "défaite"}`,
+      kda: (kda: string) => `${kda} KDA`,
+      perfectKda: "KDA parfait",
+      cs: (cs: string) => `${cs} CS/min`,
+      /** In place of a winrate when there is no game. */
+      none: "–",
+      loading: (section: string) => `Chargement : ${section}`,
+    },
+    ranked: {
+      title: "Classement",
+      solo: "Classé Solo/Duo",
+      flex: "Classé Flex",
+      unranked: "Non classé",
+      lp: (lp: number) => `${lp} LP`,
+      tiers: {
+        IRON: "Fer",
+        BRONZE: "Bronze",
+        SILVER: "Argent",
+        GOLD: "Or",
+        PLATINUM: "Platine",
+        EMERALD: "Émeraude",
+        DIAMOND: "Diamant",
+        MASTER: "Maître",
+        GRANDMASTER: "Grand Maître",
+        CHALLENGER: "Challenger",
+      },
+      /** Letters of the rank badge. */
+      badges: { IRON: "F", BRONZE: "B", SILVER: "A", GOLD: "O", PLATINUM: "P", EMERALD: "E", DIAMOND: "D", MASTER: "M", GRANDMASTER: "GM", CHALLENGER: "C" },
+    },
+    champions: {
+      title: "Champions",
+      empty: "Aucun match récent dans cette file.",
+    },
+    roles: {
+      title: "Performance par rôle",
+      empty: "Aucun poste joué sur ces matchs.",
+      names: { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" },
+    },
+    playedWith: {
+      title: "Joué avec",
+      empty: "Personne n'a joué deux fois avec ce joueur sur ces matchs.",
+      together: (count: number) => `${count} parties ensemble`,
+    },
+    masteries: {
+      title: "Maîtrises",
+      empty: "Aucune maîtrise pour le moment.",
+      points: (points: string) => `${points} points`,
+    },
+    sectionProblems: {
+      notFound: { title: "Riot ne trouve plus ce joueur", message: "Relance la recherche depuis la barre du haut." },
+      busy: { title: "Trop de demandes pour le moment", message: "Recharge la page dans une minute ou deux." },
+      unavailable: { title: "Cette partie n'a pas pu être chargée", message: "Recharge la page dans quelques minutes." },
+    },
     refresh: {
       submit: "Mettre à jour",
       pending: "Mise à jour…",

@@ -2,11 +2,10 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { BackendError, backendFetch, backendPath } from "@/lib/backend";
+import { BackendError, backendFetch, backendPath, problemOf } from "@/lib/backend";
 import { fr } from "@/lib/i18n/fr";
 import { profilePath, sameRiotId } from "@/lib/riot-id";
 import { requireUser } from "@/lib/session";
-import { problemOf } from "./queries";
 import { PUUID, REFRESH_MIN_MS, readSummoner, type RefreshState } from "./types";
 
 // A first refresh reads up to four lists of matches from Riot. The page's `maxDuration` (60 s)

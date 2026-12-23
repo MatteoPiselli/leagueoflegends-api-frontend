@@ -3,6 +3,7 @@ import { cache } from "react";
 import { BackendError, backendFetch, backendPath, type BackendPath } from "@/lib/backend";
 import { isBackendLeague, LEAGUES_OF } from "./leagues";
 import type { EsportData, LeagueKey, Match, Team } from "./types";
+import { isRecord } from "@/lib/read";
 
 // The home page does not wait longer for a block it can do without.
 const TIMEOUT_MS = 12_000;
@@ -25,9 +26,7 @@ async function read(path: BackendPath, userId: string): Promise<unknown> {
 }
 
 // The answers are read field by field: the backend relays a wiki anyone can edit, and a surprise must cost one line of the block, not the page.
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+
 function text(value: unknown, max: number): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim().slice(0, max) : null;
 }

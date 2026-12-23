@@ -1,5 +1,6 @@
 import "server-only";
 import { getServerEnv } from "@/lib/env";
+import { isRecord } from "@/lib/read";
 
 // Enough for a read served from the backend's cache or a single Riot call. A full refresh
 // chains several Riot calls and may need more: pass `timeoutMs`.
@@ -47,7 +48,7 @@ export class BackendError extends Error {
   }
 }
 
-type BackendRequest = {
+export type BackendRequest = {
   method?: "GET" | "POST" | "DELETE";
   /** Sent as JSON. */
   body?: unknown;
@@ -101,8 +102,15 @@ export async function backendFetch<T>(path: BackendPath, { method = "GET", body,
   return payload.data as T;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+/** Why something asked of the backend cannot be shown. */
+export type BackendProblem = "notFound" | "busy" | "unavailable";
+
+/** Which message a backend error deserves. Its own words stay in the logs. */
+export function problemOf(error: BackendError): BackendProblem {
+  if (error.code === "SUMMONER_NOT_FOUND") return "notFound";
+  // Riot's limit, or the backend's own limit per user.
+  if (error.code === "RIOT_RATE_LIMITED" || error.status === 429) return "busy";
+  return "unavailable";
 }
 
 /** Backend errors look like `{ error: { code, message } }`. */
