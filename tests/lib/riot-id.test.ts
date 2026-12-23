@@ -60,3 +60,14 @@ describe("sameRiotId", () => {
     expect(formatRiotId({ gameName: "Kazuya", tagLine: "EUW" })).toBe("Kazuya#EUW");
   });
 });
+
+describe("names made of dots", () => {
+  it.each([".", "..", "..."])("refuses %s as a game name, typed or in an address", (name) => {
+    expect(parseRiotId(`${name}#FR1`)).toBe("name");
+    expect(parseRiotIdSlug(`${name}-FR1`)).toBeNull();
+  });
+
+  it("keeps a name that only contains a dot", () => {
+    expect(parseRiotIdSlug("a.b-FR1")).toEqual({ gameName: "a.b", tagLine: "FR1" });
+  });
+});

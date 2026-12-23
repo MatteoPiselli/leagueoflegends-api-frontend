@@ -115,7 +115,24 @@ D'après les planches « A · Tableau de bord (profil) » et « C · Mobile d'ab
 - La « date de mise à jour » est celle de la dernière lecture du joueur (nom, icône, niveau) chez Riot ; le classement et les matchs ont leur propre fraîcheur côté backend.
 - Écarts avec la maquette : pas de pastille « Ctrl K » (aucun raccourci n'existe) mais un bouton « Rechercher » ; pas de menu de compte, les deux liens sont posés dans la barre comme sur l'accueil ; sur téléphone la recherche reste un champ visible au lieu d'un bouton loupe ; les onglets et les colonnes arrivent avec les tâches 9 à 12.
 
-La colonne de gauche contient le classement Solo/Duo et Flex, les champions (20 derniers matchs de la file choisie), la performance par rôle, « Joué avec » et le top 3 des maîtrises.
+#### File et colonne de gauche (tâche 9)
+
+D'après l'`<aside>` de la planche « A · Tableau de bord (profil) » : une colonne de 320 à 380 px, six cartes espacées de 16 px.
+
+- File : quatre pastilles sous l'en-tête, « Toutes », « Solo/Duo », « Flex », « Normal ». Le choix est dans l'adresse (`?file=solo`, rien pour « Toutes ») : il survit à un rechargement et se partage. Il vaut pour les cartes Champions, Performance par rôle et Joué avec ; le classement et les maîtrises n'en dépendent pas.
+- Chaque carte calculée sur des matchs dit de quoi elle parle à droite de son titre : « Solo/Duo · 17 matchs ». Le backend rend les 20 derniers matchs de la file, moins les parties annulées : le nombre affiché est celui qu'il a compté.
+- Classé Solo/Duo : pastille ronde de 56 px à la couleur du palier (initiale du palier en français et division en chiffre, « D2 »), « Diamant II · 64 LP », « 142 V · 121 D · 54 % » sur la saison, et une barre aussi large que la part de victoires. Maître et au-dessus s'écrivent sans division (« Maître · 312 LP », pastille « M », « GM », « C »).
+- Classé Flex : une ligne, « Platine I · 12 LP » et « 18 V · 14 D ».
+- Un joueur sans classement dans une file : « Non classé » dans la carte de cette file.
+- Champions : les 5 plus joués, portrait Data Dragon de 40 px, nom en français, « 3,8 KDA · 8,1 CS/min », winrate et nombre de parties. Un joueur jamais mort a « KDA parfait ». Avec « Toutes », la carte montre Solo/Duo et l'écrit : le backend ne calcule pas les champions toutes files confondues.
+- Performance par rôle : les cinq postes (Top, Jungle, Mid, ADC, Support), les postes joués d'abord, du plus joué au moins joué. La barre grise donne la part des parties à ce poste, parmi celles qui en ont un ; elle ne dit rien du winrate, écrit à droite. Un poste non joué reste affiché avec « 0 partie » et « – ».
+- Joué avec : les joueurs retrouvés au moins deux fois dans la même équipe (5 au plus), chacun en lien vers son profil (sans lien si son nom n'est pas un Riot ID que la recherche accepte), avec le nombre de parties ensemble et le winrate commun. L'initiale du nom tient lieu d'icône : un match ne porte pas l'icône des joueurs.
+- Maîtrises : les 3 meilleurs champions, portrait rond de 44 px, nom et points (« 412 k points », « 1,3 M points »).
+- Winrate : bleu au-dessus de 50 %, rose en dessous, blanc à 50 %, « – » en gris sans partie. Le chiffre est toujours écrit : la couleur ne porte pas l'information.
+- Chargement : chaque carte a son squelette et arrive dès que sa lecture répond. Changer de file fait clignoter la pastille choisie, puis remet en squelette les trois cartes qui en dépendent.
+- Carte vide : une phrase (« Aucun match récent dans cette file. », « Aucun poste joué sur ces matchs. », « Personne n'a joué deux fois avec ce joueur sur ces matchs. », « Aucune maîtrise pour le moment. »).
+- Carte en échec : « Trop de demandes pour le moment », « Cette partie n'a pas pu être chargée » ou « Riot ne trouve plus ce joueur », dans la carte ; les autres cartes restent. Le classement en échec tient en une carte « Classement ».
+- Écarts avec la maquette : les titres de carte gardent le style des cartes de l'app (15 px, sans capitales) ; la pastille de rang remplace un emblème que la maquette ne dessine pas non plus ; les couleurs des paliers autres que Diamant et Platine sont choisies ici ; le sous-titre fixe « 20 derniers matchs » devient la file et le nombre réel ; la maquette ne dessine ni « Non classé », ni carte vide, ni chargement, ni échec. Les onglets (Aperçu, Matchs, Champions) ne changent rien dans la maquette : ils ne sont pas repris. Sur téléphone, les cartes s'empilent sur toute la largeur ; la disposition de la maquette C (deux cartes de rang côte à côte, onglets) vient avec la tâche 12. Le sélecteur de file rejoindra la colonne de droite quand elle existera (tâche 10).
 
 La colonne de droite contient le résumé (winrate, KDA, CS/min, série en cours), le filtre de file, puis les matchs groupés par jour avec le bilan V/D de chaque jour.
 
@@ -153,6 +170,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-22 : À la demande de Matteo, lolesports supprimé, Leaguepedia seule source. Le bandeau « En direct », le lien « Regarder le stream » et le classement disparaissent ; « Prochains matchs » et « Derniers résultats » passent côte à côte ; la mention Leaguepedia est toujours affichée. Annule la décision du 2026-12-21 sur le lien de stream.
 - 2026-12-23 : En-tête du profil : barre du haut avec recherche et déconnexion, sans menu de compte ni « Ctrl K » ; « Mettre à jour » dit quand recommencer si le profil a moins de 2 minutes ; un joueur qui a changé de Riot ID est suivi vers sa nouvelle adresse.
 - 2026-12-23 : À la demande de Matteo, bloc esport : titre « Esport » seul (plus de surtitre ni de « Côté compétition ») ; chaque ligue du sélecteur porte son emblème, lu sur Leaguepedia et dessiné en blanc, « International » un globe ; les logos d'équipe n'ont plus de pastille grise derrière eux, seul un sigle de remplacement en garde une.
+- 2026-12-23 : Profil, colonne de gauche : la file se choisit dans l'adresse (`?file=`) et vaut pour Champions, rôles et « Joué avec » ; avec « Toutes », Champions montre Solo/Duo et l'écrit ; chaque carte donne la file et le nombre de matchs comptés ; pas d'onglets ; les coéquipiers ont leur initiale pour icône.
 
 ## Questions ouvertes
 

@@ -47,6 +47,9 @@ src/
   lib/
     env.ts                              # lecture et contrôle de BACKEND_URL et INTERNAL_API_TOKEN, server-only
     backend.ts                          # appels serveur au backend (X-Internal-Token), server-only
+    backend-read.ts                     # lecture d'une section : la réponse vérifiée, ou la raison de son absence
+    read.ts · game-stats.ts             # contrôles de forme des réponses, stats communes (parties, winrate, KDA, CS/min)
+    queues.ts · format.ts               # file du profil dans l'adresse, écriture des nombres en français
     ddragon.ts                          # version du patch, champions, URL d'images
     session.ts                          # requireUser : l'utilisateur de la requête, ou une redirection, server-only
     cn.ts                               # assemblage de classes CSS
@@ -153,13 +156,39 @@ sequenceDiagram
 
 ### Profil
 
-- `/summoner/[riotId]` affiche la barre du haut tout de suite, puis l'en-tête du joueur sous un `<Suspense>` dont le squelette porte déjà le nom, lu dans l'adresse. Le `<Suspense>` a pour clé le Riot ID : une recherche lancée depuis un profil montre le squelette du nouveau joueur, pas l'en-tête du précédent. Les autres sections arrivent avec les tâches 9 à 11.
+- `/summoner/[riotId]` affiche la barre du haut tout de suite, puis l'en-tête du joueur sous un `<Suspense>` dont le squelette porte déjà le nom, lu dans l'adresse. Le `<Suspense>` a pour clé le Riot ID : une recherche lancée depuis un profil montre le squelette du nouveau joueur, pas l'en-tête du précédent. Les autres sections arrivent avec les tâches 10 et 11.
 - `features/profile/queries.ts` : `getSummoner(nom, tag, userId)` lit `GET /api/summoners/by-riot-id/…` et rend le joueur ou la raison de son absence (`notFound`, `busy` pour la limite de Riot comme pour celle du backend, `unavailable`). Il ne lève pas pour une erreur du backend : l'en-tête affiche le message, la barre du haut reste. La réponse passe par `readSummoner` (`types.ts`), qui ne garde que les champs attendus et refuse un identifiant d'icône qui n'est pas un entier, puisqu'il finit dans une adresse d'image.
 - « Mettre à jour » est la Server Action `refreshProfile` (`features/profile/actions.ts`) : `POST /api/summoners/:puuid/refresh`, délai de 40 s. Le `maxDuration = 60` de la page vaut pour les actions envoyées depuis elle, et doit contenir le contrôle d'accès, l'appel et le redessin de la page. Le formulaire porte le PUUID, revérifié côté serveur, ainsi que le Riot ID et la date affichés, qui ne servent qu'à comparer.
 - Après l'appel, `refresh()` de `next/cache` redessine la page ; rien n'est en cache côté Next, il n'y a donc rien à invalider. En cas d'échec, ou de réponse illisible, la page est redessinée aussi : le backend garde ce que Riot a déjà rendu.
 - Le backend applique ses 2 minutes à chaque ressource séparément (joueur, classement, maîtrises, listes de matchs) et ne dit pas ce qu'il a relu. L'action reconnaît un joueur non relu à sa date, identique à celle que la page affichait, et rend alors « Ce profil est à jour » avec le nombre de minutes à attendre ; le classement ou les matchs ont pu être relus quand même, le message reste vrai. Comparer les dates évite de comparer l'horloge du backend à celle de Next.
 - Si le joueur a changé de Riot ID, l'action redirige vers sa nouvelle adresse. Une différence de casse ne compte pas.
 - `generateMetadata` met le Riot ID dans le titre de l'onglet, après `requireUser()` comme la page.
+
+#### Sections du profil
+
+```mermaid
+flowchart TD
+  PG[page.tsx : Riot ID + ?file=] --> HD[ProfileHeader]
+  PG --> PS[_components/profile-sections.tsx]
+  HD --> GS[getSummoner]
+  PS --> GS
+  PS --> RK[ranked : RankedCards] --> R1[GET /ranked]
+  PS --> MA[masteries : MasteriesCard] --> R2[GET /masteries]
+  PS --> RO[insights : RolesCard] --> GI[getInsights] --> R3[GET /insights?queue=]
+  PS --> PW[insights : PlayedWithCard] --> GI
+  PS --> CH[champion-stats : ChampionsCard] -. attend .-> GI
+  CH --> R4[GET /champion-stats?queue=]
+```
+
+- `app/(app)/_components/profile-sections.tsx` assemble les cartes : c'est la couche `app` qui compose, parce qu'une feature n'en importe pas une autre. Il relit le joueur par `getSummoner` (même appel que l'en-tête grâce à `cache()`), passe son PUUID à chaque carte, et ne dessine rien si le joueur n'a pas pu être lu : l'en-tête dit déjà pourquoi.
+- Chaque carte est un Server Component sous son propre `<Suspense>`, avec son squelette. Les trois cartes qui dépendent de la file ont cette file dans leur clé : en changer montre les squelettes, pas les chiffres de la file précédente.
+- Chaque feature (`ranked`, `masteries`, `champion-stats`, `insights`) a son `queries.ts`, son `types.ts` et ses cartes. Une lecture passe par `readBackend` (`lib/backend-read.ts`) : elle rend la réponse une fois reconnue par le lecteur de `types.ts`, ou une raison (`notFound`, `busy`, `unavailable`), sans lever pour une erreur du backend. `getSummoner` passe par là aussi. Les lecteurs ne gardent que les champs affichés et refusent un palier, un poste ou un nombre inattendu.
+- `/insights` et `/champion-stats` se calculent sur les mêmes matchs, et le backend ne met pas en commun deux demandes simultanées : lancées ensemble sur un joueur jamais vu, elles feraient demander deux fois les mêmes matchs à Riot (jusqu'à 42 appels au lieu de 21, sur un budget de 100 par 2 minutes). `ChampionsCard` reçoit donc la promesse de `getInsights` (`after`) et l'attend avant sa propre lecture, qui trouve alors dans la base du backend les matchs que les deux lectures ont en commun : tous pour une file précise, ceux de Solo/Duo quand l'autre lecture porte sur toutes les files. Le classement et les maîtrises partent en parallèle : autre hôte Riot, autre budget.
+- Délais : 15 s pour le joueur, 25 s pour `insights` (une liste de 20 matchs et leurs détails, la première fois), 15 s pour `champion-stats` qui passe après. Ces trois lectures se suivent et tiennent dans le `maxDuration = 60` de la page. Ce n'est pas garanti pour le redessin qui suit « Mettre à jour » (jusqu'à 40 s d'appel avant lui), mais le backend vient alors de tout relire et répond depuis sa base.
+- Une carte déjà affichée et sans nouvelle clé (classement, maîtrises) retient la transition si sa lecture est lente : après un clic sur une file, les squelettes des trois autres cartes n'apparaissent qu'une fois ces deux lectures revenues. Elles sortent presque toujours de la base du backend ; la pastille cliquée clignote pendant ce temps.
+- La file vient de `?file=` (`lib/queues.ts`) : `solo`, `flex`, `normal`, toute autre valeur vaut « toutes ». Le backend n'a pas de `champion-stats` toutes files (décision backend du 2026-12-21) : avec « toutes », la carte Champions demande `solo`.
+- Les champions sont nommés et illustrés par `getChampionsByKey` (clé numérique → identifiant et nom français de Data Dragon). Sans Data Dragon, la carte Champions garde le nom que porte le match, les maîtrises gardent leurs points.
+- Le sélecteur de file et celui des ligues de l'accueil partagent `components/ui/pill-link.tsx`.
 
 ### Appels au backend
 
@@ -218,6 +247,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-22 : `/admin` réservée au propriétaire par `requireOwner()`, page « introuvable » pour les autres ; l'identifiant Discord n'est jamais affiché ; retrait d'un accès en deux clics.
 - 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
 - 2026-12-23 : Profil : une erreur du backend à la lecture du joueur s'affiche dans la page, elle ne lève pas ; « Mettre à jour » redessine avec `refresh()` et reconnaît un profil non relu à sa date inchangée.
+- 2026-12-23 : Sections du profil : une feature par ressource du backend, assemblées par `app/(app)/_components/profile-sections.tsx` ; lectures par `readBackend`, qui rend une raison au lieu de lever ; `champion-stats` demandé après `insights` pour ne pas doubler les appels Riot ; file du profil dans `?file=`.
 
 ## Questions ouvertes
 

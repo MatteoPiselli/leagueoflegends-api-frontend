@@ -13,7 +13,8 @@ const GAME_NAME = /^[\p{L}\p{N} _.]{1,16}$/u;
 const TAG_LINE = /^[\p{L}\p{N}]{2,5}$/u;
 
 function check(gameName: string, tagLine: string): RiotId | RiotIdProblem {
-  if (!GAME_NAME.test(gameName)) return "name";
+  // A name made of dots alone would read as a folder in the address of a backend route.
+  if (!GAME_NAME.test(gameName) || /^\.+$/.test(gameName)) return "name";
   if (!TAG_LINE.test(tagLine)) return "tag";
   return { gameName, tagLine };
 }

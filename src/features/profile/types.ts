@@ -1,3 +1,5 @@
+import type { BackendProblem } from "@/lib/backend";
+
 /** A player, as the backend returns it. */
 export type Summoner = {
   puuid: string;
@@ -11,7 +13,7 @@ export type Summoner = {
 };
 
 /** Why the profile cannot be shown, when the player was looked for and not read. */
-export type ProfileProblem = "notFound" | "busy" | "unavailable";
+export type ProfileProblem = BackendProblem;
 
 /** What the "Mettre à jour" button says after a click. Nothing when the profile was refreshed. */
 export type RefreshState = { message: string | null; failed: boolean };

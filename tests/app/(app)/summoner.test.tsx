@@ -20,10 +20,15 @@ jest.mock("@/features/profile/components/profile-header", () => ({
   ProfileHeaderSkeleton: () => null,
 }));
 
+jest.mock("@/app/(app)/_components/profile-sections", () => ({
+  ProfileSections: ({ riotId, userId, queue }: { riotId: { gameName: string; tagLine: string }; userId: string; queue: string }) =>
+    jest.requireActual<typeof import("react")>("react").createElement("div", { "data-testid": "sections" }, `${riotId.gameName}#${riotId.tagLine} ${userId} ${queue}`),
+}));
+
 const user = jest.mocked(requireUser);
 const action = jest.mocked(search);
 const params = (riotId: string) => ({ params: Promise.resolve({ riotId }) });
-const page = (riotId: string) => ProfilePage(params(riotId));
+const page = (riotId: string, query: Record<string, string | string[]> = {}) => ProfilePage({ ...params(riotId), searchParams: Promise.resolve(query) });
 const guest = { userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false };
 
 beforeEach(() => {
@@ -37,6 +42,17 @@ describe("ProfilePage", () => {
 
     expect(screen.getByTestId("header")).toHaveTextContent("Mid Or Feed#FR1 discord:123456789012345678");
     expect(screen.getByText(fr.app.disclaimer)).toBeInTheDocument();
+  });
+
+  it.each([
+    [{}, "all"],
+    [{ file: "flex" }, "flex"],
+    [{ file: "aram" }, "all"],
+    [{ file: ["solo", "flex"] }, "all"],
+  ])("shows the sections for the queue of the address (%p)", async (query, queue) => {
+    render(await page("Kazuya-EUW", query));
+
+    expect(screen.getByTestId("sections")).toHaveTextContent(`Kazuya#EUW discord:123456789012345678 ${queue}`);
   });
 
   it("keeps the way home, the search and the sign-out at the top", async () => {

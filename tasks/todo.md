@@ -34,6 +34,14 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Server Action « Mettre à jour » (`POST /api/summoners/:puuid/refresh`) : bouton désactivé pendant l'envoi, message si le profil a moins de 2 minutes, redirection si le joueur a changé de Riot ID
    - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
 9. [ ] Profil : ranked, champions par file, maîtrises, performance par rôle, « Joué avec »
+   - [x] Choix de la file dans l'adresse (`?file=solo|flex|normal`, toutes par défaut) et sélecteur de file au-dessus des colonnes
+   - [x] Lectures du backend par section (`/ranked`, `/masteries`, `/insights`, `/champion-stats`), réponses vérifiées, `/champion-stats` après `/insights` pour ne pas demander deux fois les mêmes matchs à Riot
+   - [x] Cartes « Classé Solo/Duo » et « Classé Flex » (rang en français, LP, V/D, winrate, « Non classé »)
+   - [x] Carte « Champions » (5 plus joués de la file ; Solo/Duo quand « Toutes » est choisi, le backend n'ayant pas de total toutes files)
+   - [x] Cartes « Performance par rôle » et « Joué avec » (lien vers le profil du coéquipier)
+   - [x] Carte « Maîtrises » (top 3, images Data Dragon)
+   - [x] Un `<Suspense>` et un squelette par carte, état vide et état d'erreur par carte
+   - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
 10. [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
 11. [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match » (`?match=<id>`, le match s'ouvre déplié). **Arrêt 3.**
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser

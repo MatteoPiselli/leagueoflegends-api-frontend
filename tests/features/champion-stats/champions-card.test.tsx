@@ -1,0 +1,103 @@
+import { render, screen, within } from "@testing-library/react";
+import { ChampionsCard } from "@/features/champion-stats/components/champions-card";
+import { getChampionStats } from "@/features/champion-stats/queries";
+import type { ChampionStats } from "@/features/champion-stats/types";
+import { getChampionsByKey } from "@/lib/ddragon";
+import { fr } from "@/lib/i18n/fr";
+
+jest.mock("@/features/champion-stats/queries", () => ({ getChampionStats: jest.fn() }));
+
+jest.mock("@/lib/ddragon", () => ({
+  ...jest.requireActual<typeof import("@/lib/ddragon")>("@/lib/ddragon"),
+  getGameVersion: jest.fn(async () => "16.24.1"),
+  getChampionsByKey: jest.fn(),
+}));
+
+const query = jest.mocked(getChampionStats);
+const USER = "discord:123456789012345678";
+const PUUID = "p".repeat(78);
+const champion = (championId: number, championName: string, over: Partial<ChampionStats> = {}): ChampionStats => ({
+  championId,
+  championName,
+  games: 6,
+  wins: 4,
+  losses: 2,
+  winrate: 66.7,
+  kda: 3.84,
+  csPerMinute: 8.1,
+  ...over,
+});
+const show = async (queue: "solo" | "flex" | "normal" = "solo", after?: Promise<unknown>) => render(await ChampionsCard({ puuid: PUUID, userId: USER, queue, after }));
+const rows = () => within(screen.getByRole("region", { name: fr.profile.champions.title })).getAllByRole("listitem");
+
+beforeEach(() => {
+  query.mockReset();
+  jest.mocked(getChampionsByKey).mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
+});
+
+describe("ChampionsCard", () => {
+  it("lists the champions of the queue with their figures, and says what they are computed from", async () => {
+    query.mockResolvedValue({
+      games: 17,
+      champions: [
+        champion(62, "MonkeyKing"),
+        champion(4, "TwistedFate", { games: 1, wins: 0, losses: 1, winrate: 0, kda: null }),
+        champion(7, "Leblanc", { games: 2, winrate: 50 }),
+      ],
+    });
+
+    await show("flex");
+
+    expect(query).toHaveBeenCalledWith(PUUID, "flex", USER);
+    expect(screen.getByText("Flex · 17 matchs")).toBeInTheDocument();
+    expect(rows().map((row) => row.textContent)).toEqual([
+      "Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 parties",
+      // Without Data Dragon's name, the one of the match; a player who never died has no ratio.
+      "TwistedFateKDA parfait · 8,1 CS/min0\u00a0%1 partie",
+      "Leblanc3,8 KDA · 8,1 CS/min50\u00a0%2 parties",
+    ]);
+    expect(decodeURIComponent(rows()[0]?.querySelector("img")?.getAttribute("src") ?? "")).toContain("/img/champion/MonkeyKing.png");
+    expect(screen.getByText("67 %")).toHaveClass("text-win");
+    expect(screen.getByText("0 %")).toHaveClass("text-loss");
+    expect(screen.getByText("50 %")).toHaveClass("text-ink");
+  });
+
+  it("keeps the five most played", async () => {
+    query.mockResolvedValue({ games: 20, champions: Array.from({ length: 8 }, (_, index) => champion(index + 1, `Champion${index + 1}`)) });
+
+    await show();
+
+    expect(rows().map((row) => row.querySelector("strong")?.textContent)).toEqual(["Champion1", "Champion2", "Champion3", "Champion4", "Champion5"]);
+  });
+
+  it("waits for the read it is given before asking for its own", async () => {
+    let release = () => {};
+    const after = new Promise<void>((resolve) => (release = resolve));
+    query.mockResolvedValue({ games: 0, champions: [] });
+
+    const card = show("solo", after);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(query).not.toHaveBeenCalled();
+    release();
+    await card;
+
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when the queue has no recent match", async () => {
+    query.mockResolvedValue({ games: 0, champions: [] });
+
+    await show("normal");
+
+    expect(screen.getByText("Normal · 0 match")).toBeInTheDocument();
+    expect(screen.getByText(fr.profile.champions.empty)).toBeInTheDocument();
+  });
+
+  it("says when the champions could not be read", async () => {
+    query.mockResolvedValue("busy");
+
+    await show();
+
+    expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
+  });
+});
