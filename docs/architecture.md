@@ -147,10 +147,19 @@ sequenceDiagram
 
 ### Recherche et recherches récentes
 
-- `features/search/riot-id.ts` lit un Riot ID (`Nom#TAG`, mêmes règles que le backend) et écrit l'adresse du profil, `/summoner/Nom-TAG` : un `#` serait coupé de l'adresse par le navigateur, et un nom ne contient pas de tiret, donc le dernier tiret sépare toujours le tag.
+- `lib/riot-id.ts` (partagé par la recherche et le profil) lit un Riot ID (`Nom#TAG`, mêmes règles que le backend) et écrit l'adresse du profil, `/summoner/Nom-TAG` : un `#` serait coupé de l'adresse par le navigateur, et un nom ne contient pas de tiret, donc le dernier tiret sépare toujours le tag.
 - La recherche est une Server Action (`features/search/actions.ts`) : elle vérifie l'utilisateur, lit le champ, répond par un message si le Riot ID est incomplet, sinon enregistre la recherche et redirige vers le profil. Le formulaire fonctionne sans JavaScript.
 - Les 5 dernières recherches sont dans le cookie `recent-searches` (`features/search/recent.ts`) : liste JSON de `Nom#TAG`, `httpOnly`, `SameSite=Lax`, 180 jours. Il est propre au navigateur, pas au compte. Tout ce qui n'y est pas un Riot ID valide est ignoré à la lecture. Une recherche est enregistrée à l'envoi du formulaire, que le joueur existe ou non.
-- `/summoner/[riotId]` est pour l'instant une page d'attente qui nomme le joueur ; le profil arrive avec les tâches 8 à 11.
+
+### Profil
+
+- `/summoner/[riotId]` affiche la barre du haut tout de suite, puis l'en-tête du joueur sous un `<Suspense>` dont le squelette porte déjà le nom, lu dans l'adresse. Le `<Suspense>` a pour clé le Riot ID : une recherche lancée depuis un profil montre le squelette du nouveau joueur, pas l'en-tête du précédent. Les autres sections arrivent avec les tâches 9 à 11.
+- `features/profile/queries.ts` : `getSummoner(nom, tag, userId)` lit `GET /api/summoners/by-riot-id/…` et rend le joueur ou la raison de son absence (`notFound`, `busy` pour la limite de Riot comme pour celle du backend, `unavailable`). Il ne lève pas pour une erreur du backend : l'en-tête affiche le message, la barre du haut reste. La réponse passe par `readSummoner` (`types.ts`), qui ne garde que les champs attendus et refuse un identifiant d'icône qui n'est pas un entier, puisqu'il finit dans une adresse d'image.
+- « Mettre à jour » est la Server Action `refreshProfile` (`features/profile/actions.ts`) : `POST /api/summoners/:puuid/refresh`, délai de 40 s. Le `maxDuration = 60` de la page vaut pour les actions envoyées depuis elle, et doit contenir le contrôle d'accès, l'appel et le redessin de la page. Le formulaire porte le PUUID, revérifié côté serveur, ainsi que le Riot ID et la date affichés, qui ne servent qu'à comparer.
+- Après l'appel, `refresh()` de `next/cache` redessine la page ; rien n'est en cache côté Next, il n'y a donc rien à invalider. En cas d'échec, ou de réponse illisible, la page est redessinée aussi : le backend garde ce que Riot a déjà rendu.
+- Le backend applique ses 2 minutes à chaque ressource séparément (joueur, classement, maîtrises, listes de matchs) et ne dit pas ce qu'il a relu. L'action reconnaît un joueur non relu à sa date, identique à celle que la page affichait, et rend alors « Ce profil est à jour » avec le nombre de minutes à attendre ; le classement ou les matchs ont pu être relus quand même, le message reste vrai. Comparer les dates évite de comparer l'horloge du backend à celle de Next.
+- Si le joueur a changé de Riot ID, l'action redirige vers sa nouvelle adresse. Une différence de casse ne compte pas.
+- `generateMetadata` met le Riot ID dans le titre de l'onglet, après `requireUser()` comme la page.
 
 ### Appels au backend
 
@@ -161,7 +170,7 @@ sequenceDiagram
 - Rien n'est mis en cache côté Next (`cache: "no-store"`) : le backend décide seul de la fraîcheur de chaque ressource.
 - Les redirections sont refusées (`redirect: "error"`) : en suivre une enverrait le jeton interne à une autre origine. `BACKEND_URL` doit être en `https://`, sauf pour `localhost`.
 - Le `message` d'une `BackendError` est destiné aux journaux. L'interface traduit le `code` en texte français de `lib/i18n/fr.ts`, elle ne réaffiche jamais le message du backend.
-- Délai de 15 s par défaut, réglable par appel (`timeoutMs`) : « Mettre à jour » enchaîne plusieurs appels Riot et aura besoin de plus. Un délai dépassé donne une `BackendError` 504 `BACKEND_TIMEOUT`, un backend injoignable une 503 `BACKEND_UNREACHABLE`, toutes deux sans la cause d'origine, qui peut contenir les en-têtes de la requête.
+- Délai de 15 s par défaut, réglable par appel (`timeoutMs`) : « Mettre à jour » enchaîne plusieurs appels Riot et a un délai de 40 s. Un délai dépassé donne une `BackendError` 504 `BACKEND_TIMEOUT`, un backend injoignable une 503 `BACKEND_UNREACHABLE`, toutes deux sans la cause d'origine, qui peut contenir les en-têtes de la requête.
 - Le délai désactive la déduplication des requêtes de Next. Chaque lecture d'un `queries.ts` est donc enveloppée dans `cache()` de React, avec des arguments simples (chaînes, nombres), pour que la page et ses sections ne refassent pas le même appel.
 - Les dates arrivent en chaînes ISO : les `types.ts` du frontend les déclarent en `string`.
 - Les variables sont lues à chaque appel et non à l'import : `next build` n'a pas besoin des secrets. Une variable absente lève une erreur claire avant tout appel réseau.
@@ -208,6 +217,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-22 : Toute visite est ramenée à l'adresse de `NEXTAUTH_URL` ; le code d'erreur d'Auth.js est affiché sur `/connexion`.
 - 2026-12-22 : `/admin` réservée au propriétaire par `requireOwner()`, page « introuvable » pour les autres ; l'identifiant Discord n'est jamais affiché ; retrait d'un accès en deux clics.
 - 2026-12-22 : Aucun cache Next sur les appels au backend ; chemins construits par `backendPath` ; deux projets Jest (Node et jsdom).
+- 2026-12-23 : Profil : une erreur du backend à la lecture du joueur s'affiche dans la page, elle ne lève pas ; « Mettre à jour » redessine avec `refresh()` et reconnaît un profil non relu à sa date inchangée.
 
 ## Questions ouvertes
 

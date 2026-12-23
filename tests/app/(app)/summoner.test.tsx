@@ -1,27 +1,70 @@
-import { render, screen } from "@testing-library/react";
-import ProfilePage from "@/app/(app)/summoner/[riotId]/page";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import ProfilePage, { generateMetadata } from "@/app/(app)/summoner/[riotId]/page";
+import { search } from "@/features/search/actions";
+import { fr } from "@/lib/i18n/fr";
 import { requireUser } from "@/lib/session";
 
+jest.mock("next-auth/react", () => ({ signIn: jest.fn(), signOut: jest.fn() }));
 jest.mock("@/lib/session", () => ({ requireUser: jest.fn() }));
+jest.mock("@/features/search/actions", () => ({ search: jest.fn() }));
 jest.mock("next/navigation", () => ({
   notFound: jest.fn(() => {
     throw new Error("NOT_FOUND");
   }),
 }));
+// An async Server Component: it has its own tests.
+jest.mock("@/features/profile/components/profile-header", () => ({
+  ProfileHeader: ({ riotId, userId }: { riotId: { gameName: string; tagLine: string }; userId: string }) =>
+    jest.requireActual<typeof import("react")>("react").createElement("div", { "data-testid": "header" }, `${riotId.gameName}#${riotId.tagLine} ${userId}`),
+  ProfileHeaderSkeleton: () => null,
+}));
 
 const user = jest.mocked(requireUser);
-const page = (riotId: string) => ProfilePage({ params: Promise.resolve({ riotId }) });
+const action = jest.mocked(search);
+const params = (riotId: string) => ({ params: Promise.resolve({ riotId }) });
+const page = (riotId: string) => ProfilePage(params(riotId));
+const guest = { userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false };
 
 beforeEach(() => {
-  user.mockReset().mockResolvedValue({ userId: "discord:123456789012345678", name: "kazuya", avatarUrl: null, owner: false });
+  user.mockReset().mockResolvedValue(guest);
+  action.mockReset().mockResolvedValue({ error: null, value: "" });
 });
 
-describe("ProfilePage (stand-in)", () => {
-  it("names the player that was searched", async () => {
+describe("ProfilePage", () => {
+  it("shows the player of the address, read as the signed-in user", async () => {
     render(await page("Mid%20Or%20Feed-FR1"));
 
-    expect(screen.getByRole("heading", { level: 1, name: "Mid Or Feed#FR1" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Retour à l'accueil" })).toHaveAttribute("href", "/");
+    expect(screen.getByTestId("header")).toHaveTextContent("Mid Or Feed#FR1 discord:123456789012345678");
+    expect(screen.getByText(fr.app.disclaimer)).toBeInTheDocument();
+  });
+
+  it("keeps the way home, the search and the sign-out at the top", async () => {
+    render(await page("Kazuya-EUW"));
+    const bar = within(screen.getByRole("banner"));
+
+    expect(bar.getByRole("link", { name: fr.app.home })).toHaveAttribute("href", "/");
+    expect(bar.getByRole("button", { name: fr.auth.signOut })).toBeInTheDocument();
+    expect(bar.queryByRole("link", { name: fr.admin.link })).not.toBeInTheDocument();
+
+    await userEvent.type(bar.getByRole("textbox", { name: fr.search.label }), "Jin#TK8{Enter}");
+    expect(Object.fromEntries(action.mock.calls[0]?.[1] ?? [])).toEqual({ riotId: "Jin#TK8" });
+  });
+
+  it("says what is wrong with a search typed in the bar", async () => {
+    action.mockResolvedValue({ error: fr.search.problems.noTag, value: "Jin" });
+    render(await page("Kazuya-EUW"));
+
+    await userEvent.type(screen.getByRole("textbox", { name: fr.search.label }), "Jin{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(fr.search.problems.noTag);
+  });
+
+  it("links the owner to the access list", async () => {
+    user.mockResolvedValue({ ...guest, owner: true });
+    render(await page("Kazuya-EUW"));
+
+    expect(screen.getByRole("link", { name: fr.admin.link })).toHaveAttribute("href", "/admin");
   });
 
   it.each(["Kazuya", "..%2Fadmin-EUW"])("answers not found for %s", async (slug) => {
@@ -32,5 +75,11 @@ describe("ProfilePage (stand-in)", () => {
     user.mockRejectedValue(new Error("REDIRECT /connexion"));
 
     await expect(page("Kazuya-EUW")).rejects.toThrow("REDIRECT /connexion");
+    await expect(generateMetadata(params("Kazuya-EUW"))).rejects.toThrow("REDIRECT /connexion");
+  });
+
+  it("names the player in the tab", async () => {
+    await expect(generateMetadata(params("Mid%20Or%20Feed-FR1"))).resolves.toEqual({ title: "Mid Or Feed#FR1 · SummonerFinder" });
+    await expect(generateMetadata(params("Kazuya"))).resolves.toEqual({});
   });
 });

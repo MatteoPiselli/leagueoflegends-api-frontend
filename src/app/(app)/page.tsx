@@ -1,11 +1,8 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { buttonClasses } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
-import { ADMIN_PATH } from "@/features/admin/types";
+import { AccountActions } from "@/app/(app)/_components/account-actions";
 import { EsportBlock, EsportSkeleton } from "@/features/esport/components/esport-block";
 import { LEAGUE_PARAM, leagueFromParam } from "@/features/esport/leagues";
-import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { HeroDecor } from "@/features/search/components/hero-decor";
 import { RecentSearches } from "@/features/search/components/recent-searches";
 import { SearchForm } from "@/features/search/components/search-form";
@@ -29,12 +26,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <section className="relative overflow-hidden border-b border-hero-line bg-hero">
           <HeroDecor />
           <div className="relative flex justify-end gap-1 px-2 pt-2 sm:px-4 sm:pt-4">
-            {user.owner ? (
-              <Link href={ADMIN_PATH} className={buttonClasses({ variant: "ghost" })}>
-                {fr.admin.link}
-              </Link>
-            ) : null}
-            <SignOutButton variant="ghost" />
+            <AccountActions owner={user.owner} />
           </div>
           <div className="relative mx-auto flex max-w-190 flex-col items-center gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-5 sm:pb-14">
             {/* One logo is displayed at a time: the large one does not fit a phone. */}

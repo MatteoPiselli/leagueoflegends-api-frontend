@@ -30,8 +30,9 @@ describe("every page and Server Action starts by checking who is asking", () => 
 
   it.each(pages)("page %s", (path) => {
     const statements = firstStatements(read(path));
-    expect(statements).toHaveLength(1);
-    expect(statements[0]).toMatch(GUARD);
+    // The page itself, and `generateMetadata` when it has one: the title of a tab is read too.
+    expect(statements.length).toBeGreaterThan(0);
+    statements.forEach((statement) => expect(statement).toMatch(GUARD));
   });
 
   it.each(actions)("actions of %s", (path) => {

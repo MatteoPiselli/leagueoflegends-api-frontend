@@ -1,3 +1,5 @@
+import { fr } from "@/lib/i18n/fr";
+
 const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 
 /** "22 décembre 2026", in French time whatever the server's time zone. */
@@ -29,4 +31,22 @@ export function formatShortDay(iso: string): string {
 /** "18:00". */
 export function formatHour(iso: string): string {
   return format(HOUR, iso);
+}
+
+const MINUTE = 60_000;
+const HOUR_MS = 60 * MINUTE;
+const DAY_MS = 24 * HOUR_MS;
+
+/** "à l'instant", "il y a 3 min", "il y a 5 h", "il y a 4 jours", then the date past a month. */
+export function formatAgo(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  // A date slightly ahead of this server's clock is "just now", not a negative delay.
+  const elapsed = Math.max(0, now.getTime() - then);
+  const { ago } = fr.dates;
+  if (elapsed < MINUTE) return ago.now;
+  if (elapsed < HOUR_MS) return ago.minutes(Math.floor(elapsed / MINUTE));
+  if (elapsed < DAY_MS) return ago.hours(Math.floor(elapsed / HOUR_MS));
+  if (elapsed < 30 * DAY_MS) return ago.days(Math.floor(elapsed / DAY_MS));
+  return ago.on(formatDay(iso));
 }

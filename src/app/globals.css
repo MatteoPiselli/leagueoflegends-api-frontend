@@ -9,6 +9,8 @@
   /* Neutral ramp: page, cards, controls */
   --color-canvas: #0e0e10;
   --color-surface: #16161a;
+  /* Bar at the top of the inner pages */
+  --color-bar: #121215;
   --color-raised: #1b1b1f;
   --color-inset: #26262b;
   --color-line: #222226;

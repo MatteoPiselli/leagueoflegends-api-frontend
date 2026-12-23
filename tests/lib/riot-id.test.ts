@@ -1,4 +1,4 @@
-import { formatRiotId, parseRiotId, parseRiotIdSlug, profilePath, sameRiotId } from "@/features/search/riot-id";
+import { formatRiotId, parseRiotId, parseRiotIdSlug, profilePath, sameRiotId } from "@/lib/riot-id";
 
 describe("parseRiotId", () => {
   it.each([
