@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fr } from "@/lib/i18n/fr";
-import { formatRiotId, profilePath, type RiotId } from "../riot-id";
+import { formatRiotId, profilePath, type RiotId } from "@/lib/riot-id";
 
 /** Last players searched from this browser. Shows nothing before the first search. */
 export function RecentSearches({ recent }: { recent: RiotId[] }) {

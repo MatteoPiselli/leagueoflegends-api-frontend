@@ -27,6 +27,12 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
 6. [x] Accueil : recherche `Nom#TAG`, 5 recherches récentes (cookie), lien vers les notes du patch — [#12](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/12)
 7. [x] Accueil : bloc esport (en direct, prochains matchs, résultats, classement, 6 ligues), masqué si la source ne répond pas, mention Leaguepedia quand elle est la source. — [#14](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/14) ; « International » regroupe aussi First Stand (backend [#20](https://github.com/MatteoPiselli/leagueoflegends-api-backend/pull/20)). Le 2026-12-22 : LFL retirée, LPL et EWC ajoutées, logos aussi avec Leaguepedia ; puis lolesports supprimé : plus de direct ni de classement, Leaguepedia seule source ([#18](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/18), backend [#24](https://github.com/MatteoPiselli/leagueoflegends-api-backend/pull/24)). **Arrêt 2.**
 8. [ ] Profil : en-tête et Server Action « Mettre à jour »
+   - [x] Barre du haut du profil : logo vers l'accueil, recherche `Nom#TAG` compacte, « Gérer les accès » (propriétaire) et déconnexion
+   - [x] Lecture du joueur (`features/profile/queries.ts`, `GET /api/summoners/by-riot-id/…`), réponse vérifiée avant affichage
+   - [x] En-tête : icône Data Dragon, Riot ID, niveau, « Mis à jour il y a … », sous `<Suspense>` avec son squelette
+   - [x] États : joueur introuvable, Riot qui limite, service qui ne répond pas (la barre du haut reste)
+   - [x] Server Action « Mettre à jour » (`POST /api/summoners/:puuid/refresh`) : bouton désactivé pendant l'envoi, message si le profil a moins de 2 minutes, redirection si le joueur a changé de Riot ID
+   - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
 9. [ ] Profil : ranked, champions par file, maîtrises, performance par rôle, « Joué avec »
 10. [ ] Profil : résumé, matchs groupés par jour, LP par match quand il est certain
 11. [ ] Profil : détail d'un match en une seule vue, « Copier le lien du match » (`?match=<id>`, le match s'ouvre déplié). **Arrêt 3.**

@@ -21,6 +21,7 @@ Les couleurs sont des variables du thème Tailwind, dans `src/app/globals.css`. 
 | Texte | `ink`, `ink-secondary`, `ink-muted` | `#F2F2F3`, `#C9C9CF`, `#9A9AA3` |
 | Marque | `brand`, `brand-hover`, `brand-soft`, `brand-on-soft`, `brand-text` | `#DD1029`, `#C50E24`, `#3A0F18`, `#FFD6DC`, `#FF8A99` |
 | En-tête de l'accueil | `hero`, `hero-line` | `#140A0D`, `#2A1218` |
+| Barre du haut des autres pages | `bar` | `#121215` |
 | Résultat | `win`, `win-surface`, `loss`, `loss-surface` | `#7DB0FF`, `#141B29`, `#FF8A8F`, `#24161A` |
 | Discord | `discord`, `discord-hover` | `#5865F2`, `#4752C4` |
 | Blanc | `white` | `#FFFFFF` |
@@ -102,6 +103,18 @@ Le bloc affiche toujours « Données : Leaguepedia, CC BY-SA 3.0 », en lien : l
 
 L'en-tête montre l'icône du joueur, son Riot ID, son niveau, la date de mise à jour et le bouton « Mettre à jour ».
 
+#### Barre du haut et en-tête (tâche 8)
+
+D'après les planches « A · Tableau de bord (profil) » et « C · Mobile d'abord (profil) ».
+
+- Barre du haut (`components/ui/top-bar.tsx`, fond `bar` `#121215`) : le logo ramène à l'accueil, puis la recherche `Nom#TAG` sur une ligne de 44 px, puis « Gérer les accès » (propriétaire) et « Se déconnecter ». Sous 768 px la recherche passe sur sa propre ligne.
+- En-tête du joueur : icône de 88 px (64 px sur téléphone), Riot ID en titre de page avec le tag en gris, étiquette « Niveau 412 », « Mis à jour il y a 3 min » (à l'instant, minutes, heures, jours, puis la date au-delà de 30 jours), bouton rouge « Mettre à jour » à droite, sur toute la largeur sur téléphone.
+- Le nom vient de l'adresse et s'affiche tout de suite ; l'icône, le niveau et la date arrivent ensuite, à la place d'un squelette. Une fois le joueur lu, le nom prend l'orthographe de Riot.
+- Pendant l'envoi le bouton est désactivé, dit « Mise à jour… » et son icône tourne. Un joueur lu chez Riot il y a moins de 2 minutes n'est pas relu : une ligne sous le bouton dit « Ce profil est à jour » et dans combien de minutes une mise à jour sera possible. Un échec (trop de demandes, service qui ne répond pas) s'affiche au même endroit, en rose.
+- Joueur introuvable, trop de demandes ou service en panne : la barre du haut et le nom restent, un message remplace le reste, sans bouton.
+- La « date de mise à jour » est celle de la dernière lecture du joueur (nom, icône, niveau) chez Riot ; le classement et les matchs ont leur propre fraîcheur côté backend.
+- Écarts avec la maquette : pas de pastille « Ctrl K » (aucun raccourci n'existe) mais un bouton « Rechercher » ; pas de menu de compte, les deux liens sont posés dans la barre comme sur l'accueil ; sur téléphone la recherche reste un champ visible au lieu d'un bouton loupe ; les onglets et les colonnes arrivent avec les tâches 9 à 12.
+
 La colonne de gauche contient le classement Solo/Duo et Flex, les champions (20 derniers matchs de la file choisie), la performance par rôle, « Joué avec » et le top 3 des maîtrises.
 
 La colonne de droite contient le résumé (winrate, KDA, CS/min, série en cours), le filtre de file, puis les matchs groupés par jour avec le bilan V/D de chaque jour.
@@ -138,6 +151,7 @@ Sur mobile (C) : une colonne, onglets Matchs / Champions / Maîtrises, filtres d
 - 2026-12-22 : À la demande de Matteo, LFL retirée, LPL et EWC ajoutées, ordre LEC, LCS, LCK, LPL, LCP, International (Worlds, MSI, First Stand, EWC).
 - 2026-12-22 : Logos d'équipe aussi avec Leaguepedia, affichés sans l'optimiseur d'images ; sans clé lolesports, aucun logo n'apparaissait.
 - 2026-12-22 : À la demande de Matteo, lolesports supprimé, Leaguepedia seule source. Le bandeau « En direct », le lien « Regarder le stream » et le classement disparaissent ; « Prochains matchs » et « Derniers résultats » passent côte à côte ; la mention Leaguepedia est toujours affichée. Annule la décision du 2026-12-21 sur le lien de stream.
+- 2026-12-23 : En-tête du profil : barre du haut avec recherche et déconnexion, sans menu de compte ni « Ctrl K » ; « Mettre à jour » dit quand recommencer si le profil a moins de 2 minutes ; un joueur qui a changé de Riot ID est suivi vers sa nouvelle adresse.
 
 ## Questions ouvertes
 

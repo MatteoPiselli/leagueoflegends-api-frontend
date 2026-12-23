@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { formatRiotId, isRiotId, parseRiotId, sameRiotId, type RiotId } from "./riot-id";
+import { formatRiotId, isRiotId, parseRiotId, sameRiotId, type RiotId } from "@/lib/riot-id";
 
 const COOKIE = "recent-searches";
 export const MAX_RECENT = 5;

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { fr } from "@/lib/i18n/fr";
 import { requireUser } from "@/lib/session";
 import { rememberSearch } from "./recent";
-import { isRiotId, MAX_TYPED, parseRiotId, profilePath } from "./riot-id";
+import { isRiotId, MAX_TYPED, parseRiotId, profilePath } from "@/lib/riot-id";
 import type { SearchState } from "./types";
 
 /** Opens the profile of the Riot ID typed in the search field, or says what is wrong with it. */

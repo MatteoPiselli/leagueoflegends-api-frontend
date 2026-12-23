@@ -4,6 +4,7 @@ export const fr = {
     name: "SummonerFinder",
     description: "Profil, classement et historique de matchs d'un joueur League of Legends EUW.",
     disclaimer: "SummonerFinder n'est pas affilié à Riot Games.",
+    home: "Accueil SummonerFinder",
   },
   auth: {
     invitationOnly: "Accès sur invitation",
@@ -109,8 +110,44 @@ export const fr = {
       tag: "Le tag, après le #, fait 2 à 5 lettres ou chiffres.",
     },
   },
+  dates: {
+    ago: {
+      now: "à l'instant",
+      minutes: (count: number) => `il y a ${count} min`,
+      hours: (count: number) => `il y a ${count} h`,
+      days: (count: number) => `il y a ${count} ${count === 1 ? "jour" : "jours"}`,
+      on: (day: string) => `le ${day}`,
+    },
+  },
   profile: {
-    backHome: "Retour à l'accueil",
-    comingSoon: "Le profil de ce joueur arrive avec la prochaine étape.",
+    title: (riotId: string) => `${riotId} · SummonerFinder`,
+    level: (level: number) => `Niveau ${level}`,
+    updated: (ago: string) => `Mis à jour ${ago}`,
+    loading: "Chargement du profil",
+    problems: {
+      notFound: {
+        title: (riotId: string) => `Aucun joueur EUW ne s'appelle ${riotId}`,
+        message: "Vérifie le nom et le tag, puis relance la recherche.",
+      },
+      busy: {
+        title: "Trop de demandes pour le moment",
+        message: "Recharge la page dans une minute ou deux.",
+      },
+      unavailable: {
+        title: "Ce profil n'a pas pu être chargé",
+        message: "Le service ne répond pas pour le moment. Recharge la page dans quelques minutes.",
+      },
+    },
+    refresh: {
+      submit: "Mettre à jour",
+      pending: "Mise à jour…",
+      failed: "La mise à jour n'a pas abouti. Réessaie.",
+      tooSoon: (minutes: number) => `Ce profil est à jour. Prochaine mise à jour possible dans ${minutes} min.`,
+      problems: {
+        notFound: "Riot ne trouve plus ce joueur.",
+        busy: "Trop de demandes pour le moment. Réessaie dans une minute ou deux.",
+        unavailable: "Le service ne répond pas pour le moment. Réessaie dans quelques minutes.",
+      },
+    },
   },
 } as const;

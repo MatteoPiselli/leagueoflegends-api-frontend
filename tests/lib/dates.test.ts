@@ -1,4 +1,4 @@
-import { formatDay, formatHour, formatShortDay, formatWeekDay } from "@/lib/dates";
+import { formatDay, formatHour, formatShortDay, formatWeekDay, formatAgo } from "@/lib/dates";
 
 describe("formatDay", () => {
   it("writes the day in French", () => {
@@ -27,5 +27,26 @@ describe("match dates", () => {
 
   it("answers nothing for an unreadable date", () => {
     expect([formatWeekDay("x"), formatShortDay("x"), formatHour("x")]).toEqual(["", "", ""]);
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-12-23T12:00:00.000Z");
+
+  it.each([
+    ["2026-12-23T11:59:30.000Z", "à l'instant"],
+    ["2026-12-23T11:57:00.000Z", "il y a 3 min"],
+    ["2026-12-23T11:00:01.000Z", "il y a 59 min"],
+    ["2026-12-23T07:00:00.000Z", "il y a 5 h"],
+    ["2026-12-22T11:00:00.000Z", "il y a 1 jour"],
+    ["2026-12-19T12:00:00.000Z", "il y a 4 jours"],
+    ["2026-10-02T12:00:00.000Z", "le 2 octobre 2026"],
+  ])("says how long ago %s was", (iso, text) => {
+    expect(formatAgo(iso, now)).toBe(text);
+  });
+
+  it("takes a date a little ahead of this server's clock for now, and answers nothing for an unreadable one", () => {
+    expect(formatAgo("2026-12-23T12:00:03.000Z", now)).toBe("à l'instant");
+    expect(formatAgo("x", now)).toBe("");
   });
 });
