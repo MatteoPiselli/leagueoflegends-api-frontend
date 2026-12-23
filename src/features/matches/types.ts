@@ -26,6 +26,13 @@ export type MatchRow = {
   items: number[];
 };
 
+/** The newest matches of a queue, as many as were asked for or as the backend could afford. */
+export type MatchPage = {
+  matches: MatchRow[];
+  /** Older matches exist that a longer list would show. */
+  hasMore: boolean;
+};
+
 const ITEM_SLOTS = 7;
 
 function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
@@ -63,7 +70,7 @@ function readMatch(value: unknown, puuid: string): MatchRow | "absent" | null {
  * A backend answer is only shown once it has the shape of a list of matches. A match the player
  * is not found in is left out: there would be nothing of theirs to show.
  */
-export function readMatches(value: unknown, puuid: string): MatchRow[] | null {
+export function readMatches(value: unknown, puuid: string): MatchPage | null {
   if (!isRecord(value) || !Array.isArray(value.matches)) return null;
   const rows: MatchRow[] = [];
   for (const item of value.matches) {
@@ -71,5 +78,6 @@ export function readMatches(value: unknown, puuid: string): MatchRow[] | null {
     if (row === null) return null;
     if (row !== "absent") rows.push(row);
   }
-  return rows;
+  // A backend that does not say so yet has nothing more to offer.
+  return { matches: rows, hasMore: value.hasMore === true };
 }

@@ -24,7 +24,7 @@ const summoner = { puuid: PUUID, gameName: "Mid Or Feed", tagLine: "FR1", profil
 const insightsRead = Promise.resolve("unavailable" as const);
 const insights = jest.mocked(getInsights);
 
-const show = async (queue: "all" | "solo" | "flex" | "normal") => render(await ProfileSections({ riotId: asked, userId: USER, queue }));
+const show = async (queue: "all" | "solo" | "flex" | "normal", matches = 20) => render(await ProfileSections({ riotId: asked, userId: USER, queue, matches }));
 const card = (name: string) => JSON.parse(screen.getByTestId(name).textContent ?? "") as unknown;
 
 beforeEach(() => {
@@ -44,7 +44,7 @@ describe("ProfileSections", () => {
     expect(card("roles")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
     expect(card("mates")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
     expect(card("summary")).toEqual({ puuid: PUUID, userId: USER, queue: "flex" });
-    expect(card("matches")).toEqual({ puuid: PUUID, userId: USER, queue: "flex", after: {} });
+    expect(card("matches")).toEqual({ puuid: PUUID, userId: USER, queue: "flex", count: 20, path: "/summoner/Mid%20Or%20Feed-FR1", after: {} });
   });
 
   it("puts the choice of the queue between the summary and the matches", async () => {
@@ -81,6 +81,14 @@ describe("ProfileSections", () => {
     expect(insights).toHaveBeenCalledWith(PUUID, "all", USER);
     expect(received.champions?.after).toBe(insightsRead);
     expect(received.matches?.after).toBe(insightsRead);
+  });
+
+  it("lists as many matches as the address asks for, the queues starting again from the default", async () => {
+    await show("flex", 40);
+
+    expect(card("matches")).toMatchObject({ queue: "flex", count: 40 });
+    const links = within(screen.getByRole("navigation", { name: fr.profile.queues.label })).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).not.toContainEqual(expect.stringContaining("matchs"));
   });
 
   it("draws nothing for a player who could not be read", async () => {

@@ -235,6 +235,14 @@ export const fr = {
         1900: "URF",
       } as Record<number, string>,
       otherQueue: "Autre mode",
+      more: "Charger plus de matchs",
+      moreLoading: "Chargement des matchs…",
+      /** Under the list, when a longer one could not be read: the matches already shown stay. */
+      moreProblems: {
+        notFound: "Riot ne trouve plus ce joueur : les matchs plus anciens n'ont pas pu être chargés.",
+        busy: "Trop de demandes pour le moment : les matchs plus anciens ne sont pas chargés. Réessaie dans une minute ou deux.",
+        unavailable: "Les matchs plus anciens n'ont pas pu être chargés. Réessaie dans quelques minutes.",
+      },
     },
     masteries: {
       title: "Maîtrises",

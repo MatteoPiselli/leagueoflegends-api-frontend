@@ -37,7 +37,12 @@ const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): 
   items: [3089, 3020, 0, 0, 0, 0, 3363],
   ...over,
 });
-const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>) => render(await MatchList({ puuid: PUUID, userId: USER, queue, after }));
+const PATH = "/summoner/Kazuya-EUW";
+const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20) =>
+  render(await MatchList({ puuid: PUUID, userId: USER, queue, count, path: PATH, after }));
+/** What the backend answers next: these matches, or why not. */
+const listed = (matches: MatchRow[] | "busy", hasMore = false) => query.mockResolvedValueOnce(typeof matches === "string" ? matches : { matches, hasMore });
+const more = () => screen.queryByRole("link", { name: fr.profile.matches.more });
 const list = () => screen.getByRole("region", { name: fr.profile.matches.title });
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
 
@@ -89,7 +94,7 @@ describe("groupByDay", () => {
 
 describe("MatchList", () => {
   it("lists the matches by day with the record of each day", async () => {
-    query.mockResolvedValue([
+    listed([
       match("a", "2026-12-23T10:00:00.000Z", { lpChange: 22 }),
       match("b", "2026-12-23T08:00:00.000Z", { win: false, queueId: 440, lpChange: -18, kills: 2, deaths: 0, assists: 5, championId: 4, championName: "TwistedFate" }),
       match("c", "2026-12-22T20:00:00.000Z", { queueId: 9999 }),
@@ -98,7 +103,7 @@ describe("MatchList", () => {
 
     await show();
 
-    expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
+    expect(query).toHaveBeenCalledWith(PUUID, "all", 20, USER);
     expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent)).toEqual([
       "Aujourd'hui1 V · 1 D1 victoire, 1 défaite · +4 LP",
       "Hier1 V · 0 D1 victoire, 0 défaite",
@@ -117,7 +122,7 @@ describe("MatchList", () => {
   });
 
   it("writes the result in words, with the color of the result behind", async () => {
-    query.mockResolvedValue([match("a", "2026-12-23T10:00:00.000Z"), match("b", "2026-12-23T09:00:00.000Z", { win: false }), match("c", "2026-12-23T08:00:00.000Z", { remake: true })]);
+    listed([match("a", "2026-12-23T10:00:00.000Z"), match("b", "2026-12-23T09:00:00.000Z", { win: false }), match("c", "2026-12-23T08:00:00.000Z", { remake: true })]);
 
     await show();
 
@@ -130,7 +135,7 @@ describe("MatchList", () => {
   });
 
   it("draws the champion and the items of Data Dragon, an empty slot staying empty", async () => {
-    query.mockResolvedValue([match("a", "2026-12-23T10:00:00.000Z")]);
+    listed([match("a", "2026-12-23T10:00:00.000Z")]);
 
     await show();
 
@@ -143,12 +148,13 @@ describe("MatchList", () => {
   });
 
   it("explains the missing LP where ranked matches can be listed", async () => {
-    query.mockResolvedValue([match("a", "2026-12-23T10:00:00.000Z")]);
+    listed([match("a", "2026-12-23T10:00:00.000Z")]);
 
     const { unmount } = await show("solo");
     expect(screen.getByText(fr.profile.matches.lpNote)).toBeInTheDocument();
     unmount();
 
+    listed([match("a", "2026-12-23T10:00:00.000Z", { queueId: 400 })]);
     await show("normal");
     expect(screen.queryByText(fr.profile.matches.lpNote)).not.toBeInTheDocument();
   });
@@ -156,7 +162,7 @@ describe("MatchList", () => {
   it("waits for the read it is given before asking for its own", async () => {
     let release = () => {};
     const after = new Promise<void>((resolve) => (release = resolve));
-    query.mockResolvedValue([]);
+    listed([]);
 
     const shown = show("solo", after);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -168,7 +174,7 @@ describe("MatchList", () => {
   });
 
   it("says when the queue has no recent match", async () => {
-    query.mockResolvedValue([]);
+    listed([]);
 
     await show("flex");
 
@@ -176,10 +182,72 @@ describe("MatchList", () => {
   });
 
   it("says when the matches could not be read", async () => {
-    query.mockResolvedValue("busy");
+    listed("busy");
 
     await show();
 
     expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
+  });
+
+  describe("longer lists", () => {
+    const some = [match("a", "2026-12-23T10:00:00.000Z")];
+
+    it("offers ten more matches when older ones exist, in the same queue", async () => {
+      listed(some, true);
+
+      await show("flex", undefined, 30);
+
+      expect(query).toHaveBeenCalledWith(PUUID, "flex", 30, USER);
+      expect(more()).toHaveAttribute("href", `${PATH}?file=flex&matchs=40`);
+    });
+
+    it("offers nothing more at the end of the matches", async () => {
+      listed(some, false);
+
+      await show("all", undefined, 100);
+
+      expect(more()).not.toBeInTheDocument();
+    });
+
+    it("offers the same hundred again when the backend cut the list short", async () => {
+      listed(some, true);
+
+      await show("all", undefined, 100);
+
+      expect(more()).toHaveAttribute("href", `${PATH}?matchs=100`);
+    });
+
+    it("says why when the longer list fails and the shorter one is empty", async () => {
+      listed("busy");
+      listed([]);
+
+      await show("all", undefined, 30);
+
+      expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
+      expect(screen.queryByText(fr.profile.matches.empty)).not.toBeInTheDocument();
+    });
+
+    it("keeps the matches already shown when the longer list cannot be read, and offers to try again", async () => {
+      listed("busy");
+      listed(some, true);
+
+      await show("all", undefined, 40);
+
+      expect(query.mock.calls.map(([, , count]) => count)).toEqual([40, 30]);
+      expect(within(list()).getAllByRole("listitem")).toHaveLength(1);
+      expect(screen.getByRole("status")).toHaveTextContent(fr.profile.matches.moreProblems.busy);
+      // The same length again, not ten more.
+      expect(more()).toHaveAttribute("href", `${PATH}?matchs=40`);
+    });
+
+    it("says the matches could not be read when the shorter list fails too", async () => {
+      listed("busy");
+      listed("busy");
+
+      await show("all", undefined, 30);
+
+      expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
+      expect(more()).not.toBeInTheDocument();
+    });
   });
 });

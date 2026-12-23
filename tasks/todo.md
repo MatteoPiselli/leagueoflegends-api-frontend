@@ -45,6 +45,12 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
    - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur
    - [x] « Joué avec », choix de Matteo du 2026-12-23 ([#31](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/31), avec la PR backend [#29](https://github.com/MatteoPiselli/leagueoflegends-api-backend/pull/29)) : avec « Toutes » la carte porte sur 40 matchs et son en-tête dit « Toutes files » sans nombre de matchs (retour de Matteo : pas de « 40 matchs ») ; textes et `docs/ecrans.md` disent que « Toutes » réunit Solo/Duo, Flex et Normal, sans ARAM ni Arena, et que l'icône est celle du dernier match connu du coéquipier ; retours suivants de Matteo : plus de nombre de matchs dans aucun en-tête de carte, portrait de champion d'un match en 40 px
 10. [x] Profil : résumé, matchs groupés par jour, LP par match quand il est certain — [#28](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/28). Essayé dans le navigateur avec un faux backend ; reste à voir avec l'API Riot réelle (backend de Matteo, preview)
+   - [ ] « Charger plus de matchs », demande de Matteo du 2026-12-23 (`feat/p2-charger-plus-matchs`, par-dessus `feat/p2-joue-avec-40-matchs`)
+     - [x] Longueur de la liste dans l'adresse (`?matchs=`, 10 par clic, 100 au plus), passée au backend (`count`), `hasMore` lu
+     - [x] Lien « Charger plus de matchs » : la page ne remonte pas, la liste reste pendant le chargement
+     - [x] Lecture plus longue en échec : les matchs déjà affichés restent, avec la raison et un lien pour réessayer
+     - [x] Tests, `docs/ecrans.md` et `docs/architecture.md`, essai dans le navigateur avec un faux backend
+     - [ ] PR vers `refonte`, liée à celle du backend, une fois `feat/p2-joue-avec-40-matchs` fusionnée
    - [x] Lecture du résumé (`/insights` : moyennes K/D/A et série en cours) et carte « Résumé » (winrate, KDA, CS/min, série)
    - [x] Lecture des matchs (`features/matches`, `GET /api/summoners/:puuid/matches`), réponse vérifiée, après `/insights` pour ne pas demander deux fois les mêmes matchs à Riot
    - [x] Liste des matchs groupés par jour (heure de Paris) avec le bilan V/D du jour ; une partie annulée est listée sans compter

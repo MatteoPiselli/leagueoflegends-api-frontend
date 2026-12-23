@@ -7,7 +7,7 @@ import { ProfileSections } from "@/app/(app)/_components/profile-sections";
 import { ProfileHeader, ProfileHeaderSkeleton } from "@/features/profile/components/profile-header";
 import { SearchForm } from "@/features/search/components/search-form";
 import { fr } from "@/lib/i18n/fr";
-import { QUEUE_PARAM, queueFromParam } from "@/lib/queues";
+import { MATCHES_PARAM, matchesFromParam, QUEUE_PARAM, queueFromParam } from "@/lib/queues";
 import { formatRiotId, parseRiotIdSlug } from "@/lib/riot-id";
 import { requireUser } from "@/lib/session";
 
@@ -46,7 +46,7 @@ export default async function ProfilePage({ params, searchParams }: ProfilePageP
         </Suspense>
         {/* Nothing in its place while the player is read: the header's skeleton already says so. */}
         <Suspense key={`${player}-sections`} fallback={null}>
-          <ProfileSections riotId={riotId} userId={user.userId} queue={queueFromParam(query[QUEUE_PARAM])} />
+          <ProfileSections riotId={riotId} userId={user.userId} queue={queueFromParam(query[QUEUE_PARAM])} matches={matchesFromParam(query[MATCHES_PARAM])} />
         </Suspense>
       </main>
       <footer className="mx-auto w-full max-w-310 px-4 pb-8 text-xs text-ink-muted sm:px-6">{fr.app.disclaimer}</footer>

@@ -8,10 +8,11 @@ import { formatAgo, formatDayName } from "@/lib/dates";
 import { getChampionsByKey, getGameVersion, itemUrl, type Champion } from "@/lib/ddragon";
 import { formatDecimal, formatDuration, formatSigned } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
-import type { Queue } from "@/lib/queues";
+import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
 import { getMatches } from "../queries";
 import type { MatchRow } from "../types";
+import { MoreLink } from "./more-link";
 
 const text = fr.profile.matches;
 const stats = fr.profile.stats;
@@ -85,6 +86,10 @@ type MatchListProps = {
   puuid: string;
   userId: string;
   queue: Queue;
+  /** How many matches to list: the default, or more once the player asked for them. */
+  count: number;
+  /** Address of the profile, without a query: where the link to a longer list points. */
+  path: string;
   /**
    * Another read of the same matches, already on its way. The list waits for it, so that the
    * backend finds the matches in its database instead of asking Riot for them a second time.
@@ -93,11 +98,23 @@ type MatchListProps = {
 };
 
 /** The last matches of a queue, grouped by the day they ended on, each day with its record. */
-export async function MatchList({ puuid, userId, queue, after }: MatchListProps) {
+export async function MatchList({ puuid, userId, queue, count, path, after }: MatchListProps) {
   await after;
-  const [matches, version] = await Promise.all([getMatches(puuid, queue, userId), getGameVersion()]);
-  if (typeof matches === "string") {
-    return <ProblemCard title={text.title} problem={matches} />;
+  const [asked, version] = await Promise.all([getMatches(puuid, queue, count, userId), getGameVersion()]);
+  // A longer list that fails should not take away the matches already on screen: the list of
+  // before is read again, and the link stays to try once more. Its matches are in the backend's
+  // database; only its list of IDs, kept five minutes, may have to be asked from Riot again.
+  const shown = typeof asked === "string" && count > DEFAULT_MATCHES ? await getMatches(puuid, queue, count - MATCHES_STEP, userId) : asked;
+  if (typeof shown === "string") {
+    return <ProblemCard title={text.title} problem={shown} />;
+  }
+  const { matches } = shown;
+  const problem = typeof asked === "string" ? asked : null;
+  // At the longest length the backend only says "more" for a list it cut short to spare the
+  // key: the same address then brings the rest.
+  const more = problem !== null || shown.hasMore;
+  if (matches.length === 0 && problem) {
+    return <ProblemCard title={text.title} problem={problem} />;
   }
   if (matches.length === 0) {
     return <EmptyCard title={text.title}>{text.empty}</EmptyCard>;
@@ -128,6 +145,12 @@ export async function MatchList({ puuid, userId, queue, after }: MatchListProps)
       ))}
       {/* Only ranked matches carry LP: the note would say nothing under normal games. */}
       {queue === "normal" ? null : <p className="text-xs text-ink-muted">{text.lpNote}</p>}
+      {problem ? (
+        <p role="status" className="text-[13px] text-ink-secondary">
+          {text.moreProblems[problem]}
+        </p>
+      ) : null}
+      {more ? <MoreLink href={queueHref(path, queue, problem ? count : Math.min(count + MATCHES_STEP, MAX_MATCHES))} /> : null}
     </section>
   );
 }
