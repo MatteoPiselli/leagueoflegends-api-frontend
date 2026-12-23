@@ -9,6 +9,7 @@ export function formatDay(iso: string): string {
 
 const PARIS = { timeZone: "Europe/Paris" } as const;
 const WEEK_DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", ...PARIS });
+const DAY_MONTH = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", ...PARIS });
 const SHORT_DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", ...PARIS });
 const HOUR = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", ...PARIS });
 
@@ -21,6 +22,11 @@ function format(formatter: Intl.DateTimeFormat, iso: string): string {
 export function formatWeekDay(iso: string): string {
   const day = format(WEEK_DAY, iso);
   return day.charAt(0).toUpperCase() + day.slice(1);
+}
+
+/** "17 janvier". */
+export function formatDayMonth(iso: string): string {
+  return format(DAY_MONTH, iso);
 }
 
 /** "11 janv.". */
@@ -40,13 +46,13 @@ export function parisDay(iso: string): string {
   return format(DAY_KEY, iso);
 }
 
-/** "Aujourd'hui", "Hier", then "Samedi 17 janvier". `day` is what `parisDay` gives. */
+/** "Aujourd'hui", "Hier", then "17 janvier". `day` is what `parisDay` gives. */
 export function formatDayName(day: string, now: Date = new Date()): string {
   const today = parisDay(now.toISOString());
   if (day === today) return fr.dates.today;
   // One calendar day back from the day itself: 24 hours back from now is wrong on the days the clocks change.
   if (day === new Date(Date.parse(today) - DAY_MS).toISOString().slice(0, 10)) return fr.dates.yesterday;
-  return formatWeekDay(day);
+  return formatDayMonth(day);
 }
 
 const MINUTE = 60_000;

@@ -33,3 +33,4 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-23 | Profil : total de LP dans le bilan d'un jour, seulement quand chaque match classé du jour affiche ses LP ; remplace « pas de total de LP par jour ». À la demande de Matteo | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-23 | Profil : aucun en-tête de carte n'écrit le nombre de matchs, le nom de la file seul ; portrait de champion d'un match en 40 px comme dans Champions. À la demande de Matteo | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-23 | Profil : « Charger plus de matchs », 10 par clic, 100 au plus, longueur dans l'adresse (`?matchs=`) ; remplace « pas de bouton Charger plus ». À la demande de Matteo | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-23 | Profil : titre d'un jour de matchs sans le jour de la semaine (« 20 décembre »), après « Aujourd'hui » et « Hier ». À la demande de Matteo | [ecrans.md](../docs/ecrans.md) |

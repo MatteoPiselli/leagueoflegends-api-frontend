@@ -1,4 +1,4 @@
-import { formatDay, formatDayName, formatHour, formatShortDay, formatWeekDay, formatAgo, parisDay } from "@/lib/dates";
+import { formatDay, formatDayMonth, formatDayName, formatHour, formatShortDay, formatWeekDay, formatAgo, parisDay } from "@/lib/dates";
 
 describe("formatDay", () => {
   it("writes the day in French", () => {
@@ -18,6 +18,7 @@ describe("match dates", () => {
   it("names the day in full, in French time", () => {
     expect(formatWeekDay("2026-01-17T17:00:00.000Z")).toBe("Samedi 17 janvier");
     expect(formatWeekDay("2026-01-17T23:30:00.000Z")).toBe("Dimanche 18 janvier");
+    expect(formatDayMonth("2026-01-17T23:30:00.000Z")).toBe("18 janvier");
   });
 
   it("shortens a date and gives the hour on 24 hours", () => {
@@ -26,7 +27,7 @@ describe("match dates", () => {
   });
 
   it("answers nothing for an unreadable date", () => {
-    expect([formatWeekDay("x"), formatShortDay("x"), formatHour("x")]).toEqual(["", "", ""]);
+    expect([formatWeekDay("x"), formatDayMonth("x"), formatShortDay("x"), formatHour("x")]).toEqual(["", "", "", ""]);
   });
 });
 
@@ -67,7 +68,7 @@ describe("days of the match list", () => {
 
     expect(formatDayName("2026-12-24", now)).toBe("Aujourd'hui");
     expect(formatDayName("2026-12-23", now)).toBe("Hier");
-    expect(formatDayName("2026-12-22", now)).toBe("Mardi 22 décembre");
+    expect(formatDayName("2026-12-22", now)).toBe("22 décembre");
   });
 
   it("still knows yesterday on the days the clocks change", () => {
@@ -76,6 +77,6 @@ describe("days of the match list", () => {
     // 00:30 in Paris after a day of 23 hours: a day earlier by the clock is two days back.
     const afterSpring = new Date("2027-03-28T22:30:00.000Z");
     expect(formatDayName("2027-03-28", afterSpring)).toBe("Hier");
-    expect(formatDayName("2027-03-27", afterSpring)).toBe("Samedi 27 mars");
+    expect(formatDayName("2027-03-27", afterSpring)).toBe("27 mars");
   });
 });
