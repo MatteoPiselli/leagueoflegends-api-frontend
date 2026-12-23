@@ -67,7 +67,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
     - [x] Sorts d'invocateur et runes depuis Data Dragon (`lib/ddragon.ts`), noms en français
     - [x] Bouton qui déplie une ligne (composant client, `aria-expanded`) et vue du détail : deux équipes avec leur score et leur or, champion, sorts, runes, Riot ID en lien, KDA, barre de dégâts, objets
     - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
-    - [ ] Retours de Matteo sur l'arrêt 3 (2026-12-24)
+    - [x] Retours de Matteo sur l'arrêt 3 (2026-12-24) — [PR #39](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/39), CI et preview Vercel verts ; backend : PR #35
       - [x] Objets en deux rangées de trois, la relique à droite (ligne de match et détail)
       - [x] CS par minute et « % KP » (ligne de match et détail)
       - [x] Rang de chaque joueur sous son nom : action serveur au premier dépliage, lu sur `GET /api/matches/:matchId/ranks` (backend : PR liée)
