@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { PlayedWithCard } from "@/features/insights/components/played-with-card";
 import { RolesCard } from "@/features/insights/components/roles-card";
+import { SummaryCard } from "@/features/insights/components/summary-card";
 import { getInsights } from "@/features/insights/queries";
 import type { Insights } from "@/features/insights/types";
 import { fr } from "@/lib/i18n/fr";
@@ -17,7 +18,7 @@ const query = jest.mocked(getInsights);
 const USER = "discord:123456789012345678";
 const PUUID = "p".repeat(78);
 const insights = (over: Partial<Insights> = {}): Insights => ({
-  summary: { games: 20, wins: 11, losses: 9, winrate: 55, kda: 3.1, csPerMinute: 7.4 },
+  summary: { games: 20, wins: 11, losses: 9, winrate: 55, kills: 6.2, deaths: 4.1, assists: 6.5, kda: 3.1, csPerMinute: 7.4, streak: { result: "win", count: 3 } },
   byRole: [],
   playedWith: [],
   ...over,
@@ -120,5 +121,46 @@ describe("PlayedWithCard", () => {
     render(await PlayedWithCard(props));
 
     expect(screen.getByText(fr.profile.sectionProblems.busy.title)).toBeInTheDocument();
+  });
+});
+
+describe("SummaryCard", () => {
+  const figures = () => [...screen.getByRole("region", { name: fr.profile.summary.title }).querySelectorAll("dl > div")].map((figure) => figure.textContent);
+
+  it("sums the matches of the queue up in four figures", async () => {
+    query.mockResolvedValue(insights({ byRole: [{ role: "MIDDLE", games: 14, winrate: 57.1 }] }));
+
+    render(await SummaryCard({ ...props, queue: "solo" }));
+
+    expect(query).toHaveBeenCalledWith(PUUID, "solo", USER);
+    expect(screen.getByText("Solo/Duo · 20 matchs")).toBeInTheDocument();
+    expect(figures()).toEqual(["Winrate55\u00a0%11 V · 9 D11 victoires, 9 défaites", "KDA moyen3,16,2 / 4,1 / 6,5", "CS / min7,4Mid surtout", "Série en cours3 V3 victoires de suite"]);
+    expect(screen.getByText("3 V").parentElement).toHaveClass("text-win");
+  });
+
+  it("writes a losing streak in the color of a loss, and a KDA without a death in words", async () => {
+    query.mockResolvedValue(insights({ summary: { ...insights().summary, kda: null, deaths: 0, streak: { result: "loss", count: 1 } } }));
+
+    render(await SummaryCard(props));
+
+    expect(figures().slice(1)).toEqual(["KDA moyenParfait6,2 / 0,0 / 6,5", "CS / min7,4", "Série en cours1 D1 défaite"]);
+    expect(screen.getByText("1 D").parentElement).toHaveClass("text-loss");
+  });
+
+  it("says when the queue has no recent match", async () => {
+    query.mockResolvedValue(insights({ summary: { games: 0, wins: 0, losses: 0, winrate: 0, kills: 0, deaths: 0, assists: 0, kda: null, csPerMinute: 0, streak: null } }));
+
+    render(await SummaryCard({ ...props, queue: "normal" }));
+
+    expect(screen.getByText("Normal · 0 match")).toBeInTheDocument();
+    expect(screen.getByText(fr.profile.summary.empty)).toBeInTheDocument();
+  });
+
+  it("says when the summary could not be read", async () => {
+    query.mockResolvedValue("unavailable");
+
+    render(await SummaryCard(props));
+
+    expect(screen.getByText(fr.profile.sectionProblems.unavailable.title)).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { formatCompact, formatDecimal, formatPercent, winrateOf } from "@/lib/format";
+import { formatCompact, formatDecimal, formatPercent, winrateOf, formatDuration, formatSigned } from "@/lib/format";
 
 describe("formats", () => {
   it("writes decimals with a comma and one digit", () => {
@@ -25,5 +25,21 @@ describe("formats", () => {
   it("has no winrate without a game", () => {
     expect(winrateOf(0, 0)).toBeNull();
     expect(winrateOf(142, 121)).toBeCloseTo(53.99, 1);
+  });
+
+  it.each([
+    [0, "0:00"],
+    [59.9, "0:59"],
+    [1694, "28:14"],
+    [3727, "1:02:07"],
+    [-5, "0:00"],
+  ])("writes %d seconds as %s", (seconds, text) => {
+    expect(formatDuration(seconds)).toBe(text);
+  });
+
+  it("writes a change with its sign", () => {
+    expect(formatSigned(22)).toBe("+22");
+    expect(formatSigned(-18)).toBe("\u221218");
+    expect(formatSigned(0)).toBe("0");
   });
 });

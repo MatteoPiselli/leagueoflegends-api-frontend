@@ -1,6 +1,7 @@
 import { getChampionStats } from "@/features/champion-stats/queries";
 import { getInsights } from "@/features/insights/queries";
 import { getMasteries } from "@/features/masteries/queries";
+import { getMatches } from "@/features/matches/queries";
 import { getRanked } from "@/features/ranked/queries";
 import { backendFetch } from "@/lib/backend";
 
@@ -71,7 +72,7 @@ describe("reads of the profile sections", () => {
   it("reads the insights of a queue, without the teammates who have no name", async () => {
     backend.mockResolvedValue({
       queue: "all",
-      summary: { ...stats, kda: null, streak: null },
+      summary: { ...stats, kda: null, streak: { result: "loss", count: 2 } },
       byRole: [{ ...stats, role: "MIDDLE" }],
       playedWith: [
         { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, wins: 5, winrate: 62.5 },
@@ -84,7 +85,7 @@ describe("reads of the profile sections", () => {
     });
 
     await expect(getInsights(PUUID, "all", USER)).resolves.toEqual({
-      summary: { games: 2, wins: 1, losses: 1, winrate: 50, kda: null, csPerMinute: 7.1 },
+      summary: { games: 2, wins: 1, losses: 1, winrate: 50, kills: 3, deaths: 2, assists: 5, kda: null, csPerMinute: 7.1, streak: { result: "loss", count: 2 } },
       byRole: [{ role: "MIDDLE", games: 2, winrate: 50 }],
       playedWith: [
         { puuid: "a", gameName: "Lumière", tagLine: "FR1", profileIconId: 4568, games: 8, wins: 5, winrate: 62.5 },
@@ -100,9 +101,71 @@ describe("reads of the profile sections", () => {
     await expect(getInsights(PUUID, "solo", USER)).resolves.toBe("unavailable");
   });
 
+  it.each([[undefined], [null], [{ result: "draw", count: 2 }], [{ result: "win", count: 0 }]])("shows insights without a streak it cannot read (%p)", async (streak) => {
+    backend.mockResolvedValue({ summary: { ...stats, streak }, byRole: [], playedWith: [] });
+
+    await expect(getInsights(`${PUUID}${JSON.stringify(streak)}`, "flex", USER)).resolves.toMatchObject({ summary: { games: 2, streak: null } });
+  });
+
+  it("does not show insights whose summary has no averages", async () => {
+    backend.mockResolvedValue({ summary: { ...stats, kills: undefined }, byRole: [], playedWith: [] });
+
+    await expect(getInsights(`${PUUID}k`, "flex", USER)).resolves.toBe("unavailable");
+  });
+
   it("does not show insights with a post it does not know", async () => {
     backend.mockResolvedValue({ summary: stats, byRole: [{ ...stats, role: "FILL" }], playedWith: [] });
 
     await expect(getInsights(PUUID, "solo", USER)).resolves.toBe("unavailable");
+  });
+
+  describe("matches", () => {
+    const player = { puuid: PUUID, win: true, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363] };
+    const match = (over: Record<string, unknown> = {}) => ({
+      matchId: "EUW1_1",
+      queueId: 420,
+      gameVersion: "16.24.1",
+      startedAt: "2026-12-23T10:00:00.000Z",
+      endedAt: "2026-12-23T10:28:14.000Z",
+      durationSeconds: 1694,
+      remake: false,
+      participants: [{ ...player, puuid: "other", championName: "Zed" }, player],
+      ...over,
+    });
+    const row = { matchId: "EUW1_1", queueId: 420, endedAt: "2026-12-23T10:28:14.000Z", durationSeconds: 1694, remake: false, win: true, lpChange: null, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363] };
+
+    it("reads the matches of a queue as the player of the profile lived them", async () => {
+      backend.mockResolvedValue({
+        matches: [
+          match({ lpChange: -18 }),
+          // No LP when the backend is not sure of it.
+          match({ matchId: "EUW1_2", lpChange: "22" }),
+          // The player is not in this one: nothing of theirs to show.
+          match({ matchId: "EUW1_3", participants: [{ ...player, puuid: "other" }] }),
+        ],
+        updatedAt: "x",
+      });
+
+      await expect(getMatches(PUUID, "solo", USER)).resolves.toEqual([
+        { ...row, lpChange: -18 },
+        { ...row, matchId: "EUW1_2" },
+      ]);
+      expect(backend).toHaveBeenCalledWith(`/api/summoners/${PUUID}/matches?queue=solo`, { userId: USER, timeoutMs: 15_000 });
+    });
+
+    it.each([
+      ["no list", null],
+      ["a date that is not one", match({ endedAt: "hier" })],
+      ["a remake that is not a yes or a no", match({ remake: "no" })],
+      ["an item that is not a number", match({ participants: [{ ...player, items: ["../x"] }] })],
+      ["too many items", match({ participants: [{ ...player, items: [1, 2, 3, 4, 5, 6, 7, 8] }] })],
+      ["too few items", match({ participants: [{ ...player, items: [1055] }] })],
+      ["a negative score", match({ participants: [{ ...player, kills: -1 }] })],
+      ["a result that is not a yes or a no", match({ participants: [{ ...player, win: "yes" }] })],
+    ])("does not show matches with %s", async (_what, wrong) => {
+      backend.mockResolvedValue({ matches: wrong && [match(), wrong] });
+
+      await expect(getMatches(PUUID, "all", USER)).resolves.toBe("unavailable");
+    });
   });
 });

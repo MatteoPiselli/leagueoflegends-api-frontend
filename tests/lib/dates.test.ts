@@ -1,4 +1,4 @@
-import { formatDay, formatHour, formatShortDay, formatWeekDay, formatAgo } from "@/lib/dates";
+import { formatDay, formatDayName, formatHour, formatShortDay, formatWeekDay, formatAgo, parisDay } from "@/lib/dates";
 
 describe("formatDay", () => {
   it("writes the day in French", () => {
@@ -48,5 +48,34 @@ describe("formatAgo", () => {
   it("takes a date a little ahead of this server's clock for now, and answers nothing for an unreadable one", () => {
     expect(formatAgo("2026-12-23T12:00:03.000Z", now)).toBe("à l'instant");
     expect(formatAgo("x", now)).toBe("");
+  });
+});
+
+describe("days of the match list", () => {
+  it("gives the day a moment falls on in France", () => {
+    expect(parisDay("2026-12-23T22:59:59.000Z")).toBe("2026-12-23");
+    // Past midnight in Paris, still the day before in UTC.
+    expect(parisDay("2026-12-23T23:30:00.000Z")).toBe("2026-12-24");
+    expect(parisDay("2026-07-01T21:59:00.000Z")).toBe("2026-07-01");
+    expect(parisDay("2026-07-01T22:00:00.000Z")).toBe("2026-07-02");
+    expect(parisDay("x")).toBe("");
+  });
+
+  it("names today and yesterday, then writes the day", () => {
+    // 00:30 on 24 December in Paris.
+    const now = new Date("2026-12-23T23:30:00.000Z");
+
+    expect(formatDayName("2026-12-24", now)).toBe("Aujourd'hui");
+    expect(formatDayName("2026-12-23", now)).toBe("Hier");
+    expect(formatDayName("2026-12-22", now)).toBe("Mardi 22 décembre");
+  });
+
+  it("still knows yesterday on the days the clocks change", () => {
+    // 23:30 in Paris on a day of 25 hours: a day earlier by the clock is the same day.
+    expect(formatDayName("2026-10-24", new Date("2026-10-25T22:30:00.000Z"))).toBe("Hier");
+    // 00:30 in Paris after a day of 23 hours: a day earlier by the clock is two days back.
+    const afterSpring = new Date("2027-03-28T22:30:00.000Z");
+    expect(formatDayName("2027-03-28", afterSpring)).toBe("Hier");
+    expect(formatDayName("2027-03-27", afterSpring)).toBe("Samedi 27 mars");
   });
 });

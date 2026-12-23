@@ -110,6 +110,8 @@ export const fr = {
     },
   },
   dates: {
+    today: "Aujourd'hui",
+    yesterday: "Hier",
     ago: {
       now: "à l'instant",
       minutes: (count: number) => `il y a ${count} min`,
@@ -189,6 +191,52 @@ export const fr = {
       title: "Joué avec",
       empty: "Personne n'a joué deux fois avec ce joueur sur ces matchs.",
       together: (count: number) => `${count} parties ensemble`,
+    },
+    summary: {
+      title: "Résumé",
+      empty: "Aucun match récent.",
+      winrate: "Winrate",
+      kda: "KDA moyen",
+      perfectKda: "Parfait",
+      /** Average kills, deaths and assists per game. */
+      average: (kills: string, deaths: string, assists: string) => `${kills} / ${deaths} / ${assists}`,
+      cs: "CS / min",
+      mainRole: (role: string) => `${role} surtout`,
+      streak: "Série en cours",
+      streakShort: { win: (count: number) => `${count} V`, loss: (count: number) => `${count} D` },
+      streakSpoken: {
+        win: (count: number) => `${count} ${count > 1 ? "victoires de suite" : "victoire"}`,
+        loss: (count: number) => `${count} ${count > 1 ? "défaites de suite" : "défaite"}`,
+      },
+    },
+    matches: {
+      title: "Matchs",
+      empty: "Aucun match récent dans cette file.",
+      results: { win: "Victoire", loss: "Défaite", remake: "Partie annulée" },
+      lp: (change: string) => `${change} LP`,
+      /** Why some ranked matches show no LP. */
+      lpNote: "Les LP d'un match ne s'affichent que s'ils sont certains : une seule partie classée entre deux mises à jour.",
+      /** "il y a 2 h · 28:14". */
+      when: (ago: string, duration: string) => `${ago} · ${duration}`,
+      score: (kills: number, deaths: number, assists: number) => `${kills} / ${deaths} / ${assists}`,
+      cs: (cs: number) => `${cs} CS`,
+      vision: (score: number) => `Vision ${score}`,
+      /** Riot's queue ids, see static.developer.riotgames.com/docs/lol/queues.json. */
+      queues: {
+        400: "Normal",
+        420: "Solo/Duo",
+        430: "Normal (aveugle)",
+        440: "Flex",
+        450: "ARAM",
+        480: "Swiftplay",
+        490: "Partie rapide",
+        700: "Clash",
+        900: "ARURF",
+        1700: "Arena",
+        1710: "Arena",
+        1900: "URF",
+      } as Record<number, string>,
+      otherQueue: "Autre mode",
     },
     masteries: {
       title: "Maîtrises",

@@ -19,9 +19,21 @@ export type Teammate = RiotId & {
   winrate: number;
 };
 
+/** How the last games ended in a row, from the newest one back. */
+export type Streak = { result: "win" | "loss"; count: number };
+
+export type Summary = GameStats & {
+  /** Averages per game. */
+  kills: number;
+  deaths: number;
+  assists: number;
+  /** `null` without a game. */
+  streak: Streak | null;
+};
+
 /** Views computed by the backend from the last 20 matches of a queue. */
 export type Insights = {
-  summary: GameStats;
+  summary: Summary;
   /** Posts the player took, most played first. */
   byRole: RoleStats[];
   /** Most games together first. */
@@ -43,10 +55,24 @@ function readTeammate(value: unknown): Teammate | null {
   return { puuid, gameName, tagLine, profileIconId: isCount(profileIconId) ? profileIconId : null, games, wins, winrate };
 }
 
+function readStreak(value: unknown): Streak | null {
+  if (!isRecord(value)) return null;
+  const { result, count } = value;
+  return (result === "win" || result === "loss") && isCount(count) && count > 0 ? { result, count } : null;
+}
+
+function readSummary(value: Record<string, unknown>): Summary | null {
+  const stats = readGameStats(value);
+  const { kills, deaths, assists } = value;
+  if (!stats || !isAmount(kills) || !isAmount(deaths) || !isAmount(assists)) return null;
+  // A streak that cannot be read is left out: the figures around it are still right.
+  return { ...stats, kills, deaths, assists, streak: readStreak(value.streak) };
+}
+
 /** A backend answer is only shown once it has the shape of insights. */
 export function readInsights(value: unknown): Insights | null {
   if (!isRecord(value) || !isRecord(value.summary)) return null;
-  const summary = readGameStats(value.summary);
+  const summary = readSummary(value.summary);
   const byRole = readList(value.byRole, readRole);
   const playedWith = readList(value.playedWith, readTeammate);
   if (!summary || !byRole || !playedWith) return null;
