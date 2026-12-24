@@ -48,6 +48,13 @@
 
   /* A very good KDA, the price of an item and the figures of its tip */
   --color-gold: #e6c16a;
+  /* Figures of an item's statistics, in the colour of their icon in the game. */
+  --color-stat-physical: #f0963c;
+  --color-stat-lethal: #f0604e;
+  --color-stat-magic: #a08cff;
+  --color-stat-mana: #4db8f0;
+  --color-stat-health: #35b06e;
+  --color-stat-pale: #ece3cf;
 
   --color-discord: #5865f2;
   --color-discord-hover: #4752c4;

@@ -1,9 +1,10 @@
+import Image from "next/image";
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
-import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, type GameItem } from "@/lib/ddragon";
+import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, runeUrl, type GameIcon, type GameItem } from "@/lib/ddragon";
 import { formatDecimal, formatDuration, formatPercent, formatSigned, kdaInk } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
@@ -47,6 +48,15 @@ type RowContext = {
   lookups: Lookups;
 };
 
+/** A rune of the row, in a slot as tall as an item; the slot stays, empty, for a rune Data Dragon does not name. */
+function Rune({ icon, inset }: { icon: GameIcon | undefined; inset?: boolean }) {
+  return (
+    <span className="block size-7 overflow-hidden rounded-full bg-canvas">
+      {icon ? <Image src={runeUrl(icon.image)} alt={icon.name} title={icon.name} width={28} height={28} sizes="28px" className={cn("size-full", inset && "p-1")} /> : null}
+    </span>
+  );
+}
+
 function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRow }) {
   const result = resultOf(match);
   const kda = match.deaths > 0 ? (match.kills + match.assists) / match.deaths : null;
@@ -60,6 +70,8 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
   const kp = me && match.players ? killParticipation(me, match.players) : null;
   const opponent = me && match.players ? opponentOf(me, match.players) : null;
   const opponentChampion = opponent ? lookups.champions.get(opponent.championId) : undefined;
+  const keystone = me && lookups.runes.get(me.keystone);
+  const secondary = me && lookups.runes.get(me.secondaryStyle);
   const row = (
     <>
       <div className="flex w-27 flex-col gap-0.5 text-xs">
@@ -84,7 +96,17 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
         <span>{text.cs(match.cs)}</span>
         <span className="text-ink-muted">{text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds)))}</span>
       </div>
-      <Items version={version} items={match.items} size="row" />
+      {/* One block: on a narrow screen the runes go to the next line with the items. */}
+      <div className="flex shrink-0 items-center gap-2">
+        {keystone || secondary ? (
+          <div className="flex shrink-0 flex-col gap-1">
+            <Rune icon={keystone} />
+            {/* The emblem of a tree fills its file: a little room keeps it the size of a keystone. */}
+            <Rune icon={secondary} inset />
+          </div>
+        ) : null}
+        <Items version={version} items={match.items} size="row" />
+      </div>
       {opponent ? (
         <div className="flex flex-1 items-center justify-center gap-2">
           <span aria-hidden="true" className="text-xs text-ink-muted">

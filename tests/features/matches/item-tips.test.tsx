@@ -1,6 +1,7 @@
 import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { ItemSlot, ItemTipsProvider, useItemTips } from "@/features/matches/components/item-tips";
 import { Items } from "@/features/matches/components/items";
+import { statIconsUrl } from "@/lib/cdragon";
 import type { GameItem } from "@/lib/ddragon";
 import { readItemText } from "@/lib/item-text";
 
@@ -34,6 +35,17 @@ const slot = (id: number) => screen.getByTestId(`slot-${id}`).parentElement as H
 /** Puts the slot at a place of the window, which jsdom never lays out. */
 const place = (element: HTMLElement, left: number, top: number, size = 28) => {
   element.getBoundingClientRect = () => ({ left, top, width: size, height: size, right: left + size, bottom: top + size, x: left, y: top, toJSON: () => ({}) });
+};
+
+/** Where the sheet is put behind an icon, in px: the browser may write `-0px`, and the scale gives floats. */
+const offset = (style: CSSStyleDeclaration | undefined) => (style?.backgroundPosition ?? "").split(" ").map(parseFloat);
+/** A cell of 24 px of the sheet, once its drawing of 20 px fills the 16 px of an icon. */
+const CELL = (24 * 16) / 20;
+const expectCell = (style: CSSStyleDeclaration | undefined, [column, row]: readonly [number, number]) => {
+  const [left, top] = offset(style);
+  expect(offset(style)).toHaveLength(2);
+  expect(left).toBeCloseTo(-column * CELL, 3);
+  expect(top).toBeCloseTo(-row * CELL, 3);
 };
 
 describe("ItemSlot", () => {
@@ -87,17 +99,10 @@ describe("ItemSlot", () => {
     fireEvent.pointerEnter(slot(6691));
 
     const lines = [...(tip() as HTMLElement).querySelectorAll("p")];
-    expect(lines.map((line) => line.textContent)).toEqual(["+55 dégâts d'attaque", "10 létalité", "Galvanisation", "Infliger des dégâts déclenche Énergisé si l'effet est prêt."]);
-    const pieces = lines.map((line) => [...line.children].map((piece) => [piece.tagName, piece.textContent, piece.className]));
+    // A statistic has its icon in place of the plus.
+    expect(lines.map((line) => line.textContent)).toEqual(["55 dégâts d'attaque", "10 létalité", "Galvanisation", "Infliger des dégâts déclenche Énergisé si l'effet est prêt."]);
+    const pieces = lines.slice(2).map((line) => [...line.children].map((piece) => [piece.tagName, piece.textContent, piece.className]));
     expect(pieces).toEqual([
-      [
-        ["SPAN", "+55", "text-gold"],
-        ["SPAN", " dégâts d'attaque", ""],
-      ],
-      [
-        ["SPAN", "10", "text-gold"],
-        ["SPAN", " létalité", ""],
-      ],
       [["SPAN", "Galvanisation", "font-semibold text-ink"]],
       [
         ["SPAN", "Infliger des dégâts déclenche ", ""],
@@ -105,6 +110,128 @@ describe("ItemSlot", () => {
         ["SPAN", " si l'effet est prêt.", ""],
       ],
     ]);
+  });
+
+  describe("line of statistic", () => {
+    const line = (text: GameItem["text"][number]): GameItem => ({ name: "Objet", gold: 1, text: [text] });
+    /** The lines of the tip of the one item drawn, as elements. */
+    const linesOf = (item: GameItem) => {
+      drawSlots([1], { 1: item });
+      fireEvent.pointerEnter(slot(1));
+      return [...(tip() as HTMLElement).querySelectorAll("p")];
+    };
+    /** The icon, the figure and the name of a line of statistic. */
+    const parts = (drawn: Element | undefined) => {
+      const [icon, words] = [...(drawn?.children ?? [])] as [HTMLElement, HTMLElement];
+      return { icon, words, figure: words.querySelector("strong") as HTMLElement };
+    };
+
+    it("draws the icon of the statistic, its figure in the colour of the icon, then its name", () => {
+      drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      const [attack, lethality] = [...(tip() as HTMLElement).querySelectorAll("p")];
+      expect(attack?.children).toHaveLength(2);
+      const drawn = parts(attack);
+      expect(drawn.icon.tagName).toBe("SPAN");
+      expect(drawn.icon).toHaveAttribute("aria-hidden", "true");
+      expect(drawn.icon).toBeEmptyDOMElement();
+      expect(drawn.icon).toHaveClass("size-4", "shrink-0", "bg-no-repeat");
+      expect(drawn.figure).toHaveTextContent(/^55$/);
+      expect(drawn.figure).toHaveClass("font-semibold", "text-stat-physical");
+      expect(drawn.figure).not.toHaveClass("text-gold");
+      expect(drawn.words.textContent).toBe("55 dégâts d'attaque");
+      // The figure is the only piece in a colour of its own.
+      expect(drawn.words.children).toHaveLength(1);
+
+      expect(parts(lethality).figure).toHaveClass("text-stat-lethal");
+      expect(parts(lethality).words.textContent).toBe("10 létalité");
+    });
+
+    it("cuts the icon out of the sheet of the game client, by its column and its row", () => {
+      drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      const [attack, lethality] = [...(tip() as HTMLElement).querySelectorAll("p")].slice(0, 2).map((drawn) => parts(drawn).icon.style);
+      // The browser may write the address between quotes.
+      expect(attack?.backgroundImage.replace(/"/g, "")).toBe(`url(${statIconsUrl})`);
+      expect(lethality?.backgroundImage).toBe(attack?.backgroundImage);
+      // Column 0, row 1, then column 4, row 3, in cells of 19.2 px.
+      expect(CELL).toBeCloseTo(19.2, 3);
+      expectCell(attack, [0, 1]);
+      expectCell(lethality, [4, 3]);
+      // The sheet, 256 by 512, is scaled so that the drawing of 20 px, not its cell of 24 px, fills the 16 px.
+      const [wide, high] = (attack?.backgroundSize ?? "").split(" ").map(parseFloat);
+      expect(wide).toBeCloseTo(204.8, 3);
+      expect(high).toBeCloseTo(409.6, 3);
+      expect(lethality?.backgroundSize).toBe(attack?.backgroundSize);
+    });
+
+    it("adds no image to the tip: the icon is a background", () => {
+      drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      expect((tip() as HTMLElement).querySelectorAll("img")).toHaveLength(1);
+      expect(within(tip() as HTMLElement).queryAllByRole("img")).toHaveLength(0);
+    });
+
+    // The last column: the column and the row of the icon in the sheet.
+    it.each<[string, string, string, string, readonly [number, number]]>([
+      ["+25", " vitesse de déplacement", "25", "text-stat-pale", [4, 0]],
+      ["+120", " puissance", "120", "text-stat-magic", [4, 1]],
+      ["+300", " PV", "300", "text-stat-health", [4, 2]],
+      ["+600", " mana", "600", "text-stat-mana", [0, 0]],
+      ["+45", " armure", "45", "text-gold", [0, 2]],
+      ["25 %", " de vitesse d'attaque", "25 %", "text-gold", [1, 2]],
+      ["10\u00a0%", " d'omnivampirisme", "10 %", "text-stat-lethal", [0, 3]],
+    ])("draws %s%s with its own icon and colour", (figure, name, written, ink, at) => {
+      const [drawn] = linesOf(line([{ text: figure, tone: "strong" }, { text: name, tone: "plain" }]));
+
+      expect(parts(drawn).figure.textContent).toBe(written);
+      expect(parts(drawn).figure).toHaveClass(ink);
+      expect(parts(drawn).words.textContent).toBe(`${written}${name}`);
+      expectCell(parts(drawn).icon.style, at);
+    });
+
+    it.each<[string, GameItem["text"][number], string[][]]>([
+      [
+        "a statistic the game has no icon here for",
+        [{ text: "+10", tone: "strong" }, { text: " réduction des soins", tone: "plain" }],
+        [["SPAN", "+10", "text-gold"], ["SPAN", " réduction des soins", ""]],
+      ],
+      [
+        "a sentence that opens with a figure",
+        [{ text: "20", tone: "strong" }, { text: " secondes de récupération.", tone: "plain" }],
+        [["SPAN", "20", "text-gold"], ["SPAN", " secondes de récupération.", ""]],
+      ],
+      ["a figure alone", [{ text: "+55", tone: "strong" }], [["SPAN", "+55", "text-gold"]]],
+      ["a name without a figure", [{ text: "armure", tone: "plain" }], [["SPAN", "armure", ""]]],
+    ])("leaves %s as it is written, without an icon", (_label, text, pieces) => {
+      const [drawn] = linesOf(line(text));
+
+      expect([...(drawn?.children ?? [])].map((piece) => [piece.tagName, piece.textContent, piece.className])).toEqual(pieces);
+      expect(drawn?.querySelector("[aria-hidden]")).toBeNull();
+      expect(drawn?.querySelector("strong")).toBeNull();
+      expect(drawn).not.toHaveClass("flex");
+    });
+
+    it("draws each line on its own, a statistic next to one that is not", () => {
+      const lines = linesOf({
+        name: "Objet",
+        gold: 1,
+        text: [
+          [{ text: "+45", tone: "strong" }, { text: " armure", tone: "plain" }],
+          [{ text: "+10", tone: "strong" }, { text: " réduction des soins", tone: "plain" }],
+          [{ text: "+300", tone: "strong" }, { text: " PV", tone: "plain" }],
+        ],
+      });
+
+      expect(lines.map((drawn) => drawn.textContent)).toEqual(["45 armure", "+10 réduction des soins", "300 PV"]);
+      expect(lines.map((drawn) => drawn.querySelectorAll("[aria-hidden]").length)).toEqual([1, 0, 1]);
+    });
   });
 
   it("draws the image of the item next to its name, for the eye only", () => {
