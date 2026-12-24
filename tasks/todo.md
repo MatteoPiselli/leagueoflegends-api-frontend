@@ -85,7 +85,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
       - [x] Objets lus sur Data Dragon (`getItems`), description lue en segments de texte (`lib/item-text.ts`)
       - [x] Infobulle au survol et au toucher, sur la ligne de match et dans le détail
       - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
-12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), écrans passés au unslop, textes passés au humaniser
+12. [x] Responsive (maquette C), accessibilité (44 px, contrastes), écrans passés au unslop, textes passés au humaniser — [PR #52](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/52)
     - Réponses de Matteo du 2026-12-24 : oui à Q1–Q7 ; seule exception, la barre de winrate sous le classement Solo/Duo est retirée
     - [x] Profil sous 1 024 px : une colonne ; en-tête, deux cartes de classement côte à côte et filtres de file toujours visibles ; onglets « Matchs » (défaut : Résumé + liste), « Champions » (Champions, rôles, Joué avec), « Maîtrises » ; onglet dans l'adresse (`?onglet=`)
     - [x] Ligne de match sur téléphone en trois rangées (adversaire en haut à droite), détail en deux rangées par joueur
