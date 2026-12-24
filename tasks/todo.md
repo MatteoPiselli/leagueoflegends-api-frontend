@@ -77,6 +77,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
       - [x] LP du match sur une plaque sombre ; portrait du vis-à-vis direct entre les objets et le bouton
       - [x] Bilan du jour : victoires sur fond bleu, défaites sur fond rouge, LP sur fond bleu ou rouge selon leur signe
       - [x] Tests, `docs/ecrans.md`, décisions, essai sur le banc d'essai
+    - [ ] Bilan d'un jour en toutes lettres et portrait du vis-à-vis en 40 px, à la demande de Matteo (2026-12-24)
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
 

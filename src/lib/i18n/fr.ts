@@ -228,9 +228,9 @@ export const fr = {
       versus: "vs",
       /** The same, for a screen reader: "contre Zed". */
       versusSpoken: (champion: string) => `contre ${champion}`,
-      /** "3 V" and "0 D": the record of a day, each on its own colour. */
-      dayWins: (wins: number) => `${wins} V`,
-      dayLosses: (losses: number) => `${losses} D`,
+      /** "3 Victoires" and "1 Défaite": the record of a day, each on its own colour. */
+      dayWins: (wins: number) => `${wins} ${wins > 1 ? "Victoires" : "Victoire"}`,
+      dayLosses: (losses: number) => `${losses} ${losses > 1 ? "Défaites" : "Défaite"}`,
       /** Riot's queue ids, see static.developer.riotgames.com/docs/lol/queues.json. */
       queues: {
         400: "Normal",

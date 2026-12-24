@@ -83,7 +83,7 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
           <span aria-hidden="true" className="text-xs text-ink-muted">
             {text.versus}
           </span>
-          <ChampionIcon version={version} championId={opponentChampion?.id ?? opponent.championName} size={32} className="size-8 rounded-lg" />
+          <ChampionIcon version={version} championId={opponentChampion?.id ?? opponent.championName} size={40} className="size-10 rounded-[10px]" />
           <span className="sr-only">{text.versusSpoken(opponentChampion?.name ?? opponent.championName)}</span>
         </div>
       ) : null}
@@ -156,13 +156,8 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
             <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
             {day.wins + day.losses > 0 ? (
               <span className="flex items-center gap-1.5 text-[13px]">
-                <span aria-hidden="true" className={cn(PLATE, WON)}>
-                  {text.dayWins(day.wins)}
-                </span>
-                <span aria-hidden="true" className={cn(PLATE, LOST)}>
-                  {text.dayLosses(day.losses)}
-                </span>
-                <span className="sr-only">{stats.recordSpoken(day.wins, day.losses)}</span>
+                <span className={cn(PLATE, WON)}>{text.dayWins(day.wins)}</span>
+                <span className={cn(PLATE, LOST)}>{text.dayLosses(day.losses)}</span>
                 {day.lp === null ? null : (
                   // Blue for LP won over the day, red for LP lost, grey for none either way.
                   <span className={cn(PLATE, day.lp > 0 ? WON : day.lp < 0 ? LOST : "bg-raised text-ink-muted")}>
