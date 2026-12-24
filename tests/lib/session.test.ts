@@ -38,6 +38,16 @@ describe("requireUser", () => {
     expect(access).toHaveBeenCalledWith(ID);
   });
 
+  it("returns a user without a name or an avatar as such, and the avatar of who has one", async () => {
+    session.mockResolvedValueOnce({ user: { id: ID } });
+    access.mockResolvedValue({ allowed: true, owner: false });
+
+    await expect(requireUser()).resolves.toEqual({ userId: `discord:${ID}`, name: "", avatarUrl: null, owner: false });
+
+    session.mockResolvedValueOnce({ user: { id: ID, name: "kazuya", image: "https://cdn.discordapp.com/avatars/1/a.png" } });
+    await expect(requireUser()).resolves.toMatchObject({ name: "kazuya", avatarUrl: "https://cdn.discordapp.com/avatars/1/a.png" });
+  });
+
   it.each([null, { user: {} }])("sends a visitor without a session (%p) to the sign-in page", async (value) => {
     session.mockResolvedValue(value);
 

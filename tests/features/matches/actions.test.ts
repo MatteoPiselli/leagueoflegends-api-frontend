@@ -23,6 +23,9 @@ beforeEach(() => {
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
+// Without it the calls of one test would still be counted in the next.
+afterEach(() => jest.restoreAllMocks());
+
 describe("readMatchRanks", () => {
   it("asks the backend for the ranks of the match, in the name of the user, and reads one for each player", async () => {
     await expect(readMatchRanks(MATCH, 3)).resolves.toEqual([{ tier: "GOLD", division: "I" }, null, { tier: "MASTER", division: null }]);
@@ -55,7 +58,7 @@ describe("readMatchRanks", () => {
     ["an id in a list", [MATCH]],
     ["an id in an object", { matchId: MATCH }],
     ["no id", undefined],
-    ["an empty id", null],
+    ["a null id", null],
   ])("calls nothing for %s", async (_what, matchId) => {
     await expect(readMatchRanks(anything(matchId), 10)).resolves.toBeNull();
 
@@ -72,9 +75,9 @@ describe("readMatchRanks", () => {
     ["players without end", Number.POSITIVE_INFINITY],
     ["a number written as a word", "10"],
     ["no number", undefined],
-    ["an empty number", null],
+    ["a null number", null],
     ["a list", [10]],
-  ])("calls nothing for %s", async (_what, players) => {
+  ])("calls nothing for a match of %s", async (_what, players) => {
     await expect(readMatchRanks(MATCH, anything(players))).resolves.toBeNull();
 
     expect(backend).not.toHaveBeenCalled();

@@ -19,6 +19,20 @@ beforeEach(() => {
   status.mockReset().mockReturnValue({ pending: false });
 });
 
+afterEach(() => jest.restoreAllMocks());
+
+/** jsdom lays nothing out: the right edge of a pill and of the line it scrolls in are given here. */
+const laidOut = (pillRight: number, lineRight: number) =>
+  jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return { right: this.tagName === "A" ? pillRight : lineRight } as DOMRect;
+  });
+const inLine = (active: boolean) =>
+  render(
+    <ul>
+      <li>{pill(active)}</li>
+    </ul>,
+  ).container.querySelector("ul") as HTMLUListElement;
+
 describe("PillLink", () => {
   it("links to the choice, and says which one the page shows", () => {
     const { rerender } = render(pill());
@@ -55,6 +69,38 @@ describe("PillLink", () => {
 
     expect(link).not.toHaveAttribute("aria-busy");
     expect(screen.getByText("LCK")).not.toHaveClass("animate-pulse");
+  });
+});
+
+describe("PillLink in a line that scrolls sideways", () => {
+  it("brings the chosen pill into view when the line cuts it, with a little room after it", () => {
+    laidOut(420, 320);
+
+    // 100 px past the edge of the line, and 16 px of room.
+    expect(inLine(true).scrollLeft).toBe(116);
+  });
+
+  it.each([
+    ["ends where the line ends", 320],
+    ["is already in view", 200],
+  ])("leaves the line where it is when the chosen pill %s", (_what, pillRight) => {
+    laidOut(pillRight, 320);
+
+    expect(inLine(true).scrollLeft).toBe(0);
+  });
+
+  it("does not move the line for a pill that is not the chosen one", () => {
+    const measured = laidOut(420, 320);
+
+    expect(inLine(false).scrollLeft).toBe(0);
+    expect(measured).not.toHaveBeenCalled();
+  });
+
+  it("draws the chosen pill outside a list without an error", () => {
+    const measured = laidOut(420, 320);
+
+    expect(() => render(pill(true))).not.toThrow();
+    expect(measured).not.toHaveBeenCalled();
   });
 });
 

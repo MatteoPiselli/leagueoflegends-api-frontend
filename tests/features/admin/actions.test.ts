@@ -32,6 +32,8 @@ beforeEach(() => {
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
+afterEach(() => jest.restoreAllMocks());
+
 describe("answerRequest", () => {
   it.each([
     ["7", 7],
@@ -79,6 +81,15 @@ describe("answerRequest", () => {
 
     // The chosen duration comes back, so that the form does not fall back to its default.
     await expect(answerRequest(none, form({ id: ID, intent: "accept", duration: "7" }))).resolves.toEqual({ error, duration: "7" });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(jest.mocked(console.error).mock.calls).toEqual([[`Access list change failed: ${status} SOME_CODE`]]);
+  });
+
+  it("lets through an error that is not one of the backend, without refreshing the page", async () => {
+    backend.mockRejectedValue(new TypeError("boom"));
+
+    await expect(answerRequest(none, form({ id: ID, intent: "refuse" }))).rejects.toThrow("boom");
+    await expect(removeEntry(none, form({ id: ID }))).rejects.toThrow("boom");
     expect(refresh).not.toHaveBeenCalled();
   });
 

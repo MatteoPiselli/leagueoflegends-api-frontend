@@ -1,5 +1,6 @@
 import { checkSignIn, requestAccess } from "@/features/auth/access";
 import { decideSignIn } from "@/features/auth/sign-in";
+import { BackendError } from "@/lib/backend";
 
 jest.mock("@/features/auth/access");
 
@@ -51,5 +52,19 @@ describe("decideSignIn", () => {
     await expect(decideSignIn(IDENTITY)).resolves.toBe("/connexion?error=indisponible");
     expect(logged).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logged.mock.calls)).not.toContain(IDENTITY.id);
+  });
+
+  it("keeps the status and the code of a backend failure for the log, not its words", async () => {
+    check.mockRejectedValue(new BackendError(401, "UNAUTHORIZED", "Invalid internal token for 10.0.0.1"));
+
+    await expect(decideSignIn(IDENTITY)).resolves.toBe("/connexion?error=indisponible");
+    expect(logged.mock.calls).toEqual([["Sign-in access check failed: 401 UNAUTHORIZED"]]);
+  });
+
+  it("logs a failure that is not one of the backend without its words", async () => {
+    check.mockRejectedValue(new TypeError("Cannot read properties of undefined (reading 'allowed')"));
+
+    await expect(decideSignIn(IDENTITY)).resolves.toBe("/connexion?error=indisponible");
+    expect(logged.mock.calls).toEqual([["Sign-in access check failed: unexpected error"]]);
   });
 });

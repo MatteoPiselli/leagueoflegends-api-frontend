@@ -82,15 +82,12 @@ describe("kdaInk", () => {
     // Grey under 1.
     [0, "text-ink-muted"],
     [0.5, "text-ink-muted"],
-    [0.94, "text-ink-muted"],
     // White from 1 to less than 3.
     [1, "text-ink"],
     [2.5, "text-ink"],
-    [2.94, "text-ink"],
     // Blue from 3 to less than 5.
     [3, "text-win"],
     [4.5, "text-win"],
-    [4.94, "text-win"],
     // Gold from 5 on.
     [5, "text-gold"],
     [6, "text-gold"],

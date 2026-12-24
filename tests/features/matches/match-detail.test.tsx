@@ -239,6 +239,25 @@ describe("MatchDisclosure", () => {
       expect(rowOf("Bleu")).toHaveTextContent("Bleu #EUW9 / 2 / 7");
     });
 
+    it("shows the detail without ranks when the call for them fails outright, and asks again the next time", async () => {
+      ask.mockRejectedValueOnce(new Error("offline"));
+      disclose();
+
+      await press();
+
+      expect(loadings()).toHaveLength(0);
+      expect(screen.queryByText(fr.profile.ranked.unranked)).not.toBeInTheDocument();
+      expect(crestOf("Bleu")).not.toBeInTheDocument();
+      expect(rowOf("Bleu")).toHaveTextContent("Bleu #EUW9 / 2 / 7");
+
+      ask.mockResolvedValueOnce([gold, null]);
+      await press();
+      await press();
+
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(within(rowOf("Bleu")).getByText("Or I")).toBeInTheDocument();
+    });
+
     it("asks again each time the match is unfolded, as long as the ranks could not be read", async () => {
       disclose();
 
@@ -625,8 +644,10 @@ describe("MatchDetailView", () => {
         </TipsProvider>,
       );
 
-      for (const slot of rowOf("Seul").querySelectorAll<HTMLElement>(".size-3\\.5")) {
-        if (slot.querySelector("img")) continue;
+      const empty = [...rowOf("Seul").querySelectorAll<HTMLElement>(".size-3\\.5")].filter((slot) => !slot.querySelector("img"));
+      // The first spell, the keystone and the tree: without this count, a loop over nothing would pass.
+      expect(empty).toHaveLength(3);
+      for (const slot of empty) {
         fireEvent.pointerEnter(slot);
         expect(tip()).not.toBeInTheDocument();
       }

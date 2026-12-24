@@ -16,6 +16,8 @@ beforeEach(() => {
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
+afterEach(() => jest.restoreAllMocks());
+
 describe("getSummoner", () => {
   it("reads the player by Riot ID, as the signed-in user", async () => {
     backend.mockResolvedValue(summoner);

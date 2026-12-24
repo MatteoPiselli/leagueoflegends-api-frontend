@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { MasteriesCard } from "@/features/masteries/components/masteries-card";
+import { MasteriesCard, MasteriesSkeleton } from "@/features/masteries/components/masteries-card";
 import { getMasteries } from "@/features/masteries/queries";
 import { getChampionsByKey } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
@@ -18,7 +18,23 @@ const src = (img: Element | null | undefined) => decodeURIComponent(img?.getAttr
 const show = async () => render(await MasteriesCard({ puuid: "p".repeat(78), userId: "discord:1" }));
 
 beforeEach(() => {
+  query.mockReset();
   champions.mockReset().mockResolvedValue(new Map([[103, { id: "Ahri", name: "Ahri" }], [62, { id: "MonkeyKing", name: "Wukong" }]]));
+});
+
+describe("MasteriesSkeleton", () => {
+  it("holds the place of the banners under the title of the card, and says that they are loading", () => {
+    render(<MasteriesSkeleton />);
+
+    const card = within(screen.getByRole("region", { name: fr.profile.masteries.title }));
+    expect(card.getByRole("status").textContent).toBe("Chargement\u00a0: Maîtrises");
+    // One block as tall as a banner.
+    const blocks = [...card.getByRole("status").querySelectorAll('[aria-hidden="true"]')];
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toHaveClass("h-42");
+    expect(query).not.toHaveBeenCalled();
+    expect(champions).not.toHaveBeenCalled();
+  });
 });
 
 describe("MasteriesCard", () => {

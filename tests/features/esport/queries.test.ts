@@ -164,6 +164,28 @@ describe("getEsport", () => {
     expect(data?.results).toEqual([]);
   });
 
+  it("reads the score and the outcome of each team of a result, and nothing of what is not one", async () => {
+    backend({
+      "/api/esport/lec/schedule": schedule({
+        results: [
+          { ...match("done", "2026-06-09T16:00:00.000Z"), bestOf: 5, teams: [team("G2 Esports", "G2", 3, "win"), team("Fnatic", "FNC", 1, "loss")] },
+          // A score or an outcome the block has no words for is left out, the match staying.
+          { ...match("odd", "2026-06-08T16:00:00.000Z"), bestOf: 0, teams: [team("G2 Esports", "G2", -1, "draw" as never), team("Fnatic", "FNC", 2.5, null)] },
+          // A team that is not one takes its match away.
+          { ...match("no-team", "2026-06-07T16:00:00.000Z"), teams: ["G2", team("Fnatic", "FNC")] },
+          { ...match("three", "2026-06-06T16:00:00.000Z"), teams: [team("G2 Esports", "G2"), team("Fnatic", "FNC"), team("Karmine Corp", "KC")] },
+        ],
+      }),
+    });
+
+    const data = await read();
+
+    expect(data?.results.map((one) => [one.id, one.bestOf, one.teams.map(({ gameWins, outcome }) => [gameWins, outcome])])).toEqual([
+      ["done", 5, [[3, "win"], [1, "loss"]]],
+      ["odd", null, [[null, null], [null, null]]],
+    ]);
+  });
+
   it("keeps a thumbnail of Leaguepedia, with the version of the file and nothing else", async () => {
     backend({
       "/api/esport/lec/schedule": schedule({

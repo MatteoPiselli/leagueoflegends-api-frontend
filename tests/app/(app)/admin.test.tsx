@@ -28,6 +28,9 @@ const show = async (requests: PendingRequest[] = [], entries: AccessEntry[] = []
 
 beforeEach(() => {
   owner.mockReset().mockResolvedValue({ userId: OWNER, name: "matteo", avatarUrl: null, owner: true });
+  // Reset too: a test that says nothing was read must not count the reads of the test before it.
+  pending.mockReset();
+  list.mockReset();
   answer.mockReset().mockResolvedValue({ error: null });
   remove.mockReset().mockResolvedValue({ error: null });
 });
@@ -133,6 +136,38 @@ describe("AdminPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Confirmer le retrait de l'accès de ahri" }));
     expect(Object.fromEntries(remove.mock.calls[0]?.[1] ?? [])).toEqual({ id: guest.id });
+  });
+
+  it("shows the error of a removal that failed, the confirmation still open", async () => {
+    // A new answer each time, as a server action gives.
+    remove.mockImplementation(async () => ({ error: "La modification n'a pas été enregistrée. Réessaie." }));
+    await show([], [guest]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Retirer l'accès de ahri" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmer le retrait de l'accès de ahri" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("La modification n'a pas été enregistrée. Réessaie.");
+    expect(screen.getByRole("button", { name: "Confirmer le retrait de l'accès de ahri" })).toBeInTheDocument();
+    // Backing out of the removal takes its error away.
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    // And it does not come back before another try has failed.
+    await userEvent.click(screen.getByRole("button", { name: "Retirer l'accès de ahri" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Confirmer le retrait de l'accès de ahri" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("draws the Discord avatar of who has one, and the initial of the others", async () => {
+    const avatarUrl = "https://cdn.discordapp.com/avatars/223456789012345678/abc.png";
+    await show([{ ...request, avatarUrl }], [guest]);
+
+    const asking = screen.getByText("yasuo").closest("li") as HTMLElement;
+    expect(decodeURIComponent(asking.querySelector("img")?.getAttribute("src") ?? "")).toContain(avatarUrl);
+    const invited = screen.getByText("ahri").closest("li") as HTMLElement;
+    expect(invited.querySelector("img")).toBeNull();
+    expect(invited.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^A$/);
   });
 
   it("lets the owner change their mind", async () => {

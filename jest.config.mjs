@@ -33,10 +33,10 @@ const config = {
   // Type-only files have nothing to run. fr.ts stays in: its plural and fallback helpers are logic.
   collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/*.d.ts", "!src/**/types.ts"],
   coverageReporters: ["text"],
-  // Measured on 2026-12-24: statements 97.49, branches 96.18, functions 96.10, lines 98.24.
+  // Measured on 2026-12-24, after the last pass on the tests: statements 98.81, branches 99.01, functions 99.48, lines 99.27.
   // Each floor sits two points under the rounded-down figure; raise them when coverage rises.
   coverageThreshold: {
-    global: { statements: 95, branches: 94, functions: 94, lines: 96 },
+    global: { statements: 96, branches: 97, functions: 97, lines: 97 },
   },
 };
 

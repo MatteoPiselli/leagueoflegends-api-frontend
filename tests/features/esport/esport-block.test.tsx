@@ -146,6 +146,37 @@ describe("EsportBlock", () => {
     expect(screen.getByText("Karmine Corp")).not.toHaveClass("max-sm:sr-only");
   });
 
+  it("makes a short name of its own for a team that has none, from its initials or its first letters", async () => {
+    query.mockResolvedValue(
+      data({
+        upcoming: [
+          match("a", "2026-01-17T17:00:00.000Z", [team("Karmine Corp", null), team("Fnatic", null)]),
+          match("b", "2026-01-17T20:00:00.000Z", [team("Team BDS Academy Rising", null), team("G2 Esports", "G2NORD")]),
+        ],
+      }),
+    );
+
+    await show();
+
+    const tiles = within(screen.getByRole("region", { name: fr.esport.upcoming }))
+      .getAllByRole("listitem")
+      .map((row) => [...row.querySelectorAll(".bg-line-strong")].map((tile) => tile.textContent));
+    // Three letters at most of its own making; four of a short name that is given.
+    expect(tiles).toEqual([
+      ["KC", "FNA"],
+      ["TBA", "G2NO"],
+    ]);
+  });
+
+  it("writes no format between the teams of a match whose format is not known", async () => {
+    query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("Iron Crows", "ICR"), team("Solar Kings", "SLK")], { bestOf: null })] }));
+
+    await show();
+
+    const row = within(screen.getByRole("region", { name: fr.esport.upcoming })).getByRole("listitem");
+    expect(row.textContent).toBe("18:00ICRIron CrowsSLKSolar Kings");
+  });
+
   it("shows the logo of a team in place of its short name, and the short name if the logo fails", async () => {
     const logo = "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/86/G2.png/revision/latest/scale-to-width-down/96?cb=1";
     query.mockResolvedValue(data({ upcoming: [match("a", "2026-01-17T17:00:00.000Z", [team("G2 Esports", "G2", null, null, logo), team("Fnatic", "FNC")])] }));
@@ -244,5 +275,11 @@ describe("EsportSkeleton", () => {
 
     expect(screen.getByRole("link", { name: "LCS" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("status")).toHaveTextContent(fr.esport.loading);
+  });
+
+  it("shows the picker on the league shown first when none was picked", () => {
+    render(<EsportSkeleton league={null} />);
+
+    expect(screen.getAllByRole("link").filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["LEC"]);
   });
 });

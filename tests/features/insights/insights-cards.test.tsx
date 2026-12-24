@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
-import { PlayedWithCard } from "@/features/insights/components/played-with-card";
-import { RolesCard } from "@/features/insights/components/roles-card";
-import { SummaryCard } from "@/features/insights/components/summary-card";
+import { PlayedWithCard, PlayedWithSkeleton } from "@/features/insights/components/played-with-card";
+import { RolesCard, RolesSkeleton } from "@/features/insights/components/roles-card";
+import { SummaryCard, SummarySkeleton } from "@/features/insights/components/summary-card";
 import { getInsights } from "@/features/insights/queries";
 import type { Insights } from "@/features/insights/types";
 import { fr } from "@/lib/i18n/fr";
@@ -28,6 +28,23 @@ const src = (img: Element | null | undefined) => decodeURIComponent(img?.getAttr
 const rows = (title: string) => within(screen.getByRole("region", { name: title })).getAllByRole("listitem");
 
 beforeEach(() => query.mockReset());
+
+describe("skeletons of the insights", () => {
+  it.each([
+    ["the posts", RolesSkeleton, fr.profile.roles.title, "Chargement\u00a0: Performance par rôle", ["h-11", "h-11", "h-11", "h-11", "h-11"]],
+    ["the teammates", PlayedWithSkeleton, fr.profile.playedWith.title, "Chargement\u00a0: Joué avec", ["h-11", "h-11", "h-11"]],
+    ["the summary", SummarySkeleton, fr.profile.summary.title, "Chargement\u00a0: Résumé", ["h-17"]],
+  ] as const)("holds the place of %s under the title of their card, and says that they are loading", (_what, Skeleton, title, spoken, heights) => {
+    render(<Skeleton />);
+
+    const card = within(screen.getByRole("region", { name: title }));
+    expect(card.getByRole("status").textContent).toBe(spoken);
+    const blocks = [...card.getByRole("status").querySelectorAll('[aria-hidden="true"]')];
+    expect(blocks.map((block) => heights.find((height) => block.classList.contains(height)))).toEqual(heights);
+    // Nothing is asked of the backend to draw it.
+    expect(query).not.toHaveBeenCalled();
+  });
+});
 
 describe("RolesCard", () => {
   it("lists the five posts, the played ones first, with their share of the games", async () => {
@@ -157,6 +174,29 @@ describe("SummaryCard", () => {
 
     expect(figures().slice(1)).toEqual(["KDA moyenParfait6,2 / 0,0 / 6,5", "CS / min7,4", "Série en cours1 D1 défaite"]);
     expect(screen.getByText("1 D").parentElement).toHaveClass("text-loss");
+  });
+
+  it.each([
+    [{ result: "win", count: 1 }, "1 V1 victoire"],
+    [{ result: "win", count: 2 }, "2 V2 victoires de suite"],
+    [{ result: "loss", count: 1 }, "1 D1 défaite"],
+    [{ result: "loss", count: 4 }, "4 D4 défaites de suite"],
+  ] as const)("says a streak of %j in words: a single match is not a streak \"in a row\"", async (streak, written) => {
+    query.mockResolvedValue(insights({ summary: { ...insights().summary, streak } }));
+
+    render(await SummaryCard(props));
+
+    expect(figures().at(-1)).toBe(`Série en cours${written}`);
+    // The short form for the eye, the words for a screen reader.
+    expect(screen.getByText(`${streak.count} ${streak.result === "win" ? "V" : "D"}`)).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("writes a dash for a queue without a streak under way", async () => {
+    query.mockResolvedValue(insights({ summary: { ...insights().summary, streak: null } }));
+
+    render(await SummaryCard(props));
+
+    expect(figures().at(-1)).toBe("Série en cours–");
   });
 
   it.each([
