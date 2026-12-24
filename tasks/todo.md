@@ -87,7 +87,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
       - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
-    - [x] Couverture mesurée sur `src/` (`yarn test:coverage`), seuils globaux dans `jest.config.mjs`, vérifiés par la CI (2026-12-24)
+    - [x] Couverture mesurée sur `src/` (`yarn test:coverage`), seuils globaux dans `jest.config.mjs`, vérifiés par la CI (2026-12-24) — [PR #51](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/51)
 
 Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée par la connexion, bilan écrit ci-dessous. La phase 3 ne démarre que sur demande de Matteo.
 
