@@ -47,6 +47,8 @@ export type MatchPlayer = PlayerStats & {
   tagLine: string;
   /** 100 for the blue side, 200 for the red one. */
   teamId: number;
+  /** The post Riot gives the player (`TOP`, `JUNGLE`…); empty in a mode without posts. */
+  position: string;
   gold: number;
   damageToChampions: number;
   /** Riot's ids of the two summoner spells. */
@@ -86,12 +88,12 @@ function readPlayer(value: unknown): MatchPlayer | null {
   if (!isRecord(value)) return null;
   const stats = readStats(value);
   if (!stats) return null;
-  const { puuid, gameName, tagLine, teamId, gold, damageToChampions, summonerSpells, keystone, secondaryStyle } = value;
+  const { puuid, gameName, tagLine, teamId, position, gold, damageToChampions, summonerSpells, keystone, secondaryStyle } = value;
   if (typeof puuid !== "string" || typeof gameName !== "string" || typeof tagLine !== "string") return null;
   if (!isCount(teamId) || !isCount(gold) || !isCount(damageToChampions) || !isCount(keystone) || !isCount(secondaryStyle)) return null;
   const [firstSpell, secondSpell]: unknown[] = Array.isArray(summonerSpells) ? summonerSpells : [];
   if (!isCount(firstSpell) || !isCount(secondSpell)) return null;
-  return { ...stats, puuid, gameName, tagLine, teamId, gold, damageToChampions, summonerSpells: [firstSpell, secondSpell], keystone, secondaryStyle };
+  return { ...stats, puuid, gameName, tagLine, teamId, position: typeof position === "string" ? position : "", gold, damageToChampions, summonerSpells: [firstSpell, secondSpell], keystone, secondaryStyle };
 }
 
 /** The ranks of the `players` of a match, or `null` when they are missing, or not one for each player. */

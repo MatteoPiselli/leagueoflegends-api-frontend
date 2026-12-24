@@ -1,7 +1,6 @@
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WinLoss } from "@/components/ui/win-loss";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
 import { getChampionsByKey, getGameVersion, getRunes, getSummonerSpells } from "@/lib/ddragon";
@@ -9,7 +8,7 @@ import { formatDecimal, formatDuration, formatPercent, formatSigned } from "@/li
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
-import { csPerMinute, detailOf, killParticipation, type Lookups } from "../detail";
+import { csPerMinute, detailOf, killParticipation, opponentOf, type Lookups } from "../detail";
 import { getMatches } from "../queries";
 import { resultOf } from "../results";
 import type { MatchRow } from "../types";
@@ -34,6 +33,12 @@ export function MatchListSkeleton() {
   );
 }
 
+/** A figure on its own small coloured plate: LP of a match, record and LP of a day. */
+const PLATE = "rounded-md px-1.5 py-0.5 font-bold";
+// A wash of the result's colour: the surface tones of a row are too close to the page to show on it.
+const WON = "bg-win/15 text-win";
+const LOST = "bg-loss/15 text-loss";
+
 /** What every row needs besides its match. */
 type RowContext = {
   puuid: string;
@@ -51,11 +56,14 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
   const detail = detailOf(match, puuid, lookups);
   const me = match.players?.find((player) => player.puuid === puuid);
   const kp = me && match.players ? killParticipation(me, match.players) : null;
+  const opponent = me && match.players ? opponentOf(me, match.players) : null;
+  const opponentChampion = opponent ? lookups.champions.get(opponent.championId) : undefined;
   const row = (
     <>
       <div className="flex w-27 flex-col gap-0.5 text-xs">
         <strong className={cn("text-[13px] font-semibold", result.ink)}>{result.label}</strong>
-        {match.lpChange !== null && !match.remake ? <span className={cn("font-bold", result.ink)}>{text.lp(formatSigned(match.lpChange))}</span> : null}
+        {/* On a dark plate: the tinted row alone leaves the figure hard to read. */}
+        {match.lpChange !== null && !match.remake ? <span className={cn(PLATE, "self-start bg-canvas", result.ink)}>{text.lp(formatSigned(match.lpChange))}</span> : null}
         <span className="text-ink-secondary">{text.queues[match.queueId] ?? text.otherQueue}</span>
         <span className="text-ink-muted">{text.when(formatAgo(match.endedAt), formatDuration(match.durationSeconds))}</span>
       </div>
@@ -65,11 +73,20 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
         <strong className="font-display text-[17px] font-semibold">{score}</strong>
         {showRatio ? <span className="text-xs text-ink-muted">{kp === null ? ratio : text.pair(ratio, text.kp(formatPercent(kp)))}</span> : null}
       </div>
-      <div className="flex w-32 flex-col gap-0.5 text-xs text-ink-secondary">
-        <span>{text.pair(text.cs(match.cs), text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds))))}</span>
-        <span>{text.vision(match.visionScore)}</span>
+      <div className="flex w-20 flex-col gap-0.5 text-xs text-ink-secondary">
+        <span>{text.cs(match.cs)}</span>
+        <span className="text-ink-muted">{text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds)))}</span>
       </div>
-      <Items version={version} items={match.items} size="row" className="flex-1" />
+      <Items version={version} items={match.items} size="row" />
+      {opponent ? (
+        <div className="flex flex-1 items-center justify-center gap-2">
+          <span aria-hidden="true" className="text-xs text-ink-muted">
+            {text.versus}
+          </span>
+          <ChampionIcon version={version} championId={opponentChampion?.id ?? opponent.championName} size={32} className="size-8 rounded-lg" />
+          <span className="sr-only">{text.versusSpoken(opponentChampion?.name ?? opponent.championName)}</span>
+        </div>
+      ) : null}
     </>
   );
   return (
@@ -138,9 +155,20 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
           <div className="flex items-center justify-between gap-3 px-0.5 py-1.5">
             <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
             {day.wins + day.losses > 0 ? (
-              <span className="text-[13px] text-ink-muted">
-                <WinLoss wins={day.wins} losses={day.losses} />
-                {day.lp === null ? null : ` · ${text.lp(formatSigned(day.lp))}`}
+              <span className="flex items-center gap-1.5 text-[13px]">
+                <span aria-hidden="true" className={cn(PLATE, WON)}>
+                  {text.dayWins(day.wins)}
+                </span>
+                <span aria-hidden="true" className={cn(PLATE, LOST)}>
+                  {text.dayLosses(day.losses)}
+                </span>
+                <span className="sr-only">{stats.recordSpoken(day.wins, day.losses)}</span>
+                {day.lp === null ? null : (
+                  // Blue for LP won over the day, red for LP lost, grey for none either way.
+                  <span className={cn(PLATE, day.lp > 0 ? WON : day.lp < 0 ? LOST : "bg-raised text-ink-muted")}>
+                    {text.lp(formatSigned(day.lp))}
+                  </span>
+                )}
               </span>
             ) : null}
           </div>

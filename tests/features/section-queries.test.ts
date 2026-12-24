@@ -120,8 +120,8 @@ describe("reads of the profile sections", () => {
   });
 
   describe("matches", () => {
-    const player = participant({ puuid: PUUID });
-    const other = participant({ puuid: "other", championName: "Zed", teamId: 200, win: false });
+    const player = participant({ puuid: PUUID, position: "MIDDLE" });
+    const other = participant({ puuid: "other", championName: "Zed", teamId: 200, win: false, position: "MIDDLE" });
     const match = (over: Record<string, unknown> = {}) => ({
       matchId: "EUW1_1",
       queueId: 420,
@@ -131,7 +131,7 @@ describe("reads of the profile sections", () => {
       durationSeconds: 1694,
       remake: false,
       // The backend says more of a player than the app reads.
-      participants: [{ ...other, teamPosition: "MIDDLE" }, { ...player, teamPosition: "MIDDLE" }],
+      participants: [{ ...other, champLevel: 18 }, { ...player, champLevel: 16 }],
       ...over,
     });
     const row = { matchId: "EUW1_1", queueId: 420, endedAt: "2026-12-23T10:28:14.000Z", durationSeconds: 1694, remake: false, win: true, lpChange: null, championId: 103, championName: "Ahri", kills: 9, deaths: 2, assists: 7, cs: 231, visionScore: 22, items: [3089, 3020, 0, 0, 0, 0, 3363], players: [other, player], ranks: null };
@@ -235,6 +235,29 @@ describe("reads of the profile sections", () => {
       backend.mockResolvedValue({ matches: [match({ participants: [wrong, player] })] });
 
       await expect(getMatches(PUUID, "normal", 20, USER)).resolves.toMatchObject({ matches: [{ ...row, players: null }] });
+    });
+
+    it("reads the post of each player as Riot names it", async () => {
+      backend.mockResolvedValue({ matches: [match({ participants: [{ ...other, position: "TOP" }, { ...player, position: "UTILITY" }] })] });
+
+      const page = await getMatches(PUUID, "normal", 20, USER);
+
+      expect(typeof page === "string" ? page : page.matches[0]?.players?.map((one) => one.position)).toEqual(["TOP", "UTILITY"]);
+    });
+
+    it.each<[string, unknown]>([
+      ["missing", undefined],
+      ["empty, as in a mode without posts", ""],
+      ["null", null],
+      ["a number", 2],
+      ["a yes or a no", true],
+      ["a list", ["MIDDLE"]],
+      ["an object", { post: "MIDDLE" }],
+    ])("keeps a player whose post is %s, without a post", async (_what, position) => {
+      backend.mockResolvedValue({ matches: [match({ participants: [{ ...other, position }, player] })] });
+
+      // The detail stays: a post is not worth losing the players of a match.
+      await expect(getMatches(PUUID, "normal", 20, USER)).resolves.toMatchObject({ matches: [{ ...row, players: [{ ...other, position: "" }, player] }] });
     });
 
     it("keeps the row without its detail when what the detail needs is missing for the player of the profile", async () => {

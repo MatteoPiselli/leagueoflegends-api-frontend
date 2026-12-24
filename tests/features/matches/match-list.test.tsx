@@ -6,7 +6,7 @@ import { getMatches } from "@/features/matches/queries";
 import type { LpGroup, MatchRow } from "@/features/matches/types";
 import { getChampionsByKey, getRunes, getSummonerSpells } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
-import { player, tenPlayers } from "../../helpers/matches";
+import { lanedPlayers, player, tenPlayers } from "../../helpers/matches";
 
 jest.mock("@/features/matches/queries", () => ({ getMatches: jest.fn() }));
 // The rows unfold in the browser and ask a server action for the ranks: no session, no backend here.
@@ -153,7 +153,7 @@ describe("MatchList", () => {
 
     await show();
 
-    expect(within(list()).getByRole("heading", { level: 3 }).parentElement?.textContent).toBe("Aujourd'hui1 V · 1 D1 victoire, 1 défaite · +3 LP");
+    expect(within(list()).getByRole("heading", { level: 3 }).parentElement?.textContent).toBe("Aujourd'hui1 V1 D1 victoire, 1 défaite+3 LP");
     expect(within(list()).getAllByRole("listitem").map((row) => row.textContent?.includes("LP"))).toEqual([false, false]);
   });
 
@@ -169,20 +169,287 @@ describe("MatchList", () => {
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", 20, USER);
     expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent)).toEqual([
-      "Aujourd'hui1 V · 1 D1 victoire, 1 défaite · +4 LP",
-      "Hier1 V · 0 D1 victoire, 0 défaite",
+      "Aujourd'hui1 V1 D1 victoire, 1 défaite+4 LP",
+      "Hier1 V0 D1 victoire, 0 défaite",
       // A day of remakes only has no record.
       "20 décembre",
     ]);
     expect(within(list()).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Victoire+22 LPSolo/Duoil y a 2 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS · 8,2/minVision 22",
+      "Victoire+22 LPSolo/Duoil y a 2 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS8,2/min",
       // Without Data Dragon's name, the one of the match; no death, no ratio.
-      "Défaite\u221218 LPFlexil y a 4 h · 28:14TwistedFate2 / 0 / 5KDA parfait231 CS · 8,2/minVision 22",
+      "Défaite\u221218 LPFlexil y a 4 h · 28:14TwistedFate2 / 0 / 5KDA parfait231 CS8,2/min",
       // No LP when the backend gives none; a queue the app has no name for.
-      "VictoireAutre modeil y a 16 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS · 8,2/minVision 22",
+      "VictoireAutre modeil y a 16 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS8,2/min",
       // Nobody wins or loses a remake, whatever the match says, and its ratio means nothing.
-      "Partie annuléeSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CS · 72,9/minVision 22",
+      "Partie annuléeSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CS72,9/min",
     ]);
+    // The vision score comes with a match and is no longer written.
+    expect(list().textContent).not.toMatch(/vision/i);
+  });
+
+  describe("record of a day", () => {
+    const at = (day: number, hour = 10) => `2026-12-${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
+    /** What each day writes next to its name, plate by plate: its text, its classes, and whether a screen reader skips it. */
+    const records = () =>
+      within(list())
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => [...(heading.nextElementSibling?.children ?? [])].map((part) => ({ text: part.textContent, classes: part.className, hidden: part.getAttribute("aria-hidden") === "true" })));
+    const WON = "bg-win/15 text-win";
+    const LOST = "bg-loss/15 text-loss";
+
+    it("writes the wins on blue and the losses on red, and says both in words to a screen reader", async () => {
+      listed([match("a", at(23, 10), { queueId: 400 }), match("b", at(23, 9), { queueId: 400 }), match("c", at(23, 8), { queueId: 400 }), match("d", at(22), { queueId: 400, win: false }), match("e", at(22, 9), { queueId: 400, win: false })]);
+
+      await show();
+
+      const [today, yesterday] = records();
+      expect(today?.map(({ text, hidden }) => [text, hidden])).toEqual([
+        ["3 V", true],
+        // A day without a loss still writes its zero, on red.
+        ["0 D", true],
+        ["3 victoires, 0 défaite", false],
+      ]);
+      expect(yesterday?.map(({ text, hidden }) => [text, hidden])).toEqual([
+        ["0 V", true],
+        ["2 D", true],
+        ["0 victoire, 2 défaites", false],
+      ]);
+      for (const day of [today, yesterday]) {
+        expect(day?.[0]?.classes).toContain(WON);
+        expect(day?.[0]?.classes).not.toContain("loss");
+        expect(day?.[1]?.classes).toContain(LOST);
+        expect(day?.[1]?.classes).not.toContain("win");
+        expect(day?.[2]?.classes).toBe("sr-only");
+      }
+    });
+
+    it("writes the LP of a day on blue when it won some, on red when it lost some, on grey when it moved none", async () => {
+      listed([
+        match("a", at(23), { lpChange: 22 }),
+        match("b", at(23, 9), { win: false, lpChange: -18 }),
+        // More wins than losses, and LP lost all the same: the color follows the LP, not the record.
+        match("c", at(22), { lpChange: 1 }),
+        match("d", at(22, 9), { lpChange: 1 }),
+        match("e", at(22, 8), { win: false, lpChange: -28 }),
+        match("f", at(21), { lpChange: 20 }),
+        match("g", at(21, 9), { win: false, lpChange: -20 }),
+      ]);
+
+      await show();
+
+      const lp = records().map((day) => day.at(-1));
+      expect(lp.map((plate) => plate?.text)).toEqual(["+4 LP", "\u221226 LP", "0 LP"]);
+      // Read aloud, unlike the two letters of the record.
+      expect(lp.map((plate) => plate?.hidden)).toEqual([false, false, false]);
+      expect(lp[0]?.classes).toContain(WON);
+      expect(lp[1]?.classes).toContain(LOST);
+      expect(lp[1]?.classes).not.toContain("win");
+      expect(lp[2]?.classes).toContain("bg-raised");
+      expect(lp[2]?.classes).not.toMatch(/win|loss/);
+      expect(records().map((day) => day.length)).toEqual([4, 4, 4]);
+    });
+
+    it("writes the LP that a group of matches lost together on red", async () => {
+      listed([match("a", at(23)), match("b", at(23, 9), { win: false })], false, [{ matchIds: ["b", "a"], lpChange: -3 }]);
+
+      await show();
+
+      const [day] = records();
+      expect(day?.at(-1)).toMatchObject({ text: "\u22123 LP", hidden: false });
+      expect(day?.at(-1)?.classes).toContain(LOST);
+    });
+
+    it("writes the record without LP for a day whose LP is not known", async () => {
+      listed([
+        // One ranked match without its LP; then normal games only.
+        match("a", at(23), { lpChange: 22 }),
+        match("b", at(23, 9), { win: false }),
+        match("c", at(22), { queueId: 400 }),
+      ]);
+
+      await show();
+
+      expect(records().map((day) => day.map(({ text }) => text))).toEqual([
+        ["1 V", "1 D", "1 victoire, 1 défaite"],
+        ["1 V", "0 D", "1 victoire, 0 défaite"],
+      ]);
+      expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent?.includes("LP"))).toEqual([false, false]);
+    });
+
+    it("writes nothing next to a day of remakes only, whatever LP they carry", async () => {
+      listed([match("a", at(23), { remake: true, lpChange: -5 }), match("b", at(23, 9), { remake: true, win: false }), match("c", at(22), { win: false, lpChange: -18 })]);
+
+      await show();
+
+      const [today, yesterday] = within(list()).getAllByRole("heading", { level: 3 });
+      expect(today?.parentElement?.textContent).toBe("Aujourd'hui");
+      expect(today?.nextElementSibling).toBeNull();
+      // A remake of another day takes nothing from the record of this one.
+      expect(yesterday?.parentElement?.textContent).toBe("Hier0 V1 D0 victoire, 1 défaite\u221218 LP");
+    });
+  });
+
+  describe("LP of a row", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    /** The plate of each row that writes its LP, or nothing for a row without LP. */
+    const plates = () => rows().map((row) => within(row).queryByText(/ LP$/));
+
+    it("writes the LP of a match on a dark plate, in the color of its result", async () => {
+      listed([match("a", at, { lpChange: 22 }), match("b", at, { win: false, lpChange: -26 })]);
+
+      await show();
+
+      const [won, lost] = plates();
+      expect(won).toHaveTextContent("+22 LP");
+      expect(won).toHaveClass("bg-canvas", "text-win");
+      expect(won).not.toHaveClass("text-loss");
+      expect(lost).toHaveTextContent("\u221226 LP");
+      expect(lost).toHaveClass("bg-canvas", "text-loss");
+      expect(lost).not.toHaveClass("text-win");
+      // Dark whatever the result: the plate never takes the tint of its row.
+      for (const plate of [won, lost]) expect(plate?.className).not.toMatch(/bg-(win|loss)-surface|bg-raised/);
+    });
+
+    it("colors the LP after the result of the match, not after their sign", async () => {
+      listed([
+        // A win at the top of a division, a loss the backend found no LP lost for, and a win that cost LP.
+        match("a", at, { lpChange: 0 }),
+        match("b", at, { win: false, lpChange: 0 }),
+        match("c", at, { lpChange: -3 }),
+        match("d", at, { win: false, lpChange: 4 }),
+      ]);
+
+      await show();
+
+      expect(plates().map((plate) => plate?.textContent)).toEqual(["0 LP", "0 LP", "\u22123 LP", "+4 LP"]);
+      expect(plates().map((plate) => [plate?.classList.contains("bg-canvas"), plate?.classList.contains("text-win"), plate?.classList.contains("text-loss")])).toEqual([
+        [true, true, false],
+        [true, false, true],
+        [true, true, false],
+        [true, false, true],
+      ]);
+    });
+
+    it("draws no plate for a match without LP, nor for a remake that carries some", async () => {
+      listed([match("a", at), match("b", at, { queueId: 400 }), match("c", at, { remake: true, lpChange: -5 }), match("d", at, { remake: true, win: false, lpChange: 0 })]);
+
+      await show();
+
+      expect(plates()).toEqual([null, null, null, null]);
+      expect(list().querySelector(".bg-canvas")).toBeNull();
+    });
+  });
+
+  describe("player in front", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    /** The player of the profile in the middle of the red side, facing `p2`, who plays this champion. */
+    const facing = (champion: { championId: number; championName: string }, overs: Parameters<typeof lanedPlayers>[0] = {}) =>
+      lanedPlayers({ 2: champion, 7: { puuid: PUUID, win: false }, ...overs });
+    const zed = { championId: 238, championName: "Zed" };
+    /** What a row says of the player in front to a screen reader, or nothing. */
+    const spoken = (row: HTMLElement) => within(row).queryByText(/^contre /);
+    const portraits = (row: HTMLElement) => [...row.querySelectorAll("img")].map(src).filter((image) => image.includes("/img/champion/"));
+
+    it("draws between the items and the button the portrait of the player at the same post on the other team", async () => {
+      listed([match("a", at, { win: false, players: facing(zed) })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      const name = spoken(row);
+      expect(name).toHaveTextContent(/^contre Zed$/);
+      expect(name).toHaveClass("sr-only");
+      const [versus, portrait] = [...(name?.parentElement?.children ?? [])];
+      // "vs" is for the eye; a screen reader has "contre Zed".
+      expect(versus).toHaveTextContent(/^vs$/);
+      expect(versus).toHaveAttribute("aria-hidden", "true");
+      expect(portrait).toHaveAttribute("aria-hidden", "true");
+      expect(src(portrait?.querySelector("img") as Element)).toContain("/cdn/16.24.1/img/champion/Zed.png");
+      expect(portrait?.querySelector("img")).toHaveAttribute("width", "32");
+      // After the champion of the player and the three items, and before the button that unfolds the row.
+      expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+)\.png/.exec(image)?.[1])).toEqual(["champion/MonkeyKing", "item/3089", "item/3020", "item/3363", "champion/Zed"]);
+      expect((name as HTMLElement).compareDocumentPosition(toggleOf(row) as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Outside the button, whose name stays the one of the match.
+      expect(toggleOf(row)).not.toContainElement(name);
+      expect(toggleOf(row)).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
+    });
+
+    it("names the champion in front as Data Dragon does, or as the match does when Data Dragon does not know it", async () => {
+      listed([
+        match("a", at, { win: false, players: facing({ championId: 62, championName: "MonkeyKing" }) }),
+        match("b", at, { win: false, players: facing({ championId: 950, championName: "Naafiri" }) }),
+      ]);
+
+      await show();
+
+      expect(rows().map((row) => spoken(row)?.textContent)).toEqual(["contre Wukong", "contre Naafiri"]);
+      expect(rows().map((row) => portraits(row).map((image) => /champion\/(\w+)\.png/.exec(image)?.[1]))).toEqual([
+        ["MonkeyKing", "MonkeyKing"],
+        ["MonkeyKing", "Naafiri"],
+      ]);
+    });
+
+    it("draws the player in front whatever the side of the profile and the order of the match", async () => {
+      // The player of the profile at the bottom of the blue side, in a match listed the other way round.
+      const players = lanedPlayers({ 3: { puuid: PUUID }, 8: zed, 2: { championId: 950, championName: "Naafiri" } }).reverse();
+      listed([match("a", at, { players })]);
+
+      await show();
+
+      expect(rows().map((row) => spoken(row)?.textContent)).toEqual(["contre Zed"]);
+    });
+
+    it("draws the player in front of a remake too", async () => {
+      listed([match("a", at, { remake: true, durationSeconds: 190, players: facing(zed) })]);
+
+      await show();
+
+      expect(rows().map((row) => spoken(row)?.textContent)).toEqual(["contre Zed"]);
+    });
+
+    it("draws the player in front on a row that has no detail to unfold", async () => {
+      // Both sides lost: not two teams to lay out, but the posts are there.
+      listed([match("a", at, { win: false, players: facing(zed).map((one) => ({ ...one, win: false })) })]);
+
+      await show();
+
+      expect(expanded()).toEqual([null]);
+      expect(rows().map((row) => spoken(row)?.textContent)).toEqual(["contre Zed"]);
+      expect(portraits(rows()[0] as HTMLElement)).toHaveLength(2);
+    });
+
+    it.each<[string, Partial<MatchRow>]>([
+      ["whose players could not be read", { players: null }],
+      ["the player of the profile is not among the players of", { players: lanedPlayers({ 2: zed }) }],
+      // ARAM: ten players, none with a post.
+      ["played in a mode without posts", { players: tenPlayers({ 2: zed, 7: { puuid: PUUID, win: false } }) }],
+      ["where the player of the profile has no post", { players: facing(zed, { 7: { puuid: PUUID, win: false, position: "" } }) }],
+      ["where nobody of the other team has the post", { players: facing(zed, { 2: { ...zed, position: "" } }) }],
+      ["where two players of the other team have the post", { players: facing(zed, { 3: { ...zed, position: "MIDDLE" } }) }],
+      ["where only a teammate shares the post", { players: facing(zed, { 2: { ...zed, position: "" }, 8: { ...zed, position: "MIDDLE" } }) }],
+      // Arena: pairs, and no posts.
+      ["played in more than two teams", { players: Array.from({ length: 16 }, (_, index) => player({ ...zed, puuid: index === 0 ? PUUID : `p${index}`, teamId: (index % 8) + 1 })) }],
+    ])("draws nobody in front for a match %s", async (_what, over) => {
+      listed([match("a", at, { win: false, ...over })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      expect(spoken(row)).toBeNull();
+      expect(within(row).queryByText("vs")).not.toBeInTheDocument();
+      // The champion of the player alone: no second portrait, no empty frame of one either.
+      expect(portraits(row)).toHaveLength(1);
+      expect(row.querySelectorAll(".size-8")).toHaveLength(0);
+      expect(row).toHaveTextContent("9 / 2 / 7");
+    });
+
+    it("decides for each row on its own", async () => {
+      listed([match("a", at, { win: false, players: facing(zed) }), match("b", at), match("c", at, { win: false, players: facing({ championId: 62, championName: "MonkeyKing" }) })]);
+
+      await show();
+
+      expect(rows().map((row) => spoken(row)?.textContent ?? null)).toEqual(["contre Zed", null, "contre Wukong"]);
+    });
   });
 
   describe("figures of a row", () => {
@@ -192,10 +459,15 @@ describe("MatchList", () => {
       tenPlayers({ 5: { kills: 13 }, 6: { kills: 0 }, 7: { puuid: PUUID, win: false, kills: 8, assists: 5 }, 8: { kills: 0 }, 9: { kills: 0 }, ...overs });
     /** What a row writes under its score, the last thing it writes in bold; nothing when the score stands alone. */
     const underScore = (row: HTMLElement) => [...row.querySelectorAll("strong")].at(-1)?.nextElementSibling ?? null;
-    /** The line under the score of each row, and its line of minions. */
-    const figures = () => rows().map((row) => [underScore(row)?.textContent ?? null, within(row).getByText(/ CS/).textContent]);
+    /** The minions of a row and, in an element of its own right under them, their rate. */
+    const minions = (row: HTMLElement) => {
+      const cs = within(row).getByText(/ CS$/);
+      return [cs.textContent, cs.nextElementSibling?.textContent ?? null];
+    };
+    /** The line under the score of each row, then its minions and their rate. */
+    const figures = () => rows().map((row) => [underScore(row)?.textContent ?? null, ...minions(row)]);
 
-    it("writes the minions per minute next to the minions", async () => {
+    it("writes the minions per minute under the minions, each on its own line", async () => {
       listed([
         match("a", at, { cs: 189, durationSeconds: 1575 }),
         match("b", at, { cs: 231, durationSeconds: 1694 }),
@@ -207,7 +479,21 @@ describe("MatchList", () => {
 
       await show();
 
-      expect(figures().map(([, cs]) => cs)).toEqual(["189 CS · 7,2/min", "231 CS · 8,2/min", "24 CS · 0,9/min", "412 CS · 6,6/min", "0 CS · 0,0/min"]);
+      expect(figures().map(([, cs, rate]) => [cs, rate])).toEqual([
+        ["189 CS", "7,2/min"],
+        ["231 CS", "8,2/min"],
+        ["24 CS", "0,9/min"],
+        ["412 CS", "6,6/min"],
+        ["0 CS", "0,0/min"],
+      ]);
+      // Two lines and nothing else in their column: the vision score is gone.
+      for (const row of rows()) {
+        const cs = within(row).getByText(/ CS$/);
+        expect(cs.parentElement?.children).toHaveLength(2);
+        expect(cs.nextElementSibling).not.toBe(cs);
+        expect(cs.textContent).not.toContain("/min");
+      }
+      expect(list().textContent).not.toMatch(/vision/i);
     });
 
     it("writes a rate of zero, not a broken one, for a match that lasted no time", async () => {
@@ -215,7 +501,7 @@ describe("MatchList", () => {
 
       await show();
 
-      expect(figures()).toEqual([["8,0 KDA", "189 CS · 0,0/min"]]);
+      expect(figures()).toEqual([["8,0 KDA", "189 CS", "0,0/min"]]);
       expect(list().textContent).not.toMatch(/NaN|∞|Infinity/);
     });
 
@@ -224,7 +510,7 @@ describe("MatchList", () => {
 
       await show();
 
-      expect(figures()).toEqual([["6,5 KDA · 62\u00a0% KP", "231 CS · 8,2/min"]]);
+      expect(figures()).toEqual([["6,5 KDA · 62\u00a0% KP", "231 CS", "8,2/min"]]);
     });
 
     it("writes the share of kills after a perfect ratio too, and from nothing to everything", async () => {
@@ -276,7 +562,7 @@ describe("MatchList", () => {
       expect(underScore(row as HTMLElement)).toBeNull();
       expect(row?.textContent).not.toMatch(/KDA|KP/);
       // The minions stay, with their rate.
-      expect(row).toHaveTextContent("231 CS · 72,9/min");
+      expect(minions(row as HTMLElement)).toEqual(["231 CS", "72,9/min"]);
     });
 
     it("writes the share of kills of a match that has no detail to unfold", async () => {

@@ -222,9 +222,15 @@ export const fr = {
       csRate: (rate: string) => `${rate}/min`,
       /** "62 % KP": share of the kills of the team the player took part in. */
       kp: (percent: string) => `${percent} KP`,
-      /** "8,0 KDA · 62 % KP", "189 CS · 7,2/min". */
+      /** "8,0 KDA · 62 % KP". */
       pair: (first: string, second: string) => `${first} · ${second}`,
-      vision: (score: number) => `Vision ${score}`,
+      /** Before the portrait of the player facing the one of the profile, at the same post. */
+      versus: "vs",
+      /** The same, for a screen reader: "contre Zed". */
+      versusSpoken: (champion: string) => `contre ${champion}`,
+      /** "3 V" and "0 D": the record of a day, each on its own colour. */
+      dayWins: (wins: number) => `${wins} V`,
+      dayLosses: (losses: number) => `${losses} D`,
       /** Riot's queue ids, see static.developer.riotgames.com/docs/lol/queues.json. */
       queues: {
         400: "Normal",

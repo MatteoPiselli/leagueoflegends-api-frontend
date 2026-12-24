@@ -1,6 +1,6 @@
-import { csPerMinute, detailOf, killParticipation, type Lookups } from "@/features/matches/detail";
+import { csPerMinute, detailOf, killParticipation, opponentOf, type Lookups } from "@/features/matches/detail";
 import type { MatchPlayer, MatchRanks, MatchRow } from "@/features/matches/types";
-import { player, tenPlayers } from "../../helpers/matches";
+import { lanedPlayers, player, POSITIONS, tenPlayers } from "../../helpers/matches";
 
 const PUUID = "p7";
 const flash = { name: "Saut éclair", image: "SummonerFlash.png" };
@@ -87,6 +87,83 @@ describe("killParticipation", () => {
 
   it("has no share to give for a player whose team is not among the players", () => {
     expect(killParticipation(player({ teamId: 100 }), [])).toBeNull();
+  });
+});
+
+describe("opponentOf", () => {
+  it("is the player of the other team at the same post, for each of the ten", () => {
+    const players = lanedPlayers();
+
+    expect(players.map((one) => opponentOf(one, players)?.puuid)).toEqual(["p5", "p6", "p7", "p8", "p9", "p0", "p1", "p2", "p3", "p4"]);
+    expect(opponentOf(players[7] as MatchPlayer, players)).toBe(players[2]);
+  });
+
+  it("goes by the post, not by the place in the match", () => {
+    // The red side listed the other way round, then the whole match too.
+    const players = lanedPlayers(Object.fromEntries(POSITIONS.map((_post, index) => [5 + index, { position: POSITIONS[4 - index] }]))).reverse();
+    const me = players.find((one) => one.puuid === "p7") as MatchPlayer;
+
+    // `p7` plays in the middle either way; `p5` is now the support, facing `p4`.
+    expect(opponentOf(me, players)?.puuid).toBe("p2");
+    expect(opponentOf(players.find((one) => one.puuid === "p5") as MatchPlayer, players)?.puuid).toBe("p4");
+  });
+
+  it("faces nobody in a mode without posts", () => {
+    // ARAM: ten players, none with a post. Two empty posts are not the same post.
+    const players = tenPlayers();
+
+    expect(players.map((one) => opponentOf(one, players))).toEqual(Array.from({ length: 10 }, () => null));
+  });
+
+  it("faces nobody when the player has no post, whatever the others have", () => {
+    const players = lanedPlayers({ 7: { position: "" }, 2: { position: "" } });
+
+    expect(opponentOf(players[7] as MatchPlayer, players)).toBeNull();
+    expect(opponentOf(players[2] as MatchPlayer, players)).toBeNull();
+  });
+
+  it("faces nobody when nobody of the other team has the post", () => {
+    const players = lanedPlayers({ 2: { position: "" } });
+
+    expect(opponentOf(players[7] as MatchPlayer, players)).toBeNull();
+    // The others still face each other.
+    expect(opponentOf(players[5] as MatchPlayer, players)?.puuid).toBe("p0");
+  });
+
+  it("does not take a teammate at the same post for the player in front", () => {
+    // Two in the middle on the red side, nobody there on the blue one.
+    const players = lanedPlayers({ 2: { position: "" }, 8: { position: "MIDDLE" } });
+
+    expect(opponentOf(players[7] as MatchPlayer, players)).toBeNull();
+    expect(opponentOf(players[8] as MatchPlayer, players)).toBeNull();
+  });
+
+  it("does not choose when several players of the other team have the post", () => {
+    const players = lanedPlayers({ 2: { position: "MIDDLE" }, 3: { position: "MIDDLE" } });
+
+    expect(opponentOf(players[7] as MatchPlayer, players)).toBeNull();
+    // Each of the two still faces the one player in the middle on the other side.
+    expect(opponentOf(players[2] as MatchPlayer, players)?.puuid).toBe("p7");
+    expect(opponentOf(players[3] as MatchPlayer, players)?.puuid).toBe("p7");
+  });
+
+  it("tells the posts apart to the letter", () => {
+    const players = lanedPlayers({ 2: { position: "middle" } });
+
+    expect(opponentOf(players[7] as MatchPlayer, players)).toBeNull();
+  });
+
+  it("faces nobody among no players, or alone in the match", () => {
+    const me = player({ position: "TOP" });
+
+    expect(opponentOf(me, [])).toBeNull();
+    expect(opponentOf(me, [me])).toBeNull();
+  });
+
+  it("works for a player who is not in the list, from their team and their post alone", () => {
+    const players = lanedPlayers();
+
+    expect(opponentOf(player({ puuid: "someone-else", teamId: 200, position: "JUNGLE" }), players)?.puuid).toBe("p1");
   });
 });
 

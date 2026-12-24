@@ -69,6 +69,16 @@ export function killParticipation(player: MatchPlayer, players: MatchPlayer[]): 
   return teamKills > 0 ? Math.min(100, ((player.kills + player.assists) / teamKills) * 100) : null;
 }
 
+/**
+ * The player facing another one: same post, other team. `null` in a mode without posts, or when
+ * Riot gives the post to nobody or to several players on the other side.
+ */
+export function opponentOf(player: MatchPlayer, players: MatchPlayer[]): MatchPlayer | null {
+  if (!player.position) return null;
+  const facing = players.filter((other) => other.teamId !== player.teamId && other.position === player.position);
+  return facing.length === 1 ? (facing[0] ?? null) : null;
+}
+
 /** Minions and monsters killed per minute of the match. */
 export function csPerMinute(cs: number, durationSeconds: number): number {
   return durationSeconds > 0 ? cs / (durationSeconds / 60) : 0;
