@@ -15,7 +15,7 @@ export function RecentSearches({ recent }: { recent: RiotId[] }) {
         <Link
           key={formatRiotId(riotId).toLowerCase()}
           href={profilePath(riotId)}
-          className="flex h-11 items-center rounded-full border border-white/10 bg-white/6 px-3.5 text-[13px] text-ink hover:bg-white/10 sm:h-9"
+          className="flex h-11 items-center rounded-full border border-line-strong bg-raised px-4 text-[13px] text-ink transition-colors hover:bg-inset"
         >
           {formatRiotId(riotId)}
         </Link>

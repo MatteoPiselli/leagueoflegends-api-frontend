@@ -85,7 +85,16 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
       - [x] Objets lus sur Data Dragon (`getItems`), description lue en segments de texte (`lib/item-text.ts`)
       - [x] Infobulle au survol et au toucher, sur la ligne de match et dans le détail
       - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
-12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
+12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), écrans passés au unslop, textes passés au humaniser
+    - Réponses de Matteo du 2026-12-24 : oui à Q1–Q7 ; seule exception, la barre de winrate sous le classement Solo/Duo est retirée
+    - [x] Profil sous 1 024 px : une colonne ; en-tête, deux cartes de classement côte à côte et filtres de file toujours visibles ; onglets « Matchs » (défaut : Résumé + liste), « Champions » (Champions, rôles, Joué avec), « Maîtrises » ; onglet dans l'adresse (`?onglet=`)
+    - [x] Ligne de match sur téléphone en trois rangées (adversaire en haut à droite), détail en deux rangées par joueur
+    - [x] Barre du haut : emblème seul sur téléphone ; filtres de file et de ligue qui défilent ; admin et connexion sans coupure à 375 px
+    - [x] Retouches unslop : 7 tailles de texte, graisse 600 au plus, 5 rayons, espacements sur la grille de 4 px, chiffres à largeur fixe ; logo, rubans de l'accueil et « Finder » rouge inchangés
+    - [x] Accessibilité : cibles de 44 px, contrastes des éléments non textuels, focus du champ, titre de la page d'erreur, repères
+    - [x] Sorts et runes dans l'infobulle (icône et nom), au survol et au doigt
+    - [x] Textes passés au humaniser, liste avant/après dans le compte rendu
+    - [x] Tests, docs, essai téléphone et ordinateur, revue
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
 
 Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée par la connexion, bilan écrit ci-dessous. La phase 3 ne démarre que sur demande de Matteo.

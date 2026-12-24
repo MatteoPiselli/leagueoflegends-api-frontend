@@ -21,8 +21,8 @@ jest.mock("@/features/profile/components/profile-header", () => ({
 }));
 
 jest.mock("@/app/(app)/_components/profile-sections", () => ({
-  ProfileSections: ({ riotId, userId, queue }: { riotId: { gameName: string; tagLine: string }; userId: string; queue: string }) =>
-    jest.requireActual<typeof import("react")>("react").createElement("div", { "data-testid": "sections" }, `${riotId.gameName}#${riotId.tagLine} ${userId} ${queue}`),
+  ProfileSections: ({ riotId, userId, queue, tab, matches }: { riotId: { gameName: string; tagLine: string }; userId: string; queue: string; tab: string; matches: number }) =>
+    jest.requireActual<typeof import("react")>("react").createElement("div", { "data-testid": "sections" }, `${riotId.gameName}#${riotId.tagLine} ${userId} ${queue} ${tab} ${matches}`),
 }));
 
 const user = jest.mocked(requireUser);
@@ -52,7 +52,28 @@ describe("ProfilePage", () => {
   ])("shows the sections for the queue of the address (%p)", async (query, queue) => {
     render(await page("Kazuya-EUW", query));
 
-    expect(screen.getByTestId("sections")).toHaveTextContent(`Kazuya#EUW discord:123456789012345678 ${queue}`);
+    expect(screen.getByTestId("sections")).toHaveTextContent(`Kazuya#EUW discord:123456789012345678 ${queue} matchs 20`);
+  });
+
+  it.each([
+    [{}, "matchs"],
+    [{ onglet: "matchs" }, "matchs"],
+    [{ onglet: "champions" }, "champions"],
+    [{ onglet: "maitrises" }, "maitrises"],
+    [{ onglet: "apercu" }, "matchs"],
+    [{ onglet: ["champions", "maitrises"] }, "matchs"],
+  ])("opens the tab of the address (%p)", async (query, tab) => {
+    render(await page("Kazuya-EUW", { file: "solo", matchs: "30", ...query }));
+
+    expect(screen.getByTestId("sections")).toHaveTextContent(`Kazuya#EUW discord:123456789012345678 solo ${tab} 30`);
+  });
+
+  it("draws the logo of the bar as its emblem alone on a phone, the words from 640 px", async () => {
+    render(await page("Kazuya-EUW"));
+
+    const home = within(screen.getByRole("banner")).getByRole("link", { name: fr.app.home });
+    expect(within(home).getByRole("img", { name: fr.app.name })).toBeInTheDocument();
+    expect(within(home).getByText("Finder").parentElement).toHaveClass("max-sm:hidden");
   });
 
   it("keeps the way home, the search and the sign-out at the top", async () => {

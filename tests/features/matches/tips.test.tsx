@@ -1,8 +1,10 @@
 import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
-import { ItemSlot, ItemTipsProvider, useItemTips } from "@/features/matches/components/item-tips";
+import type { ReactNode } from "react";
+import { GameIconSlot } from "@/features/matches/components/game-icon";
 import { Items } from "@/features/matches/components/items";
+import { TipSlot, TipsProvider, useTips } from "@/features/matches/components/tips";
 import { statIconsUrl } from "@/lib/cdragon";
-import type { GameItem } from "@/lib/ddragon";
+import { itemUrl, type GameItem } from "@/lib/ddragon";
 import { readItemText, type TextTone } from "@/lib/item-text";
 
 const VERSION = "16.24.1";
@@ -20,16 +22,25 @@ const KNOWN: Record<number, GameItem> = { 6691: EDGE, 1001: BOOTS, 3363: LENS };
 
 const src = (img: Element | null) => decodeURIComponent(img?.getAttribute("src") ?? "");
 const tip = () => screen.queryByRole("tooltip");
+/** The slot of an item as `Items` draws one: its tip is what the list knows of the item. */
+function ItemSlot({ id, className, children }: { id: number; className?: string; children: ReactNode }) {
+  const item = useTips()?.item(id);
+  return (
+    <TipSlot tip={item && { icon: itemUrl(VERSION, id), name: item.name, gold: item.gold, lines: item.text }} className={className}>
+      {children}
+    </TipSlot>
+  );
+}
 /** The slots of the ids given, each under a test id of its own, in a list of matches that knows `items`. */
 const drawSlots = (ids: number[], items: Record<number, GameItem> = KNOWN) =>
   render(
-    <ItemTipsProvider version={VERSION} items={items}>
+    <TipsProvider items={items}>
       {ids.map((id) => (
         <ItemSlot key={id} id={id} className="size-7">
           <i data-testid={`slot-${id}`} />
         </ItemSlot>
       ))}
-    </ItemTipsProvider>,
+    </TipsProvider>,
   );
 const slot = (id: number) => screen.getByTestId(`slot-${id}`).parentElement as HTMLElement;
 /** Puts the slot at a place of the window, which jsdom never lays out. */
@@ -48,7 +59,7 @@ const expectCell = (style: CSSStyleDeclaration | undefined, [column, row]: reado
   expect(top).toBeCloseTo(-row * CELL, 3);
 };
 
-describe("ItemSlot", () => {
+describe("TipSlot of an item", () => {
   it("draws what it is given in a slot with the classes asked for, and no tip at first", () => {
     drawSlots([6691]);
 
@@ -391,13 +402,13 @@ describe("ItemSlot", () => {
 
     it("takes it away when its slot goes away, the list staying", () => {
       const list = (ids: number[]) => (
-        <ItemTipsProvider version={VERSION} items={KNOWN}>
+        <TipsProvider items={KNOWN}>
           {ids.map((id) => (
             <ItemSlot key={id} id={id}>
               <i data-testid={`slot-${id}`} />
             </ItemSlot>
           ))}
-        </ItemTipsProvider>
+        </TipsProvider>
       );
       const { rerender } = render(list([6691, 1001]));
       fireEvent.pointerEnter(slot(6691));
@@ -482,8 +493,8 @@ describe("ItemSlot", () => {
 
     it("marks each slot as one, empty or not", () => {
       drawSlots([6691, 0]);
-      expect(slot(6691)).toHaveAttribute("data-item-slot");
-      expect(slot(0)).toHaveAttribute("data-item-slot");
+      expect(slot(6691)).toHaveAttribute("data-tip-slot");
+      expect(slot(0)).toHaveAttribute("data-tip-slot");
     });
 
     it.each([["mouse"], ["pen"]])("takes the tip away when a pointer of the kind %s leaves the item", (pointerType) => {
@@ -682,10 +693,137 @@ describe("ItemSlot", () => {
   });
 });
 
-describe("useItemTips", () => {
+describe("TipSlot of a spell or a rune", () => {
+  const FLASH = { name: "Saut éclair", image: "SummonerFlash.png" };
+  const ELECTROCUTE = { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" };
+  const SORCERY = { name: "Sorcellerie", image: "perk-images/Styles/7202_Sorcery.png" };
+  const draw = (size: "row" | "detail" = "row") =>
+    render(
+      <TipsProvider items={KNOWN}>
+        <GameIconSlot kind="spell" icon={FLASH} version={VERSION} size={size} />
+        <GameIconSlot kind="keystone" icon={ELECTROCUTE} version={VERSION} size={size} />
+        <GameIconSlot kind="tree" icon={SORCERY} version={VERSION} size={size} />
+        <GameIconSlot kind="spell" icon={null} version={VERSION} size={size} />
+        <ItemSlot id={6691}>
+          <i data-testid="slot-6691" />
+        </ItemSlot>
+      </TipsProvider>,
+    );
+  const slotOf = (name: string) => screen.getByRole("img", { name }).parentElement as HTMLElement;
+  const sent = (event: Event) => Object.defineProperty(event, "pointerType", { value: "touch" });
+  const touch = (target: Element) => {
+    fireEvent(target, sent(createEvent.pointerOver(target)));
+    fireEvent(target, sent(createEvent.pointerOut(target)));
+  };
+
+  it("names each image for a screen reader, without a `title`", () => {
+    draw();
+
+    expect(screen.getAllByRole("img").map((image) => [image.getAttribute("alt"), image.getAttribute("title")])).toEqual([
+      ["Saut éclair", null],
+      ["Électrocution", null],
+      ["Sorcellerie", null],
+    ]);
+  });
+
+  it.each([
+    ["a spell", "Saut éclair", "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png"],
+    ["a keystone", "Électrocution", "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png"],
+    ["a rune tree", "Sorcellerie", "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7202_Sorcery.png"],
+  ])("shows the tip of %s while the pointer is on it: its image and its name, no price, no text", (_label, name, image) => {
+    draw();
+
+    fireEvent.pointerEnter(slotOf(name));
+
+    const shown = tip() as HTMLElement;
+    expect(shown.textContent).toBe(name);
+    expect(within(shown).getByText(name).tagName).toBe("STRONG");
+    expect(shown.querySelector("p")).toBeNull();
+    expect(shown.querySelector(".text-gold")).toBeNull();
+    const images = [...shown.querySelectorAll("img")];
+    expect(images.map(src)).toEqual([expect.stringContaining(image)]);
+    // For the eye only: the name is written next to it.
+    expect(images[0]).toHaveAttribute("alt", "");
+
+    fireEvent.pointerLeave(slotOf(name));
+
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it.each([["Saut éclair"], ["Électrocution"], ["Sorcellerie"]])("opens the tip of %s at a touch, keeps it when the finger lifts, and closes it at a touch elsewhere", (name) => {
+    const { container } = draw();
+
+    touch(slotOf(name));
+    expect(tip()).toHaveTextContent(name);
+
+    // A touch on its own slot does not close it.
+    fireEvent(slotOf(name), sent(createEvent.pointerDown(slotOf(name))));
+    expect(tip()).toHaveTextContent(name);
+
+    fireEvent(container, sent(createEvent.pointerDown(container)));
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it("shares the one tip with the items: the last slot touched has it", () => {
+    draw();
+
+    touch(slotOf("Saut éclair"));
+    touch(slot(6691));
+
+    expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+    expect(tip()).toHaveTextContent(/3\s000 or/);
+
+    touch(slotOf("Électrocution"));
+
+    expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    expect(tip()?.textContent).toBe("Électrocution");
+  });
+
+  it("keeps an empty slot, as large as the others, that shows no tip", () => {
+    const { container } = draw();
+    const slots = [...container.querySelectorAll<HTMLElement>("[data-tip-slot].size-7")];
+    expect(slots).toHaveLength(4);
+    const empty = slots[3] as HTMLElement;
+    expect(empty).toBeEmptyDOMElement();
+
+    fireEvent.pointerEnter(empty);
+
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it("draws a spell in a square with round corners and a rune in a circle, at the size asked for", () => {
+    const { unmount } = draw("row");
+    expect(slotOf("Saut éclair")).toHaveClass("size-7", "rounded-md");
+    expect(slotOf("Électrocution")).toHaveClass("size-7", "rounded-full");
+    expect(screen.getByRole("img", { name: "Saut éclair" })).toHaveAttribute("width", "28");
+    // The emblem of a tree fills its file: a little room keeps it the size of a keystone.
+    expect(screen.getByRole("img", { name: "Sorcellerie" })).toHaveClass("p-1");
+    expect(screen.getByRole("img", { name: "Électrocution" })).not.toHaveClass("p-1");
+    unmount();
+
+    draw("detail");
+    expect(slotOf("Saut éclair")).toHaveClass("size-3.5", "rounded");
+    expect(slotOf("Sorcellerie")).toHaveClass("size-3.5", "rounded-full");
+    expect(screen.getByRole("img", { name: "Sorcellerie" })).toHaveAttribute("width", "14");
+    expect(screen.getByRole("img", { name: "Sorcellerie" })).not.toHaveClass("p-1");
+  });
+
+  it("draws the image without a tip outside a list of matches, without an error", () => {
+    render(<GameIconSlot kind="spell" icon={FLASH} version={VERSION} size="row" />);
+
+    expect(() => {
+      fireEvent.pointerEnter(slotOf("Saut éclair"));
+      fireEvent.pointerLeave(slotOf("Saut éclair"));
+    }).not.toThrow();
+    expect(tip()).not.toBeInTheDocument();
+  });
+});
+
+describe("useTips", () => {
   function Probe({ id }: { id: number }) {
-    const tips = useItemTips();
-    return <output>{tips === null ? "aucune liste" : (tips.find(id)?.name ?? "inconnu")}</output>;
+    const tips = useTips();
+    return <output>{tips === null ? "aucune liste" : (tips.item(id)?.name ?? "inconnu")}</output>;
   }
 
   it("is nothing outside a list of matches", () => {
@@ -696,11 +834,11 @@ describe("useItemTips", () => {
 
   it("finds in a list what Data Dragon says of an item, and nothing of one it does not know", () => {
     render(
-      <ItemTipsProvider version={VERSION} items={KNOWN}>
+      <TipsProvider items={KNOWN}>
         <Probe id={6691} />
         <Probe id={0} />
         <Probe id={9999} />
-      </ItemTipsProvider>,
+      </TipsProvider>,
     );
 
     expect(screen.getAllByRole("status").map((probe) => probe.textContent)).toEqual(["Lame du crépuscule de Draktharr", "inconnu", "inconnu"]);
@@ -739,9 +877,9 @@ describe("outside a list of matches", () => {
 describe("Items in a list of matches", () => {
   const draw = (items: number[]) => {
     const { container } = render(
-      <ItemTipsProvider version={VERSION} items={KNOWN}>
+      <TipsProvider items={KNOWN}>
         <Items version={VERSION} items={items} size="row" />
-      </ItemTipsProvider>,
+      </TipsProvider>,
     );
     const root = container.firstElementChild as HTMLElement;
     const grid = root.firstElementChild as HTMLElement;

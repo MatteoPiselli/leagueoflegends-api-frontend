@@ -23,7 +23,7 @@ export function Card({ title, level = 2, aside, children, className }: CardProps
     >
       {title ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <Heading id={headingId} className="text-[15px] font-semibold text-ink">
+          <Heading id={headingId} className="text-base font-semibold text-ink">
             {title}
           </Heading>
           {aside ? <span className="text-xs text-ink-muted">{aside}</span> : null}

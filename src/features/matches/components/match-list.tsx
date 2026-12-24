@@ -1,22 +1,22 @@
-import Image from "next/image";
 import { ChampionIcon } from "@/components/ui/champion-icon";
 import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
-import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, runeUrl, spellUrl, type GameIcon, type GameItem } from "@/lib/ddragon";
+import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, type GameItem } from "@/lib/ddragon";
 import { formatDecimal, formatDuration, formatPercent, formatSigned, kdaInk } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
-import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
+import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, profileHref, type ProfileTab, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
 import { csPerMinute, detailOf, killParticipation, opponentOf, type Lookups } from "../detail";
 import { getMatches } from "../queries";
 import { resultOf } from "../results";
 import type { MatchRow } from "../types";
-import { ItemTipsProvider } from "./item-tips";
+import { GameIconSlot } from "./game-icon";
 import { Items } from "./items";
 import { MatchDisclosure } from "./match-disclosure";
 import { MoreLink } from "./more-link";
+import { TipsProvider } from "./tips";
 
 const text = fr.profile.matches;
 const stats = fr.profile.stats;
@@ -36,10 +36,14 @@ export function MatchListSkeleton() {
 }
 
 /** A figure on its own small coloured plate: LP of a match, record and LP of a day. */
-const PLATE = "rounded-md px-1.5 py-0.5 font-bold";
+const PLATE = "rounded-md px-2 font-semibold";
 // A wash of the result's colour: the surface tones of a row are too close to the page to show on it.
 const WON = "bg-win/15 text-win";
 const LOST = "bg-loss/15 text-loss";
+
+// On a phone a row is three lines, each of these blocks one of them. From 640 px the blocks are not
+// drawn and their content joins the single line of the row.
+const PHONE_LINE = "max-sm:flex max-sm:w-full max-sm:items-center sm:contents";
 
 /** What every row needs besides its match. */
 type RowContext = {
@@ -47,15 +51,6 @@ type RowContext = {
   version: string;
   lookups: Lookups;
 };
-
-/** A summoner spell or a rune of the row, in a slot as tall as an item; the slot stays, empty, for one Data Dragon does not name. */
-function Slot({ icon, url, round, inset }: { icon: GameIcon | undefined; url: string | undefined; round?: boolean; inset?: boolean }) {
-  return (
-    <span className={cn("block size-7 overflow-hidden bg-canvas", round ? "rounded-full" : "rounded-md")}>
-      {icon && url ? <Image src={url} alt={icon.name} title={icon.name} width={28} height={28} sizes="28px" className={cn("size-full", inset && "p-1")} /> : null}
-    </span>
-  );
-}
 
 function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRow }) {
   const result = resultOf(match);
@@ -75,57 +70,61 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
   const secondary = me && lookups.runes.get(me.secondaryStyle);
   const row = (
     <>
-      <div className="flex w-27 flex-col gap-0.5 text-xs">
-        <strong className={cn("text-[13px] font-semibold", result.ink)}>{result.label}</strong>
-        {/* On a dark plate: the tinted row alone leaves the figure hard to read. */}
-        {match.lpChange !== null && !match.remake ? <span className={cn(PLATE, "self-start bg-canvas", result.ink)}>{text.lp(formatSigned(match.lpChange))}</span> : null}
-        <span className="text-ink-secondary">{text.queues[match.queueId] ?? text.otherQueue}</span>
-        <span className="text-ink-muted">{text.when(formatAgo(match.endedAt), formatDuration(match.durationSeconds))}</span>
-      </div>
-      <ChampionIcon version={version} championId={champion?.id ?? match.championName} size={40} className="size-10 rounded-[10px]" />
-      <div className="flex w-36 flex-col gap-0.5">
+      <div className={cn(PHONE_LINE, "max-sm:gap-3")}>
+        <div className="flex flex-col gap-1 text-xs max-sm:min-w-0 sm:w-27">
+          <strong className={cn("text-[13px] font-semibold", result.ink)}>{result.label}</strong>
+          {/* On a dark plate: the tinted row alone leaves the figure hard to read. */}
+          {match.lpChange !== null && !match.remake ? <span className={cn(PLATE, "self-start bg-canvas", result.ink)}>{text.lp(formatSigned(match.lpChange))}</span> : null}
+          <span className="text-ink-secondary">{text.queues[match.queueId] ?? text.otherQueue}</span>
+          <span className="text-ink-muted max-sm:min-[360px]:whitespace-nowrap">{text.when(formatAgo(match.endedAt), formatDuration(match.durationSeconds))}</span>
+        </div>
+        <ChampionIcon version={version} championId={champion?.id ?? match.championName} size={40} className="size-10" />
         <span className="sr-only">{champion?.name ?? match.championName}</span>
-        <strong className="font-display text-[17px] font-semibold">{score}</strong>
-        {showRatio ? (
-          <span className="text-xs text-ink-muted">
-            {ratio}
-            {kp === null ? null : text.afterRatio(text.kp(formatPercent(kp)))}
-          </span>
+        {opponent ? (
+          // After the items on a wide screen, at the right end of the first line on a phone.
+          <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto sm:order-last sm:flex-1 sm:justify-center">
+            <span aria-hidden="true" className="text-xs text-ink-muted">
+              {text.versus}
+            </span>
+            <ChampionIcon version={version} championId={opponentChampion?.id ?? opponent.championName} size={40} className="size-10" />
+            <span className="sr-only">{text.versusSpoken(opponentChampion?.name ?? opponent.championName)}</span>
+          </div>
         ) : null}
       </div>
-      <div className="flex w-20 flex-col gap-0.5 text-xs text-ink-secondary">
-        <span>{text.cs(match.cs)}</span>
-        <span className="text-ink-muted">{text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds)))}</span>
+      <div className={cn(PHONE_LINE, "max-sm:gap-4")}>
+        <div className="flex w-36 flex-col gap-1">
+          <strong className="font-display text-lg font-semibold">{score}</strong>
+          {showRatio ? (
+            <span className="text-xs text-ink-muted">
+              {ratio}
+              {kp === null ? null : text.afterRatio(text.kp(formatPercent(kp)))}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex w-20 flex-col gap-1 text-xs text-ink-secondary">
+          <span>{text.cs(match.cs)}</span>
+          <span className="text-ink-muted">{text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds)))}</span>
+        </div>
       </div>
-      {/* One block: on a narrow screen the spells and the runes go to the next line with the items. */}
-      <div className="flex shrink-0 items-center gap-3">
+      {/* One block: the spells and the runes stay on the line of the items. On a phone it is the third line. */}
+      <div className="flex shrink-0 items-center gap-3 max-sm:w-full">
         {me ? (
           <div className="flex shrink-0 gap-1">
             <div className="flex flex-col gap-1">
               {spells.map((spell, slot) => (
-                <Slot key={slot} icon={spell} url={spell && spellUrl(version, spell.image)} />
+                <GameIconSlot key={slot} kind="spell" icon={spell} version={version} size="row" />
               ))}
             </div>
             {keystone || secondary ? (
               <div className="flex flex-col gap-1">
-                <Slot icon={keystone} url={keystone && runeUrl(keystone.image)} round />
-                {/* The emblem of a tree fills its file: a little room keeps it the size of a keystone. */}
-                <Slot icon={secondary} url={secondary && runeUrl(secondary.image)} round inset />
+                <GameIconSlot kind="keystone" icon={keystone} version={version} size="row" />
+                <GameIconSlot kind="tree" icon={secondary} version={version} size="row" />
               </div>
             ) : null}
           </div>
         ) : null}
         <Items version={version} items={match.items} size="row" />
       </div>
-      {opponent ? (
-        <div className="flex flex-1 items-center justify-center gap-2">
-          <span aria-hidden="true" className="text-xs text-ink-muted">
-            {text.versus}
-          </span>
-          <ChampionIcon version={version} championId={opponentChampion?.id ?? opponent.championName} size={40} className="size-10 rounded-[10px]" />
-          <span className="sr-only">{text.versusSpoken(opponentChampion?.name ?? opponent.championName)}</span>
-        </div>
-      ) : null}
     </>
   );
   return (
@@ -146,6 +145,8 @@ type MatchListProps = {
   puuid: string;
   userId: string;
   queue: Queue;
+  /** The open tab of the profile: the link to a longer list keeps it. */
+  tab: ProfileTab;
   /** How many matches to list: the default, or more once the player asked for them. */
   count: number;
   /** Address of the profile, without a query: where the link to a longer list points. */
@@ -173,7 +174,7 @@ function itemsOf(matches: MatchRow[], known: Map<number, GameItem>): Record<numb
 }
 
 /** The last matches of a queue, grouped by the day they ended on, each day with its record. */
-export async function MatchList({ puuid, userId, queue, count, path, after }: MatchListProps) {
+export async function MatchList({ puuid, userId, queue, tab, count, path, after }: MatchListProps) {
   await after;
   const version = getGameVersion();
   // Names and images of Data Dragon, kept an hour: asked for at once, awaited when the rows are drawn.
@@ -200,17 +201,17 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
   const [champions, spells, runes, items] = await tables;
   const context: RowContext = { puuid, version: await version, lookups: { champions, spells, runes } };
   return (
-    <ItemTipsProvider version={context.version} items={itemsOf(matches, items)}>
+    <TipsProvider items={itemsOf(matches, items)}>
       <section aria-labelledby={HEADING_ID} className="flex flex-col gap-4">
         <h2 id={HEADING_ID} className="sr-only">
           {text.title}
         </h2>
         {groupByDay(matches, lpGroups).map((day) => (
           <div key={day.date} className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3 px-0.5 py-1.5">
-              <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
+            <div className="flex items-center justify-between gap-3 py-1">
+              <h3 className="font-display text-base font-semibold">{formatDayName(day.date)}</h3>
               {day.wins + day.losses > 0 ? (
-                <span className="flex items-center gap-1.5 text-[13px]">
+                <span className="flex items-center gap-2 text-[13px]">
                   <span className={cn(PLATE, WON)}>{text.dayWins(day.wins)}</span>
                   <span className={cn(PLATE, LOST)}>{text.dayLosses(day.losses)}</span>
                   {day.lp === null ? null : (
@@ -236,8 +237,8 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
             {text.moreProblems[problem]}
           </p>
         ) : null}
-        {more ? <MoreLink href={queueHref(path, queue, problem ? count : Math.min(count + MATCHES_STEP, MAX_MATCHES))} /> : null}
+        {more ? <MoreLink href={profileHref(path, { queue, tab, matches: problem ? count : Math.min(count + MATCHES_STEP, MAX_MATCHES) })} /> : null}
       </section>
-    </ItemTipsProvider>
+    </TipsProvider>
   );
 }

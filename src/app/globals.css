@@ -29,8 +29,8 @@
   --color-brand-text: #ff8a99;
   --color-hero: #140a0d;
   --color-hero-line: #2a1218;
-  /* Edge of a text field: 3:1 against the hero, which the mockup's #3a2a2f does not reach. */
-  --color-field-line: #6a5f63;
+  /* Edge of a text field: 3:1 against the field it surrounds, which the mockup's #3a2a2f does not reach. */
+  --color-field-line: #7a6f73;
 
   /* Match results, always shown with the word next to the color */
   --color-win: #7db0ff;
@@ -40,7 +40,8 @@
 
   /* Bars: the track, and a share that says nothing about winning or losing */
   --color-track: #2a2a2f;
-  --color-share: #6e6e78;
+  /* 3:1 against the track. */
+  --color-share: #787882;
   /* Damage dealt, in the detail of a match: the same for both teams */
   --color-damage: #e0663a;
   /* Row of the profile's player among the ten of a match */
@@ -65,11 +66,21 @@
   --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
 }
 
+/* A row that scrolls sideways under the finger, without the bar a desktop browser would draw under it. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-size: 0.875rem;
+    /* Figures of the same width: a column of numbers stays aligned, a number that changes does not move its line. */
+    font-variant-numeric: tabular-nums;
   }
 
   :focus-visible {

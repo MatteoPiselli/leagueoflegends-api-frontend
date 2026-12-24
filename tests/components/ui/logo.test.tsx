@@ -17,6 +17,24 @@ describe("Logo", () => {
     expect(screen.getByRole("img", { name: fr.app.name })).toBeInTheDocument();
   });
 
+  it("can keep the wordmark for screens of 640 px and more, the emblem then carrying the name", () => {
+    const { container } = render(<Logo height={36} wordmark="sm" />);
+
+    expect(screen.getByRole("img", { name: fr.app.name })).toBe(container.querySelector("svg"));
+    const words = screen.getByText("Finder").parentElement;
+    expect(words).toHaveClass("max-sm:hidden");
+    // Said once: the words are for the eye when the emblem is named.
+    expect(words).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("leaves the wordmark on every screen unless asked otherwise", () => {
+    render(<Logo height={36} />);
+
+    const words = screen.getByText("Finder").parentElement;
+    expect(words).not.toHaveClass("max-sm:hidden");
+    expect(words).not.toHaveAttribute("aria-hidden");
+  });
+
   it("drops the wordmark and the fold under 32 px", () => {
     const { container } = render(<Logo height={24} />);
 

@@ -58,6 +58,9 @@ describe("EsportBlock", () => {
       ["LCP", "/?ligue=lcp"],
       ["International", "/?ligue=international"],
     ]);
+    // One line that scrolls sideways on a phone, several lines from 640 px.
+    expect(picker.firstElementChild).toHaveClass("flex", "max-sm:overflow-x-auto", "scrollbar-none", "sm:flex-wrap");
+    expect(picker.firstElementChild).not.toHaveClass("flex-wrap");
     expect(links.filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["LPL"]);
   });
 

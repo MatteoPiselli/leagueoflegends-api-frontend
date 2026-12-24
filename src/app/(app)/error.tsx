@@ -15,6 +15,7 @@ export default function AppError({ reset }: AppErrorProps) {
       <ErrorState
         announce
         title={fr.errors.title}
+        titleAs="h1"
         message={fr.errors.message}
         action={<Button onClick={reset}>{fr.errors.retry}</Button>}
       />

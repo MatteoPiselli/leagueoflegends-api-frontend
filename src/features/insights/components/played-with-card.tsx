@@ -35,13 +35,13 @@ export async function PlayedWithCard({ puuid, userId, queue }: { puuid: string; 
   }
   return (
     <Card title={text.title} aside={scope}>
-      <ul className="-mx-2 flex flex-col">
+      <ul className="-mx-2 flex flex-col gap-1">
         {insights.playedWith.map((mate) => {
           const row = (
             <>
               {mate.profileIconId === null ? (
                 // No known match carries an icon: the initial of the name stands for it.
-                <span aria-hidden="true" className={`flex items-center justify-center bg-inset text-xs font-bold text-ink-secondary ${ICON}`}>
+                <span aria-hidden="true" className={`flex items-center justify-center bg-inset text-xs font-semibold text-ink-secondary ${ICON}`}>
                   {[...mate.gameName][0]?.toUpperCase()}
                 </span>
               ) : (

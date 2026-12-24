@@ -38,7 +38,8 @@ export function MatchDisclosure({ children, label, detail, version }: MatchDiscl
   };
   return (
     <div>
-      <div className="flex items-center gap-x-4 px-4 py-3">
+      {/* On a phone the row is three lines tall: the button stays level with the first. */}
+      <div className="flex items-start gap-x-3 px-4 py-3 sm:items-center sm:gap-x-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">{children}</div>
         <button
           type="button"
@@ -46,7 +47,7 @@ export function MatchDisclosure({ children, label, detail, version }: MatchDiscl
           aria-controls={open ? id : undefined}
           aria-label={label}
           onClick={toggle}
-          className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-line-strong text-ink-secondary transition-colors hover:bg-raised hover:text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line-strong text-ink-secondary transition-colors hover:bg-raised hover:text-ink"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={cn(open && "rotate-180")}>
             <path d="m6 9 6 6 6-6" />

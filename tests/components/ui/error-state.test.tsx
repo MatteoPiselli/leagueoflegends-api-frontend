@@ -16,6 +16,20 @@ describe("ErrorState", () => {
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
 
+  it("writes its title as plain text inside a card, which has its own heading", () => {
+    render(<ErrorState title="Joueur introuvable" />);
+
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.getByText("Joueur introuvable").tagName).toBe("P");
+  });
+
+  it("writes its title as the heading of a page it stands for", () => {
+    render(<ErrorState title="Cette page n'a pas pu s'afficher" titleAs="h1" message="Le service ne répond pas." />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Cette page n'a pas pu s'afficher$/);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+  });
+
   it("stays silent by default, so sections failing together do not interrupt one another", () => {
     render(<ErrorState title="Joueur introuvable" />);
 

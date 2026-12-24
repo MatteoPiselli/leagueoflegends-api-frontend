@@ -35,14 +35,24 @@ describe("MasteriesCard", () => {
     expect(src(tiles[1]?.querySelectorAll("img")[1])).toContain("/masterycrest_level0.png");
   });
 
-  it("keeps the points of a champion Data Dragon does not name", async () => {
+  it("writes a name of its own for a champion Data Dragon does not know, and keeps its points", async () => {
     champions.mockResolvedValue(new Map());
     query.mockResolvedValue([{ championId: 999, level: 5, points: 5000 }]);
 
     const { container } = await show();
 
-    expect(screen.getByRole("listitem")).toHaveTextContent(/^Maîtrise 55 k points$/);
+    expect(fr.profile.masteries.unknown).toBe("Champion inconnu");
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^Maîtrise 5Champion inconnu5 k points$/);
+    expect(screen.getByText("Champion inconnu").tagName).toBe("STRONG");
     expect([...container.querySelectorAll("img")].map(src)).toEqual([expect.stringContaining("/masterycrest_level5.png")]);
+  });
+
+  it("names the champions it knows next to one it does not", async () => {
+    query.mockResolvedValue([{ championId: 103, level: 7, points: 80_000 }, { championId: 999, level: 5, points: 5000 }]);
+
+    await show();
+
+    expect(screen.getAllByRole("listitem").map((tile) => tile.querySelector("strong")?.textContent)).toEqual(["Ahri", "Champion inconnu"]);
   });
 
   it("says when there is no mastery, without asking for the champions", async () => {

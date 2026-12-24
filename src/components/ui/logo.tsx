@@ -12,15 +12,17 @@ export const RIBBON = "280,22 36,118 264,162 20,258";
 type LogoProps = {
   /** Height of the emblem in pixels. */
   height?: number;
-  /** Shows "Summoner Finder.gg" next to the emblem. Ignored under 32 px. */
-  wordmark?: boolean;
+  /** Shows "Summoner Finder.gg" next to the emblem; `"sm"` from 640 px only, the emblem alone on a phone. Ignored under 32 px. */
+  wordmark?: boolean | "sm";
   className?: string;
 };
 
 export function Logo({ height = 40, wordmark = true, className }: LogoProps) {
   const id = useId();
   const small = height < SMALL_HEIGHT;
-  const showWordmark = wordmark && !small;
+  const showWordmark = wordmark !== false && !small;
+  // Words that are not always shown cannot be the name of the logo: the emblem carries it.
+  const named = !showWordmark || wordmark === "sm";
   const width = Math.round((height * 300) / 280);
 
   const emblem = (
@@ -29,7 +31,7 @@ export function Logo({ height = 40, wordmark = true, className }: LogoProps) {
       height={height}
       viewBox="0 0 300 280"
       className={cn("shrink-0", !showWordmark && className)}
-      {...(showWordmark ? { "aria-hidden": true } : { role: "img", "aria-label": fr.app.name })}
+      {...(named ? { role: "img", "aria-label": fr.app.name } : { "aria-hidden": true })}
     >
       {small ? (
         <polyline points={RIBBON} fill="none" className="stroke-brand" strokeWidth="56" strokeLinejoin="bevel" />
@@ -66,7 +68,8 @@ export function Logo({ height = 40, wordmark = true, className }: LogoProps) {
     <span className={cn("inline-flex items-center", className)} style={{ gap: Math.round(height * 0.25) }}>
       {emblem}
       <span
-        className="font-display leading-none font-bold text-ink"
+        aria-hidden={named || undefined}
+        className={cn("font-display leading-none font-bold text-ink", wordmark === "sm" && "max-sm:hidden")}
         style={{ fontSize: Math.round(height * 0.4) }}
       >
         Summoner

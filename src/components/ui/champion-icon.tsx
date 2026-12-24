@@ -8,7 +8,7 @@ type ChampionIconProps = {
   championId: string | undefined;
   /** Side in pixels. */
   size: number;
-  /** Size and corners, e.g. `size-10 rounded-[10px]`. */
+  /** Its size, e.g. `size-10`: the corners are the same at every size. */
   className: string;
 };
 
@@ -19,7 +19,7 @@ type ChampionIconProps = {
  */
 export function ChampionIcon({ version, championId, size, className }: ChampionIconProps) {
   return (
-    <span aria-hidden="true" className={cn("block shrink-0 overflow-hidden bg-inset", className)}>
+    <span aria-hidden="true" className={cn("block shrink-0 overflow-hidden rounded-lg bg-inset", className)}>
       {championId ? <Image src={championSquareUrl(version, championId)} alt="" width={size} height={size} sizes={`${size}px`} className="size-full scale-[1.14]" /> : null}
     </span>
   );

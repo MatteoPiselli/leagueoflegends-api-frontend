@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { ItemTipsProvider } from "@/features/matches/components/item-tips";
 import { Items } from "@/features/matches/components/items";
+import { TipsProvider } from "@/features/matches/components/tips";
 import type { GameItem } from "@/lib/ddragon";
 
 const VERSION = "16.24.1";
@@ -69,9 +69,9 @@ describe("Items", () => {
     const known = { 3089: item("Coiffe de Rabadon"), 3020: item("Chaussures de sorcier"), 3363: item("Altération longue-vue") };
     const drawIn = (items: number[], table: Record<number, GameItem> = known) =>
       render(
-        <ItemTipsProvider version={VERSION} items={table}>
+        <TipsProvider items={table}>
           <Items version={VERSION} items={items} size="row" />
-        </ItemTipsProvider>,
+        </TipsProvider>,
       ).container.firstElementChild as HTMLElement;
     const alts = (root: HTMLElement) => [...root.querySelectorAll("img")].map((image) => image.getAttribute("alt"));
 
@@ -115,7 +115,7 @@ describe("Items", () => {
     expect([...row.root.querySelectorAll("img")].map((image) => image.getAttribute("width"))).toEqual(["28", "28"]);
 
     const detail = draw([3089, 0, 0, 0, 0, 0, 3363], "detail");
-    expect([...detail.root.querySelectorAll("img")].map((image) => image.getAttribute("width"))).toEqual(["22", "22"]);
+    expect([...detail.root.querySelectorAll("img")].map((image) => image.getAttribute("width"))).toEqual(["20", "20"]);
   });
 
   it("takes the classes of where it is drawn", () => {

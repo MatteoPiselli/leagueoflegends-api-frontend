@@ -21,14 +21,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const league = leagueFromParam(query[LEAGUE_PARAM]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col">
+      {/* Outside <main>, laid over the top right corner of the hero, which keeps the room for it. */}
+      <header className="absolute top-2 right-2 z-10 flex gap-1 sm:top-4 sm:right-4">
+        <AccountActions owner={user.owner} />
+      </header>
       <main className="flex-1">
         <section className="relative overflow-hidden border-b border-hero-line bg-hero">
           <HeroDecor />
-          <div className="relative flex justify-end gap-1 px-2 pt-2 sm:px-4 sm:pt-4">
-            <AccountActions owner={user.owner} />
-          </div>
-          <div className="relative mx-auto flex max-w-190 flex-col items-center gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-5 sm:pb-14">
+          {/* The top padding holds the 44 px of the buttons of the header, laid over it. */}
+          <div className="relative mx-auto flex max-w-190 flex-col items-center gap-6 px-4 pt-19 pb-10 sm:px-6 sm:pt-20 sm:pb-14">
             {/* One logo is displayed at a time: the large one does not fit a phone. */}
             <div className="sm:hidden">
               <Logo height={72} />
@@ -39,7 +41,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <h1 className="text-center font-display text-[22px] font-medium text-ink">{fr.home.title}</h1>
             <SearchForm />
             <RecentSearches recent={recent} />
-            <a href={PATCH_NOTES_URL} target="_blank" rel="noopener noreferrer" className="text-center text-[13px] font-semibold text-brand-text hover:underline">
+            <a href={PATCH_NOTES_URL} target="_blank" rel="noopener noreferrer" className="-my-3 inline-flex min-h-11 items-center text-center text-[13px] font-semibold text-brand-text hover:underline">
               {fr.home.patchNotes(patchLabel(version))}
             </a>
           </div>

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { readMatchRanks } from "@/features/matches/actions";
 import { MatchDetailView } from "@/features/matches/components/match-detail";
 import { MatchDisclosure } from "@/features/matches/components/match-disclosure";
+import { TipsProvider } from "@/features/matches/components/tips";
 import type { DetailPlayer, DetailTeam, MatchDetail } from "@/features/matches/detail";
 import type { MatchRanks } from "@/features/matches/types";
 import { fr } from "@/lib/i18n/fr";
@@ -91,9 +92,11 @@ describe("MatchDisclosure", () => {
     disclose();
 
     expect(screen.getByText("Victoire")).toBeInTheDocument();
-    expect(toggle()).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
+    expect(toggle()).toHaveAccessibleName("Détail du match\u00a0: Wukong, 9 / 2 / 7");
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(toggle()).not.toHaveAttribute("aria-controls");
+    // Level with the first line of a row that is three lines tall on a phone, halfway up from 640 px.
+    expect(toggle().parentElement).toHaveClass("items-start", "sm:items-center");
     // The detail is not drawn before it is asked for: no player, no image.
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(document.querySelector("img")).not.toBeInTheDocument();
@@ -314,6 +317,25 @@ describe("MatchDetailView", () => {
     expect(screen.getByText("Défaite · côté rouge")).toHaveClass("text-loss");
   });
 
+  it("on a phone, draws each player on two lines, the same for all, and lets the heading of a team wrap", () => {
+    view(detailOf({ teams: [team("blue", { players: [player({ gameName: "Un" })] }), team("red", { players: [player({ gameName: "Deux" })] })] }));
+
+    for (const name of ["Un", "Deux"]) {
+      const lines = [...rowOf(name).children];
+      expect(lines).toHaveLength(2);
+      // Boxes on a phone only: from 640 px their content joins the single line of the player.
+      for (const line of lines) expect(line).toHaveClass("max-sm:flex", "max-sm:w-full", "sm:contents");
+      // Champion, spells and runes, name and rank, then the score against the right edge.
+      expect(lines[0]?.textContent).toBe(`Wukong${name} #EUW9 / 2 / 762\u00a0% KP`);
+      expect(within(lines[0] as HTMLElement).getByText("9 / 2 / 7")).toHaveClass("max-sm:items-end");
+      // CS, the bar of damage on the room left, then the items.
+      expect(lines[1]?.textContent).toBe(`189 CS7,2/min29,4\u00a0k${text.damage}`);
+      expect(barOf(name)?.parentElement?.parentElement).toHaveClass("max-sm:flex-1", "sm:w-38");
+      expect(lines[1]?.lastElementChild).toHaveClass("shrink-0");
+    }
+    expect(screen.getByText("Victoire · côté bleu").parentElement).toHaveClass("flex-wrap");
+  });
+
   it("gives the win to the red side when it won", () => {
     view(detailOf({ teams: [team("blue", { win: false }), team("red", { win: true })] }));
 
@@ -481,8 +503,9 @@ describe("MatchDetailView", () => {
     const link = within(rowOf("Mid Or Feed")).getByRole("link");
     expect(link).toHaveTextContent("Mid Or Feed #FR1");
     expect(link).toHaveAttribute("href", "/summoner/Mid%20Or%20Feed-FR1");
-    // Tall enough for a finger; a long name is cut inside the link, which keeps its height.
-    expect(link).toHaveClass("min-h-10");
+    // 44 px for a finger; a long name is cut inside the link, which keeps its height.
+    expect(link).toHaveClass("min-h-11");
+    expect(link.className).not.toMatch(/white/);
     expect(link).not.toHaveClass("truncate");
     expect(link.firstElementChild).toHaveClass("truncate");
     expect(link.firstElementChild).toHaveTextContent("Mid Or Feed #FR1");
@@ -541,12 +564,73 @@ describe("MatchDetailView", () => {
 
     const images = within(rowOf("Seul")).getAllByRole("img");
     expect(images.map((image) => image.getAttribute("alt"))).toEqual(["Saut éclair", "Embrasement", "Électrocution", "Sorcellerie"]);
-    expect(images.map((image) => image.getAttribute("title"))).toEqual(["Saut éclair", "Embrasement", "Électrocution", "Sorcellerie"]);
+    // Their name is in their tip, which a finger can open: no `title`, that a mouse alone shows.
+    expect(images.map((image) => image.getAttribute("title"))).toEqual([null, null, null, null]);
     expect(src(images[0] as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png");
     expect(src(images[1] as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerDot.png");
     // Rune images do not depend on the version.
     expect(src(images[2] as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png");
     expect(src(images[3] as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7202_Sorcery.png");
+  });
+
+  describe("tip of a spell or a rune", () => {
+    // The detail is drawn inside the list of matches, which holds the one tip.
+    const listed = () =>
+      render(
+        <TipsProvider items={{}}>
+          <MatchDetailView detail={detailOf({ teams: [team("blue", { players: [player({ gameName: "Seul" })] }), team("red", { players: [] })] })} version={VERSION} ranks={null} loading={false} />
+        </TipsProvider>,
+      );
+    const slotOf = (name: string) => within(rowOf("Seul")).getByRole("img", { name }).parentElement as HTMLElement;
+    const tip = () => screen.queryByRole("tooltip");
+    // jsdom has no PointerEvent: the kind of pointer is written on the event, where React reads it.
+    const byTouch = (event: Event) => Object.defineProperty(event, "pointerType", { value: "touch" });
+
+    it.each([
+      ["a spell", "Saut éclair", "/cdn/16.24.1/img/spell/SummonerFlash.png"],
+      ["a keystone", "Électrocution", "/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png"],
+      ["a rune tree", "Sorcellerie", "/cdn/img/perk-images/Styles/7202_Sorcery.png"],
+    ])("shows the image and the French name of %s under the pointer, without a price or a text", (_label, name, image) => {
+      listed();
+      expect(tip()).not.toBeInTheDocument();
+
+      fireEvent.pointerEnter(slotOf(name));
+
+      expect(tip()?.textContent).toBe(name);
+      expect(tip()?.querySelector("p")).toBeNull();
+      expect([...(tip()?.querySelectorAll("img") ?? [])].map(src)).toEqual([expect.stringContaining(image)]);
+
+      fireEvent.pointerLeave(slotOf(name));
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it.each([["Embrasement"], ["Électrocution"]])("opens the tip of %s at a touch, and closes it at a touch elsewhere", (name) => {
+      listed();
+      const slot = slotOf(name);
+
+      // A finger comes on the slot, then lifts.
+      fireEvent(slot, byTouch(createEvent.pointerOver(slot)));
+      fireEvent(slot, byTouch(createEvent.pointerOut(slot)));
+      expect(tip()).toHaveTextContent(name);
+
+      fireEvent(document.body, byTouch(createEvent.pointerDown(document.body)));
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("shows no tip for an empty slot", () => {
+      render(
+        <TipsProvider items={{}}>
+          <MatchDetailView detail={detailOf({ teams: [team("blue", { players: [player({ gameName: "Seul", spells: [null, ignite], keystone: null, secondary: null })] }), team("red", { players: [] })] })} version={VERSION} ranks={null} loading={false} />
+        </TipsProvider>,
+      );
+
+      for (const slot of rowOf("Seul").querySelectorAll<HTMLElement>(".size-3\\.5")) {
+        if (slot.querySelector("img")) continue;
+        fireEvent.pointerEnter(slot);
+        expect(tip()).not.toBeInTheDocument();
+      }
+    });
   });
 
   it("keeps an empty slot for a spell or a rune Data Dragon does not name", () => {
@@ -567,7 +651,7 @@ describe("MatchDetailView", () => {
     expect(within(rowOf("Seul")).getByText("Wukong")).toHaveClass("sr-only");
     const items = images.slice(1);
     expect(items.map((image) => /item\/(\d+)\.png/.exec(src(image))?.[1])).toEqual(["3089", "3020", "3363"]);
-    expect(items.map((image) => image.getAttribute("width"))).toEqual(["22", "22", "22"]);
+    expect(items.map((image) => image.getAttribute("width"))).toEqual(["20", "20", "20"]);
     // Seven slots, the empty ones too: six in the grid, the trinket next to it.
     const grid = items[0]?.parentElement?.parentElement;
     expect(grid?.children).toHaveLength(6);

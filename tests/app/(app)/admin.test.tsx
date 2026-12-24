@@ -50,6 +50,15 @@ describe("AdminPage", () => {
     expect(pending).toHaveBeenCalledWith(OWNER);
   });
 
+  it("leads back to the home page by a logo tall enough for a finger", async () => {
+    await show();
+
+    const home = screen.getByRole("link", { name: "Retour à l'accueil" });
+    expect(home).toHaveAttribute("href", "/");
+    // 44 px.
+    expect(home).toHaveClass("flex", "h-11", "items-center");
+  });
+
   it("shows who asks, when, and how many", async () => {
     await show([request]);
 
@@ -61,7 +70,7 @@ describe("AdminPage", () => {
   it("warns when the queue is full", async () => {
     await show([request], [], true);
 
-    expect(screen.getByText(/La file est pleine/)).toBeInTheDocument();
+    expect(screen.getByText(/Trop de demandes en attente/)).toBeInTheDocument();
   });
 
   it("accepts for the chosen duration", async () => {
