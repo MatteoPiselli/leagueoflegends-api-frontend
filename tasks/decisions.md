@@ -41,3 +41,4 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-24 | Profil, à la demande de Matteo : bilan d'un jour en toutes lettres (« 3 Victoires », « 1 Défaite ») ; portrait du vis-à-vis en 40 px comme celui du joueur | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-24 | Profil, à la demande de Matteo : KDA coloré en quatre paliers partout où il s'affiche ; infobulle complète des objets au survol, d'après Data Dragon | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-24 | Ligne de match : runes à gauche des objets ; infobulle d'objet : icône du jeu et couleur par statistique (planche du client, version fixe) | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-24 | Ligne de match : sorts d'invocateur à gauche des runes ; infobulle d'objet : passages colorés selon leur sujet (balises de Data Dragon) | [ecrans.md](../docs/ecrans.md) |

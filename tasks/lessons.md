@@ -31,3 +31,7 @@ Format : **Contexte** → **Erreur** → **Règle**.
 **Contexte** : tâche 11, bouton « Copier le lien du match » et lien `?match=<id>` (2026-12-23).
 **Erreur** : j'ai construit en entier une fonction secondaire du plan (bouton, lecture d'un match à part, cas d'erreur, tests) que Matteo avait validée d'un « oui » parmi vingt questions ; à l'écran il n'en a pas vu l'utilité et tout a été retiré.
 **Règle** : avant de coder une fonction secondaire du plan que Matteo n'a pas demandée lui-même, lui redire en une phrase à quoi elle sert et ce qu'elle ajoute à l'écran, et attendre son oui ; sinon livrer d'abord le cœur de la tâche sans elle.
+
+**Contexte** : icônes de statistiques dans l'infobulle des objets, découpées dans une planche sans légende (2026-12-24).
+**Erreur** : j'ai attribué les icônes à l'œil ; la ténacité et la pénétration magique étaient inversées, et c'est Matteo qui l'a vu à l'écran.
+**Règle** : quand j'attribue une image du jeu à un nom sans source qui le dise (planche sans légende, fichier sans nom parlant), chercher d'abord une source qui nomme l'image ; à défaut, montrer à Matteo la liste nom → image dans le compte rendu et lui dire lesquelles sont devinées.

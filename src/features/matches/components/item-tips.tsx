@@ -14,7 +14,19 @@ import type { ItemLine, TextTone } from "@/lib/item-text";
 const WIDTH = 288;
 const MARGIN = 8;
 
-const TONES: Record<TextTone, string> = { plain: "", strong: "text-gold", title: "font-semibold text-ink" };
+const TONES: Record<TextTone, string> = {
+  plain: "",
+  strong: "text-gold",
+  title: "font-semibold text-ink",
+  // The colours are named after the statistic whose icon has them: ability power is the purple
+  // of `stat-magic`, magic damage and mana the blue of `stat-mana`.
+  physical: "text-stat-physical",
+  lethal: "text-stat-lethal",
+  ability: "text-stat-magic",
+  magic: "text-stat-mana",
+  health: "text-stat-health",
+  pale: "text-stat-pale",
+};
 
 type Shown = { id: number; item: GameItem; anchor: DOMRect };
 
