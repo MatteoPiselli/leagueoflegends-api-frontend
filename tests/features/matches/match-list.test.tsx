@@ -214,7 +214,7 @@ describe("MatchList", () => {
       // No LP when the backend gives none; a queue the app has no name for.
       "VictoireAutre modeil y a 16 h · 28:14Wukong9 / 2 / 78,0 KDA231 CS8,2/min",
       // Nobody wins or loses a remake, whatever the match says, and its ratio means nothing.
-      "Partie annuléeSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CS72,9/min",
+      "Match annuléSolo/Duoil y a 2 jours · 3:10Wukong9 / 2 / 7231 CS72,9/min",
     ]);
     // The vision score comes with a match and is no longer written.
     expect(list().textContent).not.toMatch(/vision/i);

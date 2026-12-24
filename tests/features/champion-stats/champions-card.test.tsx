@@ -64,10 +64,10 @@ describe("ChampionsCard", () => {
     expect(query).toHaveBeenCalledWith(PUUID, "flex", USER);
     expect(screen.getByText("Flex")).toBeInTheDocument();
     expect(rows().map((row) => row.textContent)).toEqual([
-      "Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 parties",
+      "Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 matchs",
       // Without Data Dragon's name, the one of the match; a player who never died has no ratio.
-      "TwistedFateKDA parfait · 8,1 CS/min0\u00a0%1 partie",
-      "Leblanc3,8 KDA · 8,1 CS/min50\u00a0%2 parties",
+      "TwistedFateKDA parfait · 8,1 CS/min0\u00a0%1 match",
+      "Leblanc3,8 KDA · 8,1 CS/min50\u00a0%2 matchs",
     ]);
     expect(decodeURIComponent(rows()[0]?.querySelector("img")?.getAttribute("src") ?? "")).toContain("/img/champion/MonkeyKing.png");
     expect(screen.getByText("67 %")).toHaveClass("text-win");
@@ -119,8 +119,8 @@ describe("ChampionsCard", () => {
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
     expect(screen.getByText("Toutes files")).toBeInTheDocument();
-    expect(screen.queryByText(/\d+ matchs?/)).not.toBeInTheDocument();
-    expect(rows().map((row) => row.textContent)).toEqual(["Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 parties"]);
+    expect(screen.getByText("Toutes files")).toHaveTextContent(/^Toutes files$/);
+    expect(rows().map((row) => row.textContent)).toEqual(["Wukong3,8 KDA · 8,1 CS/min67\u00a0%6 matchs"]);
   });
 
   it("keeps the five most played", async () => {

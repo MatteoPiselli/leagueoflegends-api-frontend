@@ -8,6 +8,6 @@ describe("resultOf", () => {
 
   it.each([true, false])("gives a remake to nobody, whoever won it (win: %p)", (win) => {
     expect(resultOf({ remake: true, win })).toBe(RESULTS.remake);
-    expect(RESULTS.remake).toEqual({ label: "Partie annulée", row: "bg-surface", ink: "text-ink-secondary" });
+    expect(RESULTS.remake).toEqual({ label: "Match annulé", row: "bg-surface", ink: "text-ink-secondary" });
   });
 });

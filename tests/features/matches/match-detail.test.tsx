@@ -364,9 +364,9 @@ describe("MatchDetailView", () => {
   it("gives nobody the win or the loss of a remake", () => {
     view(detailOf({ remake: true }));
 
-    expect(screen.getAllByRole("list").map((list) => list.getAttribute("aria-label"))).toEqual(["Partie annulée · côté bleu", "Partie annulée · côté rouge"]);
+    expect(screen.getAllByRole("list").map((list) => list.getAttribute("aria-label"))).toEqual(["Match annulé · côté bleu", "Match annulé · côté rouge"]);
     expect(screen.queryByText(/Victoire|Défaite/)).not.toBeInTheDocument();
-    expect(screen.getByText("Partie annulée · côté bleu")).not.toHaveClass("text-win");
+    expect(screen.getByText("Match annulé · côté bleu")).not.toHaveClass("text-win");
   });
 
   it("writes the gold of a team under a thousand without a unit of thousands", () => {
