@@ -1,6 +1,11 @@
-import { masteryCrestLevel, masteryCrestUrl, rankCrestUrl, rankEmblemUrl, STAT_ICONS, statIconsUrl } from "@/lib/cdragon";
+import { postIconUrl, masteryCrestLevel, masteryCrestUrl, rankCrestUrl, rankEmblemUrl, STAT_ICONS, statIconsUrl } from "@/lib/cdragon";
 
 describe("cdragon", () => {
+  it("builds the address of the icon of a post, named as the game names it", () => {
+    expect(postIconUrl("TOP")).toBe("https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/svg/position-top.svg");
+    expect(postIconUrl("UTILITY")).toBe("https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/svg/position-utility.svg");
+  });
+
   it("builds the address of a rank emblem", () => {
     expect(rankEmblemUrl("gold")).toBe("https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images/gold.png");
   });

@@ -32,6 +32,14 @@ export function rankCrestUrl(emblem: RankEmblem): string {
   return `${CDN}/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/${emblem}.svg`;
 }
 
+/** The post of a player as Riot writes it. */
+export type Post = "TOP" | "JUNGLE" | "MIDDLE" | "BOTTOM" | "UTILITY";
+
+/** The gold icon of a post in the game client: an SVG of 34 px, its file named after the post. */
+export function postIconUrl(post: Post): string {
+  return `${CDN}/plugins/rcp-fe-lol-static-assets/global/default/svg/position-${post.toLowerCase()}.svg`;
+}
+
 /** On the sheet of `statIconsUrl`: the side of a cell, of the drawing in its top left corner, and the size of the sheet. */
 export const STAT_ICONS = { cell: 24, drawing: 20, width: 256, height: 512 } as const;
 

@@ -230,8 +230,6 @@ export async function MatchList({ puuid, userId, queue, tab, count, path, after 
             </ul>
           </div>
         ))}
-        {/* Only ranked matches carry LP: the note would say nothing under normal games. */}
-        {queue === "normal" ? null : <p className="text-xs text-ink-muted">{text.lpNote}</p>}
         {problem ? (
           <p role="status" className="text-[13px] text-ink-secondary">
             {text.moreProblems[problem]}
