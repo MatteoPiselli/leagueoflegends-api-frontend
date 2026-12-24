@@ -46,6 +46,9 @@
   /* Row of the profile's player among the ten of a match */
   --color-self: #22222a;
 
+  /* A very good KDA, the price of an item and the figures of its tip */
+  --color-gold: #e6c16a;
+
   --color-discord: #5865f2;
   --color-discord-hover: #4752c4;
 }

@@ -1,5 +1,7 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import { ItemTipsProvider } from "@/features/matches/components/item-tips";
 import { Items } from "@/features/matches/components/items";
+import type { GameItem } from "@/lib/ddragon";
 
 const VERSION = "16.24.1";
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
@@ -47,11 +49,64 @@ describe("Items", () => {
     expect(trinket?.className).toBe(grid.children[0]?.className);
   });
 
-  it("draws nothing for the eye to read aloud: Data Dragon gives no name here", () => {
+  it("draws images without a name outside a list of matches: nothing there knows the items", () => {
     const { root } = draw([3089, 3020, 0, 0, 0, 0, 3363]);
 
-    expect(root).toHaveAttribute("aria-hidden", "true");
     expect([...root.querySelectorAll("img")].map((image) => image.getAttribute("alt"))).toEqual(["", "", ""]);
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("is not hidden from a screen reader, which reads the names of the items", () => {
+    const { root } = draw([3089, 3020, 0, 0, 0, 0, 3363]);
+
+    expect(root).not.toHaveAttribute("aria-hidden");
+    expect(root.querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  describe("in a list of matches", () => {
+    const item = (name: string): GameItem => ({ name, gold: 3000, text: [] });
+    const known = { 3089: item("Coiffe de Rabadon"), 3020: item("Chaussures de sorcier"), 3363: item("Altération longue-vue") };
+    const drawIn = (items: number[], table: Record<number, GameItem> = known) =>
+      render(
+        <ItemTipsProvider version={VERSION} items={table}>
+          <Items version={VERSION} items={items} size="row" />
+        </ItemTipsProvider>,
+      ).container.firstElementChild as HTMLElement;
+    const alts = (root: HTMLElement) => [...root.querySelectorAll("img")].map((image) => image.getAttribute("alt"));
+
+    it("names each image after its item in French, the trinket too", () => {
+      const root = drawIn([3089, 3020, 0, 0, 0, 0, 3363]);
+
+      expect(alts(root)).toEqual(["Coiffe de Rabadon", "Chaussures de sorcier", "Altération longue-vue"]);
+      expect(screen.getAllByRole("img").map((image) => image.getAttribute("alt"))).toEqual(["Coiffe de Rabadon", "Chaussures de sorcier", "Altération longue-vue"]);
+      expect(root).not.toHaveAttribute("aria-hidden");
+    });
+
+    it("leaves without a name the image of an item Data Dragon does not know", () => {
+      const root = drawIn([3089, 9999, 0, 0, 0, 0, 3364]);
+
+      expect(alts(root)).toEqual(["Coiffe de Rabadon", "", ""]);
+      expect([...root.querySelectorAll("img")].map((image) => /item\/(\d+)\.png/.exec(src(image))?.[1])).toEqual(["3089", "9999", "3364"]);
+    });
+
+    it("names the same item the same way in every slot it sits in", () => {
+      expect(alts(drawIn([3089, 3089, 0, 0, 0, 0, 3089]))).toEqual(["Coiffe de Rabadon", "Coiffe de Rabadon", "Coiffe de Rabadon"]);
+    });
+
+    it("draws the images without a name when Data Dragon gave no item", () => {
+      const root = drawIn([3089, 3020, 0, 0, 0, 0, 3363], {});
+
+      expect(alts(root)).toEqual(["", "", ""]);
+    });
+
+    it("draws the same slots as outside a list", () => {
+      const inside = drawIn([3089, 0, 0, 3135, 0, 0, 3363]);
+      const outside = draw([3089, 0, 0, 3135, 0, 0, 3363]).root;
+
+      expect([...inside.querySelectorAll("span")].map((slot) => [slot.className, itemOf(slot)])).toEqual([...outside.querySelectorAll("span")].map((slot) => [slot.className, itemOf(slot)]));
+      expect(inside.className).toBe(outside.className);
+    });
   });
 
   it("draws the items of Data Dragon in the size asked for", () => {

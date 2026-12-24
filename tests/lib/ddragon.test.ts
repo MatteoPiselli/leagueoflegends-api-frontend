@@ -3,6 +3,7 @@ import {
   championSquareUrl,
   getChampionsByKey,
   getGameVersion,
+  getItems,
   getRunes,
   getSummonerSpells,
   itemUrl,
@@ -251,6 +252,162 @@ describe("getRunes", () => {
     fetchMock.mockImplementation(answer);
 
     await expect(getRunes("16.24.1")).resolves.toEqual(new Map());
+  });
+});
+
+describe("getItems", () => {
+  const edge = {
+    name: "Lame du crépuscule de Draktharr",
+    description: "<mainText><stats><attention>+55</attention> dégâts d'attaque</stats><br><br><passive>Galvanisation</passive></mainText>",
+    gold: { base: 850, purchasable: true, total: 3000, sell: 2100 },
+  };
+  const edgeItem = {
+    name: "Lame du crépuscule de Draktharr",
+    gold: 3000,
+    text: [
+      [
+        { text: "+55", tone: "strong" },
+        { text: " dégâts d'attaque", tone: "plain" },
+      ],
+      [{ text: "Galvanisation", tone: "title" }],
+    ],
+  };
+
+  it("indexes the items by the key of their entry, with French name, full price and text read", async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        type: "item",
+        data: {
+          "6691": edge,
+          "1001": { name: "Bottes", description: "<mainText><stats><attention>+25</attention> vitesse de déplacement</stats></mainText>", gold: { base: 300, total: 300 } },
+        },
+      }),
+    );
+
+    const items = await getItems("16.24.1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/fr_FR/item.json");
+    expect(items.size).toBe(2);
+    expect(items.get(6691)).toEqual(edgeItem);
+    expect(items.get(1001)).toEqual({
+      name: "Bottes",
+      gold: 300,
+      text: [
+        [
+          { text: "+25", tone: "strong" },
+          { text: " vitesse de déplacement", tone: "plain" },
+        ],
+      ],
+    });
+  });
+
+  it.each([
+    ["no price", undefined],
+    ["a price that is nothing", null],
+    ["a price that is a number, not a table", 3000],
+    ["a price without a total", { base: 850 }],
+    ["a total that is text", { total: "3000" }],
+    ["a total under zero", { total: -50 }],
+    ["a total that is not whole", { total: 2999.5 }],
+    ["a free item", { total: 0 }],
+  ])("gives a price of 0 to an item with %s", async (_label, gold) => {
+    fetchMock.mockResolvedValue(json({ data: { "3363": { name: "Altération longue-vue", description: "", gold } } }));
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map([[3363, { name: "Altération longue-vue", gold: 0, text: [] }]]));
+  });
+
+  it.each([
+    ["no description", undefined],
+    ["a description that is nothing", null],
+    ["a description that is not text", { text: "<attention>+55</attention>" }],
+    ["an empty description", ""],
+    ["a description of tags alone", "<mainText><stats></stats><br><br></mainText>"],
+  ])("gives no text to an item with %s", async (_label, description) => {
+    fetchMock.mockResolvedValue(json({ data: { "6691": { ...edge, description } } }));
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map([[6691, { ...edgeItem, text: [] }]]));
+  });
+
+  it("gives the markup of a description as text, never as it came", async () => {
+    fetchMock.mockResolvedValue(json({ data: { "6691": { ...edge, description: "<script>alert(1)</script><img src=x onerror=alert(2)>Bonjour" } } }));
+
+    const text = (await getItems("16.24.1")).get(6691)?.text ?? [];
+
+    expect(text.flat().map((segment) => segment.text).join("")).toBe("alert(1)Bonjour");
+  });
+
+  it.each([
+    ["a key that is not a number", "abc"],
+    ["a key of zero, the empty slot", "0"],
+    ["a key under zero", "-3089"],
+    ["a key that is not whole", "3089.5"],
+    ["an empty key", ""],
+    // Numbers to JavaScript, but not the id of an item: digits only.
+    ["a key with an exponent", "1e3"],
+    ["a key in hexadecimal", "0x10"],
+    ["a key with spaces around it", " 3089 "],
+    ["a key with a sign", "+3089"],
+  ])("leaves out an entry with %s", async (_label, key) => {
+    fetchMock.mockResolvedValue(json({ data: { [key]: edge, "6691": edge } }));
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map([[6691, edgeItem]]));
+  });
+
+  it.each([
+    ["tags and a subtitle after a line break", "<rarityLegendary>Feu à volonté</rarityLegendary><br><subtitleLeft><silver>500 argent</silver></subtitleLeft>", "Feu à volonté"],
+    ["tags around it only", "<rarityMythic>Fléau de liche</rarityMythic>", "Fléau de liche"],
+    ["pieces of several tones", "Lame <attention>du</attention> roi", "Lame du roi"],
+    ["an entity", "Cœur &amp; âme", "Cœur & âme"],
+    ["spaces around it", "  Bottes  ", "Bottes"],
+    ["an empty first line", "<br>Bottes<br>de vitesse", "Bottes"],
+  ])("keeps of a name with %s the text of its first line", async (_label, name, read) => {
+    fetchMock.mockResolvedValue(json({ data: { "6691": { ...edge, name } } }));
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map([[6691, { ...edgeItem, name: read }]]));
+  });
+
+  it.each([
+    ["tags alone", "<rarityLegendary></rarityLegendary><br>"],
+    ["spaces alone", "   "],
+    ["a template left unfilled", "{{ item_name }}"],
+    ["a tag that would run something", "<img src=x onerror=alert(1)>"],
+  ])("leaves out an entry whose name is %s, and keeps the others", async (_label, name) => {
+    fetchMock.mockResolvedValue(json({ data: { "3089": { ...edge, name }, "6691": edge } }));
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map([[6691, edgeItem]]));
+  });
+
+  it("skips an entry that is not an item or has no name, and keeps the others", async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        data: {
+          "1": null,
+          "2": "x",
+          "3": [],
+          "4": 4,
+          "5": { description: edge.description, gold: edge.gold },
+          "6": { ...edge, name: "" },
+          "7": { ...edge, name: 7 },
+          "6691": edge,
+        },
+      }),
+    );
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map([[6691, edgeItem]]));
+  });
+
+  it.each([
+    ["a network failure", () => Promise.reject(new Error("offline"))],
+    ["an error status", () => Promise.resolve(json({ data: { "6691": edge } }, 503))],
+    ["an answer that is not JSON", () => Promise.resolve(new Response("<html>", { status: 200 }))],
+    ["an answer that is nothing", () => Promise.resolve(json(null))],
+    ["an answer without data", () => Promise.resolve(json({ type: "item" }))],
+    ["data that is a list", () => Promise.resolve(json({ data: [] }))],
+    ["data that is text", () => Promise.resolve(json({ data: "x" }))],
+  ])("returns an empty map on %s", async (_label, answer) => {
+    fetchMock.mockImplementation(answer);
+
+    await expect(getItems("16.24.1")).resolves.toEqual(new Map());
   });
 });
 

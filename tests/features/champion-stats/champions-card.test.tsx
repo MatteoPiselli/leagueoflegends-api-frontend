@@ -61,6 +61,43 @@ describe("ChampionsCard", () => {
     expect(screen.getByText("50 %")).toHaveClass("text-ink");
   });
 
+  it("colours the KDA of each champion by its value, and leaves the minions per minute in grey", async () => {
+    query.mockResolvedValue({
+      champions: [
+        champion(1, "Annie", { kda: 0.5 }),
+        champion(2, "Olaf", { kda: 1 }),
+        champion(3, "Galio", { kda: 2.96 }),
+        champion(4, "TwistedFate", { kda: 3 }),
+        champion(5, "XinZhao", { kda: 5 }),
+      ],
+    });
+
+    await show();
+
+    const ratios = rows().map((row) => {
+      const ratio = within(row).getByText(/KDA/);
+      return [ratio.textContent, ratio.tagName, ratio.className, ratio.parentElement?.textContent, ratio.parentElement?.className];
+    });
+    expect(ratios).toEqual([
+      ["0,5 KDA", "SPAN", "text-ink-muted", "0,5 KDA · 8,1 CS/min", "text-xs text-ink-muted"],
+      ["1,0 KDA", "SPAN", "text-ink", "1,0 KDA · 8,1 CS/min", "text-xs text-ink-muted"],
+      // 2,96 is written "3,0": the colour of the figure read.
+      ["3,0 KDA", "SPAN", "text-win","3,0 KDA · 8,1 CS/min", "text-xs text-ink-muted"],
+      ["3,0 KDA", "SPAN", "text-win", "3,0 KDA · 8,1 CS/min", "text-xs text-ink-muted"],
+      ["5,0 KDA", "SPAN", "text-gold", "5,0 KDA · 8,1 CS/min", "text-xs text-ink-muted"],
+    ]);
+  });
+
+  it("colours in gold the KDA of a champion who never died", async () => {
+    query.mockResolvedValue({ champions: [champion(4, "TwistedFate", { kda: null })] });
+
+    await show();
+
+    const ratio = screen.getByText(fr.profile.stats.perfectKda);
+    expect(ratio.className).toBe("text-gold");
+    expect(ratio.parentElement).toHaveTextContent("KDA parfait · 8,1 CS/min");
+  });
+
   it("names the queue without a count of matches", async () => {
     query.mockResolvedValue({ champions: [champion(62, "MonkeyKing")] });
 

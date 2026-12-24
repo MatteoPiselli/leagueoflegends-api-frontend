@@ -222,8 +222,10 @@ export const fr = {
       csRate: (rate: string) => `${rate}/min`,
       /** "62 % KP": share of the kills of the team the player took part in. */
       kp: (percent: string) => `${percent} KP`,
-      /** "8,0 KDA · 62 % KP". */
-      pair: (first: string, second: string) => `${first} · ${second}`,
+      /** What follows the ratio, which has its own colour: "8,0 KDA · 62 % KP". */
+      afterRatio: (kp: string) => ` · ${kp}`,
+      /** "3 000 or": the price of an item, in its tip. */
+      itemGold: (amount: string) => `${amount} or`,
       /** Before the portrait of the player facing the one of the profile, at the same post. */
       versus: "vs",
       /** The same, for a screen reader: "contre Zed". */

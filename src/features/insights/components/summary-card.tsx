@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyCard, ProblemCard, SkeletonCard } from "@/components/ui/section-state";
 import { WinLoss } from "@/components/ui/win-loss";
 import { Winrate } from "@/components/ui/winrate";
-import { formatDecimal } from "@/lib/format";
+import { formatDecimal, kdaInk } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import type { Queue } from "@/lib/queues";
 import { getInsights } from "../queries";
@@ -52,7 +52,7 @@ export async function SummaryCard({ puuid, userId, queue }: { puuid: string; use
           <Winrate value={summary.winrate} />
         </Figure>
         <Figure label={text.kda} detail={text.average(formatDecimal(summary.kills), formatDecimal(summary.deaths), formatDecimal(summary.assists))}>
-          {summary.kda === null ? text.perfectKda : formatDecimal(summary.kda)}
+          <span className={kdaInk(summary.kda)}>{summary.kda === null ? text.perfectKda : formatDecimal(summary.kda)}</span>
         </Figure>
         <Figure label={text.cs} detail={mainRole ? text.mainRole(fr.profile.roles.names[mainRole.role]) : undefined}>
           {formatDecimal(summary.csPerMinute)}

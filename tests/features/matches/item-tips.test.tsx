@@ -1,0 +1,625 @@
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import { ItemSlot, ItemTipsProvider, useItemTips } from "@/features/matches/components/item-tips";
+import { Items } from "@/features/matches/components/items";
+import type { GameItem } from "@/lib/ddragon";
+import { readItemText } from "@/lib/item-text";
+
+const VERSION = "16.24.1";
+const EDGE: GameItem = {
+  name: "Lame du crépuscule de Draktharr",
+  gold: 3000,
+  text: readItemText(
+    "<mainText><stats><attention>+55</attention> dégâts d'attaque<br><attention>10</attention> létalité</stats><br><br><passive>Galvanisation</passive><br>Infliger des dégâts déclenche <keyword>Énergisé</keyword> si l'effet est prêt.</mainText>",
+  ),
+};
+const BOOTS: GameItem = { name: "Bottes", gold: 300, text: [[{ text: "+25", tone: "strong" }, { text: " vitesse de déplacement", tone: "plain" }]] };
+// A trinket: not bought, and Data Dragon says nothing more of this one.
+const LENS: GameItem = { name: "Altération longue-vue", gold: 0, text: [] };
+const KNOWN: Record<number, GameItem> = { 6691: EDGE, 1001: BOOTS, 3363: LENS };
+
+const src = (img: Element | null) => decodeURIComponent(img?.getAttribute("src") ?? "");
+const tip = () => screen.queryByRole("tooltip");
+/** The slots of the ids given, each under a test id of its own, in a list of matches that knows `items`. */
+const drawSlots = (ids: number[], items: Record<number, GameItem> = KNOWN) =>
+  render(
+    <ItemTipsProvider version={VERSION} items={items}>
+      {ids.map((id) => (
+        <ItemSlot key={id} id={id} className="size-7">
+          <i data-testid={`slot-${id}`} />
+        </ItemSlot>
+      ))}
+    </ItemTipsProvider>,
+  );
+const slot = (id: number) => screen.getByTestId(`slot-${id}`).parentElement as HTMLElement;
+/** Puts the slot at a place of the window, which jsdom never lays out. */
+const place = (element: HTMLElement, left: number, top: number, size = 28) => {
+  element.getBoundingClientRect = () => ({ left, top, width: size, height: size, right: left + size, bottom: top + size, x: left, y: top, toJSON: () => ({}) });
+};
+
+describe("ItemSlot", () => {
+  it("draws what it is given in a slot with the classes asked for, and no tip at first", () => {
+    drawSlots([6691]);
+
+    expect(slot(6691).tagName).toBe("SPAN");
+    expect(slot(6691)).toHaveClass("size-7");
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it("shows the tip of its item while the pointer is on it", () => {
+    drawSlots([6691]);
+
+    fireEvent.pointerEnter(slot(6691));
+
+    const shown = tip() as HTMLElement;
+    expect(shown).toBeInTheDocument();
+    expect(within(shown).getByText("Lame du crépuscule de Draktharr").tagName).toBe("STRONG");
+    // Fixed to the window, and never under the pointer: it would take the item away from it.
+    expect(shown).toHaveClass("fixed", "pointer-events-none");
+
+    fireEvent.pointerLeave(slot(6691));
+
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it("writes the price of the item with its thousands apart", () => {
+    drawSlots([6691, 1001]);
+
+    fireEvent.pointerEnter(slot(6691));
+    expect(within(tip() as HTMLElement).getByText(/^3\s000 or$/)).toHaveClass("text-gold");
+
+    fireEvent.pointerEnter(slot(1001));
+    expect(within(tip() as HTMLElement).getByText("300 or")).toHaveClass("text-gold");
+  });
+
+  it("writes no price for an item that is not bought", () => {
+    drawSlots([3363]);
+
+    fireEvent.pointerEnter(slot(3363));
+
+    expect(tip()).toHaveTextContent("Altération longue-vue");
+    expect(tip()?.textContent).toBe("Altération longue-vue");
+    expect(tip()?.querySelector("p")).toBeNull();
+  });
+
+  it("writes the text of the item line by line, each piece in its tone", () => {
+    drawSlots([6691]);
+
+    fireEvent.pointerEnter(slot(6691));
+
+    const lines = [...(tip() as HTMLElement).querySelectorAll("p")];
+    expect(lines.map((line) => line.textContent)).toEqual(["+55 dégâts d'attaque", "10 létalité", "Galvanisation", "Infliger des dégâts déclenche Énergisé si l'effet est prêt."]);
+    const pieces = lines.map((line) => [...line.children].map((piece) => [piece.tagName, piece.textContent, piece.className]));
+    expect(pieces).toEqual([
+      [
+        ["SPAN", "+55", "text-gold"],
+        ["SPAN", " dégâts d'attaque", ""],
+      ],
+      [
+        ["SPAN", "10", "text-gold"],
+        ["SPAN", " létalité", ""],
+      ],
+      [["SPAN", "Galvanisation", "font-semibold text-ink"]],
+      [
+        ["SPAN", "Infliger des dégâts déclenche ", ""],
+        ["SPAN", "Énergisé", "text-gold"],
+        ["SPAN", " si l'effet est prêt.", ""],
+      ],
+    ]);
+  });
+
+  it("draws the image of the item next to its name, for the eye only", () => {
+    drawSlots([6691]);
+
+    fireEvent.pointerEnter(slot(6691));
+
+    const images = [...(tip() as HTMLElement).querySelectorAll("img")];
+    expect(images).toHaveLength(1);
+    expect(src(images[0] as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/6691.png");
+    expect(images[0]).toHaveAttribute("alt", "");
+  });
+
+  it("shows one tip at a time, the one of the last item the pointer came on", () => {
+    drawSlots([6691, 1001]);
+
+    fireEvent.pointerEnter(slot(6691));
+    fireEvent.pointerEnter(slot(1001));
+
+    expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    expect(tip()).toHaveTextContent("Bottes");
+    expect(tip()).not.toHaveTextContent("Draktharr");
+
+    fireEvent.pointerLeave(slot(1001));
+
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["an empty slot", 0],
+    ["an item Data Dragon does not know", 9999],
+  ])("shows nothing for %s", (_label, id) => {
+    drawSlots([id]);
+
+    fireEvent.pointerEnter(slot(id));
+
+    expect(tip()).not.toBeInTheDocument();
+    expect(() => fireEvent.pointerLeave(slot(id))).not.toThrow();
+  });
+
+  it("shows nothing when Data Dragon gave no item at all", () => {
+    drawSlots([6691], {});
+
+    fireEvent.pointerEnter(slot(6691));
+
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  describe("what takes the tip away", () => {
+    it("takes it away when the page scrolls, wherever it does", () => {
+      const { container } = drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+      fireEvent.scroll(window);
+      expect(tip()).not.toBeInTheDocument();
+
+      // A scroll does not bubble: the one of a block inside the page is still heard.
+      fireEvent.pointerEnter(slot(6691));
+      expect(tip()).toBeInTheDocument();
+      fireEvent.scroll(container);
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("takes it away when the window changes size", () => {
+      drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+      fireEvent(window, new Event("resize"));
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("shows it again when the pointer comes back", () => {
+      drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+      fireEvent.scroll(window);
+      fireEvent.pointerEnter(slot(6691));
+
+      expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+    });
+
+    it("listens to the window only while a tip is shown", () => {
+      const add = jest.spyOn(window, "addEventListener");
+      const remove = jest.spyOn(window, "removeEventListener");
+      const heard = (spy: jest.SpyInstance) =>
+        spy.mock.calls
+          .map(([type]) => type as string)
+          .filter((type) => ["scroll", "resize", "pointerdown"].includes(type))
+          .sort();
+      const { unmount } = drawSlots([6691]);
+      expect(heard(add)).toEqual([]);
+
+      fireEvent.pointerEnter(slot(6691));
+      expect(heard(add)).toEqual(["pointerdown", "resize", "scroll"]);
+      expect(heard(remove)).toEqual([]);
+
+      fireEvent.pointerLeave(slot(6691));
+      expect(heard(remove)).toEqual(["pointerdown", "resize", "scroll"]);
+
+      // A list that goes away with its tip shown leaves nothing behind.
+      fireEvent.pointerEnter(slot(6691));
+      unmount();
+      expect(heard(remove)).toEqual(["pointerdown", "pointerdown", "resize", "resize", "scroll", "scroll"]);
+      // What is taken away is what was set.
+      const listeners = (spy: jest.SpyInstance) => spy.mock.calls.filter(([type]) => type === "pointerdown").map(([, listener]) => listener as unknown);
+      expect(listeners(remove)).toEqual(listeners(add));
+      add.mockRestore();
+      remove.mockRestore();
+    });
+
+    it("hears no touch once the tip is gone", () => {
+      drawSlots([6691]);
+
+      fireEvent.pointerEnter(slot(6691));
+      fireEvent.pointerLeave(slot(6691));
+
+      expect(() => fireEvent.pointerDown(document.body)).not.toThrow();
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("takes it away when its slot goes away, the list staying", () => {
+      const list = (ids: number[]) => (
+        <ItemTipsProvider version={VERSION} items={KNOWN}>
+          {ids.map((id) => (
+            <ItemSlot key={id} id={id}>
+              <i data-testid={`slot-${id}`} />
+            </ItemSlot>
+          ))}
+        </ItemTipsProvider>
+      );
+      const { rerender } = render(list([6691, 1001]));
+      fireEvent.pointerEnter(slot(6691));
+      expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+
+      // Its match is folded: no pointer ever leaves a slot that is no longer there.
+      rerender(list([1001]));
+
+      expect(tip()).not.toBeInTheDocument();
+      // The slots left still show theirs.
+      fireEvent.pointerEnter(slot(1001));
+      expect(tip()).toHaveTextContent("Bottes");
+    });
+  });
+
+  describe("under a finger", () => {
+    // jsdom has no PointerEvent: the kind of pointer is written on the event, where React reads it.
+    const touch = "touch";
+    const sent = (event: Event, pointerType: string) => Object.defineProperty(event, "pointerType", { value: pointerType });
+    const enter = (target: Element, pointerType: string) => fireEvent(target, sent(createEvent.pointerOver(target), pointerType));
+    const leave = (target: Element, pointerType: string) => fireEvent(target, sent(createEvent.pointerOut(target), pointerType));
+    const down = (target: Element | Window, pointerType: string) => fireEvent(target, sent(createEvent.pointerDown(target), pointerType));
+
+    it("keeps the tip when the finger leaves the item", () => {
+      drawSlots([6691]);
+
+      enter(slot(6691), touch);
+      leave(slot(6691), touch);
+
+      expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+    });
+
+    it("takes it away at a touch elsewhere than on an item", () => {
+      const { container } = drawSlots([6691]);
+      enter(slot(6691), touch);
+      leave(slot(6691), touch);
+
+      down(container, touch);
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["the page", () => document.body],
+      ["the document", () => document.documentElement],
+    ])("takes it away at a touch on %s", (_label, target) => {
+      drawSlots([6691]);
+      enter(slot(6691), touch);
+
+      down(target(), touch);
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("takes it away at a touch on the window itself, which is no element", () => {
+      drawSlots([6691]);
+      enter(slot(6691), touch);
+
+      down(window, touch);
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("keeps it at a touch on an item: its own slot, what the slot holds, or another slot", () => {
+      drawSlots([6691, 1001]);
+      enter(slot(6691), touch);
+      leave(slot(6691), touch);
+
+      down(slot(6691), touch);
+      expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+
+      down(screen.getByTestId("slot-6691"), touch);
+      expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+
+      // The touch on another item does not close: the pointer coming on it shows its own tip.
+      down(slot(1001), touch);
+      expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+      enter(slot(1001), touch);
+      expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+      expect(tip()).toHaveTextContent("Bottes");
+    });
+
+    it("marks each slot as one, empty or not", () => {
+      drawSlots([6691, 0]);
+      expect(slot(6691)).toHaveAttribute("data-item-slot");
+      expect(slot(0)).toHaveAttribute("data-item-slot");
+    });
+
+    it.each([["mouse"], ["pen"]])("takes the tip away when a pointer of the kind %s leaves the item", (pointerType) => {
+      drawSlots([6691]);
+
+      enter(slot(6691), pointerType);
+      expect(tip()).toBeInTheDocument();
+      leave(slot(6691), pointerType);
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("takes away with the mouse the tip a finger left", () => {
+      drawSlots([6691]);
+      enter(slot(6691), touch);
+      leave(slot(6691), touch);
+
+      enter(slot(6691), "mouse");
+      leave(slot(6691), "mouse");
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+  });
+
+  describe("place of the tip", () => {
+    // The window of jsdom: 1024 by 768. It lays nothing out: the height of the card is given here.
+    const measured = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    const narrow = window.innerWidth;
+    const low = window.innerHeight;
+    let height = 0;
+    /** How the card stood each time it was measured. */
+    let seen: string[] = [];
+
+    beforeEach(() => {
+      height = 200;
+      seen = [];
+      Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+        configurable: true,
+        get(this: HTMLElement) {
+          if (this.getAttribute("role") === "tooltip") seen.push(this.style.visibility);
+          return height;
+        },
+      });
+    });
+
+    afterEach(() => {
+      if (measured) Object.defineProperty(HTMLElement.prototype, "offsetHeight", measured);
+      window.innerWidth = narrow;
+      window.innerHeight = low;
+    });
+
+    const placed = () => {
+      const { left, width, top, bottom, visibility } = (tip() as HTMLElement).style;
+      return { left, width, top, bottom, visibility };
+    };
+
+    it("sets it above its item when it fits there, centred on it", () => {
+      expect([window.innerWidth, window.innerHeight]).toEqual([1024, 768]);
+      drawSlots([6691]);
+      place(slot(6691), 500, 600);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      // 288 wide around the middle of the item, its foot 8 px over the item: 600 - 8 - 200.
+      expect(placed()).toEqual({ left: "370px", width: "288px", top: "392px", bottom: "", visibility: "" });
+    });
+
+    it("sets it under its item when it does not fit above", () => {
+      drawSlots([6691]);
+      place(slot(6691), 500, 100);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      // 8 px under the foot of the item: 100 + 28 + 8.
+      expect(placed()).toEqual({ left: "370px", width: "288px", top: "136px", bottom: "", visibility: "" });
+    });
+
+    it.each([
+      // 216 - 8 - 200 leaves the 8 px of the edge; one less does not.
+      ["above, against the edge, an item it just fits over", 216, "8px"],
+      ["under an item it misses by one pixel", 215, `${215 + 28 + 8}px`],
+    ])("sets it %s", (_label, at, top) => {
+      drawSlots([6691]);
+      place(slot(6691), 500, at);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      expect(placed().top).toBe(top);
+    });
+
+    it.each([
+      // Neither above (600 - 8 - 700) nor under (636 + 700): the foot of the window holds it.
+      ["a card that fits on neither side", 700, 600, `${768 - 700 - 8}px`],
+      ["a card under an item at the foot of the window", 200, 150, "186px"],
+      ["a card under an item lower than it can go", 400, 380, `${768 - 400 - 8}px`],
+      ["a card taller than the window", 800, 600, "8px"],
+      ["a card as tall as the window", 768, 10, "8px"],
+    ])("keeps %s inside the window", (_label, tall, at, top) => {
+      height = tall;
+      drawSlots([6691]);
+      place(slot(6691), 500, at);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      expect(placed().top).toBe(top);
+    });
+
+    it("goes by the height of the window as it is", () => {
+      window.innerHeight = 400;
+      drawSlots([6691]);
+      place(slot(6691), 500, 190);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      // Under its item it would end at 426: 400 - 200 - 8.
+      expect(placed().top).toBe("192px");
+    });
+
+    it("is hidden while it is measured, and shown once placed", () => {
+      drawSlots([6691]);
+      place(slot(6691), 500, 600);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      expect(seen).toEqual(["hidden"]);
+      expect(tip()).toBeVisible();
+      expect(placed().visibility).toBe("");
+    });
+
+    it("places it again for the next item, by the height of its own card", () => {
+      drawSlots([6691, 1001]);
+      place(slot(6691), 500, 600);
+      place(slot(1001), 100, 300);
+
+      fireEvent.pointerEnter(slot(6691));
+      expect(placed()).toMatchObject({ left: "370px", top: "392px" });
+
+      height = 60;
+      fireEvent.pointerEnter(slot(1001));
+
+      // 100 + 14 - 144 would leave the window: the left edge holds it. Above: 300 - 8 - 60.
+      expect(placed()).toMatchObject({ left: "8px", top: "232px", visibility: "" });
+    });
+
+    it.each([
+      // 288 at most, and never wider than the window less 8 px on each side.
+      ["a window of 300", 300, 150, "284px", "8px"],
+      ["a window of 320", 320, 0, "288px", "8px"],
+      ["a window of 320, the item at its right edge", 320, 290, "288px", "24px"],
+      ["a window of 200", 200, 60, "184px", "8px"],
+    ])("is never wider than %s", (_label, wide, at, width, left) => {
+      window.innerWidth = wide;
+      drawSlots([6691]);
+      place(slot(6691), at, 600);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      expect(placed()).toMatchObject({ width, left });
+    });
+
+    it.each([
+      ["the left edge", 2, "8px"],
+      ["the right edge", 1010, `${1024 - 288 - 8}px`],
+    ])("keeps it inside the window for an item at %s", (_label, at, left) => {
+      expect(window.innerWidth).toBe(1024);
+      drawSlots([6691]);
+      place(slot(6691), at, 100);
+
+      fireEvent.pointerEnter(slot(6691));
+
+      expect((tip() as HTMLElement).style.left).toBe(left);
+    });
+  });
+
+  describe("text of an item that is not of the game", () => {
+    const hostile: GameItem = {
+      name: "<img src=x onerror=alert(1)>",
+      gold: 1,
+      text: readItemText("<script>alert(1)</script><br><img src=x onerror=alert(2)>après<br>&lt;script&gt;alert(3)&lt;/script&gt;<br><a href='javascript:alert(4)'>clic</a>"),
+    };
+
+    it("writes it as text: nothing of it becomes an element of the page", () => {
+      drawSlots([1], { 1: hostile });
+
+      fireEvent.pointerEnter(slot(1));
+
+      const shown = tip() as HTMLElement;
+      expect(shown.querySelector("script, a, iframe, [onerror], [href]")).toBeNull();
+      // The one image is the one of the item, from Data Dragon.
+      expect([...shown.querySelectorAll("img")].map(src)).toEqual([expect.stringContaining("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/1.png")]);
+      expect(within(shown).getByText("<img src=x onerror=alert(1)>").tagName).toBe("STRONG");
+      expect([...shown.querySelectorAll("p")].map((line) => line.textContent)).toEqual(["alert(1)", "après", "<script>alert(3)</script>", "clic"]);
+      // Elements of the tip only: the lines, and their pieces.
+      expect(new Set([...shown.querySelectorAll("*")].map((element) => element.tagName))).toEqual(new Set(["DIV", "IMG", "STRONG", "SPAN", "P"]));
+    });
+  });
+});
+
+describe("useItemTips", () => {
+  function Probe({ id }: { id: number }) {
+    const tips = useItemTips();
+    return <output>{tips === null ? "aucune liste" : (tips.find(id)?.name ?? "inconnu")}</output>;
+  }
+
+  it("is nothing outside a list of matches", () => {
+    render(<Probe id={6691} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("aucune liste");
+  });
+
+  it("finds in a list what Data Dragon says of an item, and nothing of one it does not know", () => {
+    render(
+      <ItemTipsProvider version={VERSION} items={KNOWN}>
+        <Probe id={6691} />
+        <Probe id={0} />
+        <Probe id={9999} />
+      </ItemTipsProvider>,
+    );
+
+    expect(screen.getAllByRole("status").map((probe) => probe.textContent)).toEqual(["Lame du crépuscule de Draktharr", "inconnu", "inconnu"]);
+  });
+});
+
+describe("outside a list of matches", () => {
+  it("draws a slot that shows no tip, without an error", () => {
+    render(
+      <ItemSlot id={6691} className="size-7">
+        <i data-testid="slot-6691" />
+      </ItemSlot>,
+    );
+
+    expect(slot(6691)).toHaveClass("size-7");
+    expect(() => {
+      fireEvent.pointerEnter(slot(6691));
+      fireEvent.pointerLeave(slot(6691));
+    }).not.toThrow();
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it("draws the items without a tip, without an error", () => {
+    const { container } = render(<Items version={VERSION} items={[6691, 1001, 0, 0, 0, 0, 3363]} size="row" />);
+
+    const images = [...container.querySelectorAll("img")];
+    expect(images).toHaveLength(3);
+    for (const image of images) {
+      fireEvent.pointerEnter(image.parentElement as HTMLElement);
+      expect(tip()).not.toBeInTheDocument();
+      fireEvent.pointerLeave(image.parentElement as HTMLElement);
+    }
+  });
+});
+
+describe("Items in a list of matches", () => {
+  const draw = (items: number[]) => {
+    const { container } = render(
+      <ItemTipsProvider version={VERSION} items={KNOWN}>
+        <Items version={VERSION} items={items} size="row" />
+      </ItemTipsProvider>,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    const grid = root.firstElementChild as HTMLElement;
+    return { root, slots: [...grid.children, ...[...root.children].slice(1)] as HTMLElement[] };
+  };
+
+  it("shows the tip of the item under the pointer, in the grid and for the trinket", () => {
+    const { slots } = draw([6691, 1001, 0, 0, 0, 0, 3363]);
+    expect(slots).toHaveLength(7);
+
+    fireEvent.pointerEnter(slots[0] as HTMLElement);
+    expect(tip()).toHaveTextContent("Lame du crépuscule de Draktharr");
+
+    fireEvent.pointerLeave(slots[0] as HTMLElement);
+    fireEvent.pointerEnter(slots[1] as HTMLElement);
+    expect(tip()).toHaveTextContent("Bottes");
+
+    fireEvent.pointerLeave(slots[1] as HTMLElement);
+    fireEvent.pointerEnter(slots[6] as HTMLElement);
+    expect(tip()).toHaveTextContent("Altération longue-vue");
+
+    fireEvent.pointerLeave(slots[6] as HTMLElement);
+    expect(tip()).not.toBeInTheDocument();
+  });
+
+  it("shows nothing for an empty slot, nor for an item Data Dragon does not know", () => {
+    const { slots } = draw([9999, 0, 0, 0, 0, 0, 0]);
+
+    for (const one of slots) {
+      fireEvent.pointerEnter(one);
+      expect(tip()).not.toBeInTheDocument();
+    }
+  });
+
+  it("draws the tip outside the items, at the end of the list", () => {
+    const { root, slots } = draw([6691, 0, 0, 0, 0, 0, 3363]);
+
+    fireEvent.pointerEnter(slots[0] as HTMLElement);
+
+    // A row cuts what overflows it: the tip is not one of its children.
+    expect(root).not.toContainElement(tip());
+    expect(root.nextElementSibling).toBe(tip());
+  });
+});
