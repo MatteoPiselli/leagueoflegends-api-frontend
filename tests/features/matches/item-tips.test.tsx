@@ -3,7 +3,7 @@ import { ItemSlot, ItemTipsProvider, useItemTips } from "@/features/matches/comp
 import { Items } from "@/features/matches/components/items";
 import { statIconsUrl } from "@/lib/cdragon";
 import type { GameItem } from "@/lib/ddragon";
-import { readItemText } from "@/lib/item-text";
+import { readItemText, type TextTone } from "@/lib/item-text";
 
 const VERSION = "16.24.1";
 const EDGE: GameItem = {
@@ -110,6 +110,42 @@ describe("ItemSlot", () => {
         ["SPAN", " si l'effet est prêt.", ""],
       ],
     ]);
+  });
+
+  it.each<[TextTone, string]>([
+    ["physical", "text-stat-physical"],
+    ["lethal", "text-stat-lethal"],
+    ["ability", "text-stat-magic"],
+    ["magic", "text-stat-mana"],
+    ["health", "text-stat-health"],
+    ["pale", "text-stat-pale"],
+    ["strong", "text-gold"],
+    ["title", "font-semibold text-ink"],
+    ["plain", ""],
+  ])("writes a piece in the %s tone with the classes %j", (tone, classes) => {
+    drawSlots([1], { 1: { name: "Objet", gold: 1, text: [[{ text: "Inflige ", tone: "plain" }, { text: "des dégâts", tone }, { text: " en plus.", tone: "plain" }]] } });
+
+    fireEvent.pointerEnter(slot(1));
+
+    const [line] = [...(tip() as HTMLElement).querySelectorAll("p")];
+    expect([...(line?.children ?? [])].map((piece) => [piece.tagName, piece.textContent, piece.className])).toEqual([
+      ["SPAN", "Inflige ", ""],
+      ["SPAN", "des dégâts", classes],
+      ["SPAN", " en plus.", ""],
+    ]);
+  });
+
+  it("writes in the colour of its subject the text Data Dragon marks with it, and keeps the gold for the rest", () => {
+    const text = readItemText("Inflige <physicalDamage>40 pts de dégâts physiques</physicalDamage> et <magicDamage>20 pts de dégâts magiques</magicDamage>, puis <status>ralentit</status>.");
+    drawSlots([1], { 1: { name: "Objet", gold: 1, text } });
+
+    fireEvent.pointerEnter(slot(1));
+
+    const within_ = within(tip() as HTMLElement);
+    expect(within_.getByText("40 pts de dégâts physiques")).toHaveClass("text-stat-physical");
+    expect(within_.getByText("40 pts de dégâts physiques")).not.toHaveClass("text-gold");
+    expect(within_.getByText("20 pts de dégâts magiques")).toHaveClass("text-stat-mana");
+    expect(within_.getByText("ralentit")).toHaveClass("text-gold");
   });
 
   describe("line of statistic", () => {

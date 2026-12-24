@@ -1,4 +1,4 @@
-import { readItemText, type ItemLine, type ItemSegment } from "@/lib/item-text";
+import { readItemText, type ItemLine, type ItemSegment, type TextTone } from "@/lib/item-text";
 
 const plain = (text: string): ItemSegment => ({ text, tone: "plain" });
 const strong = (text: string): ItemSegment => ({ text, tone: "strong" });
@@ -69,12 +69,47 @@ describe("readItemText", () => {
       expect(readItemText(`<${tag}>Galvanisation</${tag}> : la suite`)).toEqual([[title("Galvanisation"), plain(" : la suite")]]);
     });
 
-    it.each([["attention"], ["keyword"], ["physicalDamage"], ["magicDamage"], ["trueDamage"], ["scaleAP"], ["scaleAD"], ["healing"], ["status"], ["speed"], ["inconnue"]])(
-      "reads <%s>, as any other tag, as a figure or a keyword",
-      (tag) => {
-        expect(readItemText(`Inflige <${tag}>40</${tag}> en plus`)).toEqual([[plain("Inflige "), strong("40"), plain(" en plus")]]);
-      },
-    );
+    it.each([["attention"], ["keyword"], ["status"], ["constructor"], ["toString"], ["inconnue"]])("reads <%s>, as any other tag, as a figure or a keyword", (tag) => {
+      expect(readItemText(`Inflige <${tag}>40</${tag}> en plus`)).toEqual([[plain("Inflige "), strong("40"), plain(" en plus")]]);
+    });
+
+    it.each<[string, TextTone]>([
+      ["physicalDamage", "physical"],
+      ["scaleAD", "physical"],
+      ["armorPen", "lethal"],
+      ["scaleLethality", "lethal"],
+      ["scaleCrit", "lethal"],
+      ["lifesteal", "lethal"],
+      ["omnivamp", "lethal"],
+      ["scaleAP", "ability"],
+      ["magicDamage", "magic"],
+      ["scaleMana", "magic"],
+      ["scaleMR", "magic"],
+      ["healing", "health"],
+      ["health", "health"],
+      ["scaleHealth", "health"],
+      ["trueDamage", "pale"],
+      ["shield", "pale"],
+      ["speed", "pale"],
+      ["ms", "pale"],
+    ])("reads <%s> in the tone of what it speaks of: %s", (tag, tone) => {
+      expect(readItemText(`Inflige <${tag}>40 pts de dégâts</${tag}> en plus`)).toEqual([[plain("Inflige "), { text: "40 pts de dégâts", tone }, plain(" en plus")]]);
+    });
+
+    it("reads the tag of a subject whatever its case", () => {
+      expect(readItemText("<PHYSICALDAMAGE>un</physicaldamage> <ScaleAp>deux</SCALEAP> <magicdamage>trois</MagicDamage>")).toEqual([
+        [{ text: "un", tone: "physical" }, plain(" "), { text: "deux", tone: "ability" }, plain(" "), { text: "trois", tone: "magic" }],
+      ]);
+    });
+
+    it("keeps apart the neighbours of two subjects, and gives a figure inside a subject its own tone", () => {
+      expect(readItemText("<physicalDamage>un</physicalDamage><magicDamage>deux</magicDamage><scaleAD>trois</scaleAD>")).toEqual([
+        [{ text: "un", tone: "physical" }, { text: "deux", tone: "magic" }, { text: "trois", tone: "physical" }],
+      ]);
+      expect(readItemText("<physicalDamage><attention>40</attention> pts de dégâts physiques</physicalDamage>")).toEqual([
+        [strong("40"), { text: " pts de dégâts physiques", tone: "physical" }],
+      ]);
+    });
 
     it("reads the tags whatever their case", () => {
       expect(readItemText("<MAINTEXT><Stats><ATTENTION>+55</Attention> dégâts</STATS><BR><Passive>Galvanisation</PASSIVE><LI><KeyWord>Énergisé</keyword></maintext>")).toEqual([
@@ -223,7 +258,7 @@ describe("readItemText", () => {
       ["<passive><img src=x onerror=alert(1)>Nom</passive>"],
       ["</script><br><script"],
       ["<mainText><stats><attention>+55</attention></stats>"],
-    ])("gives of %s nothing but text and one of the three tones", (description) => {
+    ])("gives of %s nothing but text and one of the three tones that are of no subject", (description) => {
       const lines = readItemText(description);
 
       for (const line of lines) {

@@ -4,7 +4,7 @@ import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
-import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, runeUrl, type GameIcon, type GameItem } from "@/lib/ddragon";
+import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, runeUrl, spellUrl, type GameIcon, type GameItem } from "@/lib/ddragon";
 import { formatDecimal, formatDuration, formatPercent, formatSigned, kdaInk } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
@@ -48,11 +48,11 @@ type RowContext = {
   lookups: Lookups;
 };
 
-/** A rune of the row, in a slot as tall as an item; the slot stays, empty, for a rune Data Dragon does not name. */
-function Rune({ icon, inset }: { icon: GameIcon | undefined; inset?: boolean }) {
+/** A summoner spell or a rune of the row, in a slot as tall as an item; the slot stays, empty, for one Data Dragon does not name. */
+function Slot({ icon, url, round, inset }: { icon: GameIcon | undefined; url: string | undefined; round?: boolean; inset?: boolean }) {
   return (
-    <span className="block size-7 overflow-hidden rounded-full bg-canvas">
-      {icon ? <Image src={runeUrl(icon.image)} alt={icon.name} title={icon.name} width={28} height={28} sizes="28px" className={cn("size-full", inset && "p-1")} /> : null}
+    <span className={cn("block size-7 overflow-hidden bg-canvas", round ? "rounded-full" : "rounded-md")}>
+      {icon && url ? <Image src={url} alt={icon.name} title={icon.name} width={28} height={28} sizes="28px" className={cn("size-full", inset && "p-1")} /> : null}
     </span>
   );
 }
@@ -70,6 +70,7 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
   const kp = me && match.players ? killParticipation(me, match.players) : null;
   const opponent = me && match.players ? opponentOf(me, match.players) : null;
   const opponentChampion = opponent ? lookups.champions.get(opponent.championId) : undefined;
+  const spells = me ? me.summonerSpells.map((id) => lookups.spells.get(id)) : [];
   const keystone = me && lookups.runes.get(me.keystone);
   const secondary = me && lookups.runes.get(me.secondaryStyle);
   const row = (
@@ -96,13 +97,22 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
         <span>{text.cs(match.cs)}</span>
         <span className="text-ink-muted">{text.csRate(formatDecimal(csPerMinute(match.cs, match.durationSeconds)))}</span>
       </div>
-      {/* One block: on a narrow screen the runes go to the next line with the items. */}
-      <div className="flex shrink-0 items-center gap-2">
-        {keystone || secondary ? (
-          <div className="flex shrink-0 flex-col gap-1">
-            <Rune icon={keystone} />
-            {/* The emblem of a tree fills its file: a little room keeps it the size of a keystone. */}
-            <Rune icon={secondary} inset />
+      {/* One block: on a narrow screen the spells and the runes go to the next line with the items. */}
+      <div className="flex shrink-0 items-center gap-3">
+        {me ? (
+          <div className="flex shrink-0 gap-1">
+            <div className="flex flex-col gap-1">
+              {spells.map((spell, slot) => (
+                <Slot key={slot} icon={spell} url={spell && spellUrl(version, spell.image)} />
+              ))}
+            </div>
+            {keystone || secondary ? (
+              <div className="flex flex-col gap-1">
+                <Slot icon={keystone} url={keystone && runeUrl(keystone.image)} round />
+                {/* The emblem of a tree fills its file: a little room keeps it the size of a keystone. */}
+                <Slot icon={secondary} url={secondary && runeUrl(secondary.image)} round inset />
+              </div>
+            ) : null}
           </div>
         ) : null}
         <Items version={version} items={match.items} size="row" />

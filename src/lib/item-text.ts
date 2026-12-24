@@ -2,8 +2,11 @@
 // (`<attention>`, `<passive>`, `<br>`…). Read here into plain lines of toned text, so that
 // nothing of that markup is ever given to the browser as HTML.
 
-/** How a piece of text stands out: not at all, as a figure or a keyword, or as the name of an effect. */
-export type TextTone = "plain" | "strong" | "title";
+/**
+ * How a piece of text stands out: not at all, as a figure or a keyword, as the name of an effect,
+ * or in the colour the game gives to what it speaks of (physical damage, health, mana…).
+ */
+export type TextTone = "plain" | "strong" | "title" | "physical" | "lethal" | "ability" | "magic" | "health" | "pale";
 export type ItemSegment = { text: string; tone: TextTone };
 export type ItemLine = ItemSegment[];
 
@@ -21,8 +24,30 @@ const decode = (text: string) => text.replace(/&(?:nbsp|amp|lt|gt|quot|#39);/g, 
 const MAX_LENGTH = 4_000;
 const MAX_LINES = 24;
 
-/** Any other tag marks a figure or a keyword (`<attention>`, `<physicalDamage>`, `<scaleAP>`…). */
-const toneOf = (tag: string): TextTone | null => (STRUCTURE.has(tag) ? null : TITLES.has(tag) ? "title" : "strong");
+/** Tags that say what their text speaks of, with the tone of that subject. */
+const SUBJECTS: Record<string, TextTone> = {
+  physicaldamage: "physical",
+  scalead: "physical",
+  armorpen: "lethal",
+  scalelethality: "lethal",
+  scalecrit: "lethal",
+  lifesteal: "lethal",
+  omnivamp: "lethal",
+  scaleap: "ability",
+  magicdamage: "magic",
+  scalemana: "magic",
+  scalemr: "magic",
+  healing: "health",
+  health: "health",
+  scalehealth: "health",
+  truedamage: "pale",
+  shield: "pale",
+  speed: "pale",
+  ms: "pale",
+};
+
+/** Any other tag marks a figure or a keyword (`<attention>`, `<keyword>`, `<status>`…). */
+const toneOf = (tag: string): TextTone | null => (STRUCTURE.has(tag) ? null : TITLES.has(tag) ? "title" : Object.hasOwn(SUBJECTS, tag) ? SUBJECTS[tag]! : "strong");
 
 /** The lines of a description, empty ones left out, each cut into pieces of one tone. */
 export function readItemText(description: string): ItemLine[] {
