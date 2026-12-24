@@ -42,3 +42,4 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-24 | Profil, à la demande de Matteo : KDA coloré en quatre paliers partout où il s'affiche ; infobulle complète des objets au survol, d'après Data Dragon | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-24 | Ligne de match : runes à gauche des objets ; infobulle d'objet : icône du jeu et couleur par statistique (planche du client, version fixe) | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-24 | Ligne de match : sorts d'invocateur à gauche des runes ; infobulle d'objet : passages colorés selon leur sujet (balises de Data Dragon) | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-24 | Couverture des tests mesurée sur `src/` hors fichiers de types, avec quatre seuils globaux deux points sous la mesure ; la CI lance `yarn test:coverage` et échoue si la couverture recule | [architecture.md](../docs/architecture.md) |
