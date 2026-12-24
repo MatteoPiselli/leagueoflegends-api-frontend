@@ -72,7 +72,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
       - [x] CS par minute et « % KP » (ligne de match et détail)
       - [x] Rang de chaque joueur sous son nom : action serveur au premier dépliage, lu sur `GET /api/matches/:matchId/ranks` (backend : PR liée)
       - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
-    - [ ] Retours de Matteo sur la ligne de match (2026-12-24)
+    - [x] Retours de Matteo sur la ligne de match (2026-12-24) — [PR #41](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/41), CI et preview Vercel verts
       - [x] Score de vision retiré, CS par minute sous les CS
       - [x] LP du match sur une plaque sombre ; portrait du vis-à-vis direct entre les objets et le bouton
       - [x] Bilan du jour : victoires sur fond bleu, défaites sur fond rouge, LP sur fond bleu ou rouge selon leur signe
