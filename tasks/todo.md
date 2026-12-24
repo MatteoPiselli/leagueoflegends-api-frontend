@@ -95,7 +95,7 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
     - [x] Sorts et runes dans l'infobulle (icône et nom), au survol et au doigt
     - [x] Textes passés au humaniser, liste avant/après dans le compte rendu
     - [x] Tests, docs, essai téléphone et ordinateur, revue
-13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
+13. [x] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2 — [PR #54](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/54)
     - [x] Couverture mesurée sur `src/` (`yarn test:coverage`), seuils globaux dans `jest.config.mjs`, vérifiés par la CI (2026-12-24) — [PR #51](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/51)
     - [x] Passe finale sur les tests (2026-12-24) : 1 384 tests, squelettes et petites branches couverts, six tests qui ne prouvaient rien corrigés, deux tests qui dépendaient de l'ordre réparés, seuils relevés à 96 / 97 / 97 / 97
     - [x] Preview Vercel fermée : sans session, l'accueil, un profil, `/admin` et `/connexion` renvoient vers la connexion Vercel (vérifié le 2026-12-24 sur la preview de `refonte`) ; derrière, l'app renvoie elle-même vers `/connexion` (tests de `proxy` et essai local)
