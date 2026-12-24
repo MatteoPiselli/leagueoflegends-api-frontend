@@ -128,5 +128,5 @@ Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée
 - Écarts avec le plan du 2026-12-21, tous décidés par Matteo : pas de lien magique par e-mail (Discord seul) ; esport par Leaguepedia seule, sans direct ni classement ; pas de « Copier le lien du match » ; pas de relevé automatique des LP (LP d'un match seulement quand il est certain, total par groupe de matchs) ; « Charger plus de matchs » ajouté (10 par clic, 100 au plus).
 - Ajouts venus des retours : emblèmes et icônes du jeu, vis-à-vis, runes et sorts sur la ligne de match, infobulle des objets, code couleur du KDA.
 - Non vérifié : le toucher sur un vrai téléphone ; `/admin` à l'écran sur téléphone ; la connexion Discord de bout en bout par quelqu'un d'autre que Matteo.
-- Reste ouvert pour Matteo : son avis sur l'accueil (arrêt 2) ; un seul mot ou deux pour « match » et « partie » ; les icônes devinées de l'omnivampirisme et de la régénération de PV.
+- Réponses de Matteo du 2026-12-24 : un seul mot, « match », à la place de « partie » ; icônes de l'omnivampirisme et de la régénération de PV validées. L'arrêt 2 (accueil) est clos : ses retours sur l'accueil sont faits (PR #16 à #18 et #21).
 - La phase 3 (bascule vers `main`) ne démarre que sur sa demande.

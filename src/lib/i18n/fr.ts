@@ -152,7 +152,7 @@ export const fr = {
       names: { matchs: "Matchs", champions: "Champions", maitrises: "Maîtrises" },
     },
     stats: {
-      games: (count: number) => `${count} ${count > 1 ? "parties" : "partie"}`,
+      games: (count: number) => `${count} ${count > 1 ? "matchs" : "match"}`,
       record: (wins: number, losses: number) => `${wins} V · ${losses} D`,
       recordSpoken: (wins: number, losses: number) => `${wins} ${wins > 1 ? "victoires" : "victoire"}, ${losses} ${losses > 1 ? "défaites" : "défaite"}`,
       kda: (kda: string) => `${kda} KDA`,
@@ -193,7 +193,7 @@ export const fr = {
     playedWith: {
       title: "Joué avec",
       empty: "Personne n'a joué deux fois avec ce joueur sur ces matchs.",
-      together: (count: number) => `${count} parties ensemble`,
+      together: (count: number) => `${count} matchs ensemble`,
     },
     summary: {
       title: "Résumé",
@@ -215,7 +215,7 @@ export const fr = {
     matches: {
       title: "Matchs",
       empty: "Aucun match récent dans cette file.",
-      results: { win: "Victoire", loss: "Défaite", remake: "Partie annulée" },
+      results: { win: "Victoire", loss: "Défaite", remake: "Match annulé" },
       lp: (change: string) => `${change} LP`,
       /** Why some ranked matches show no LP. */
       lpNote: "Les LP d'un match ne s'affichent que s'ils sont certains\u00a0: un seul match classé entre deux mises à jour. Avec plusieurs matchs, seul le total du jour est connu.",

@@ -63,11 +63,11 @@ describe("RolesCard", () => {
     expect(query).toHaveBeenCalledWith(PUUID, "all", USER);
     expect(screen.getByText("Toutes files")).toBeInTheDocument();
     expect(rows(fr.profile.roles.title).map((row) => row.textContent)).toEqual([
-      "Mid14 parties57\u00a0%",
-      "Top3 parties67\u00a0%",
-      "Support1 partie0\u00a0%",
-      "Jungle0 partie–",
-      "ADC0 partie–",
+      "Mid14 matchs57\u00a0%",
+      "Top3 matchs67\u00a0%",
+      "Support1 match0\u00a0%",
+      "Jungle0 match–",
+      "ADC0 match–",
     ]);
     // 18 games have a post: the bars share those, not the 20 matches.
     expect([...container.querySelectorAll<HTMLElement>(".bg-share")].map((bar) => bar.style.width)).toEqual([`${(14 / 18) * 100}%`, `${(3 / 18) * 100}%`, `${(1 / 18) * 100}%`, "0%", "0%"]);
@@ -107,9 +107,9 @@ describe("PlayedWithCard", () => {
     expect(screen.getByText("Solo/Duo")).toBeInTheDocument();
     const links = within(screen.getByRole("region", { name: fr.profile.playedWith.title })).getAllByRole("link");
     expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
-      [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "Lumière #FR18 parties ensemble63\u00a0%5 V · 3 D5 victoires, 3 défaites"],
+      [`/summoner/${encodeURIComponent("Lumière-FR1")}`, "Lumière #FR18 matchs ensemble63\u00a0%5 V · 3 D5 victoires, 3 défaites"],
       // No icon in any shared match: the initial stands for it.
-      ["/summoner/Mid%20Or%20Feed-2468", "MMid Or Feed #24685 parties ensemble40\u00a0%2 V · 3 D2 victoires, 3 défaites"],
+      ["/summoner/Mid%20Or%20Feed-2468", "MMid Or Feed #24685 matchs ensemble40\u00a0%2 V · 3 D2 victoires, 3 défaites"],
     ]);
     expect(src(links[0]?.querySelector("img"))).toContain("/cdn/16.24.1/img/profileicon/4568.png");
     expect(links[1]?.querySelector("img")).not.toBeInTheDocument();
@@ -124,7 +124,7 @@ describe("PlayedWithCard", () => {
 
     const card = screen.getByRole("region", { name: fr.profile.playedWith.title });
     expect(within(card).getByText("Toutes files")).toBeInTheDocument();
-    expect(card).not.toHaveTextContent(/\d+ matchs?/);
+    expect(within(card).getByText("Toutes files")).toHaveTextContent(/^Toutes files$/);
   });
 
   it("names a teammate the search would refuse, without a link", async () => {
