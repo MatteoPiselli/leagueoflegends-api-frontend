@@ -2,10 +2,13 @@
 
 import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { STAT_ICONS, statIconsUrl } from "@/lib/cdragon";
 import { itemUrl, type GameItem } from "@/lib/ddragon";
 import { formatWhole } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
-import type { TextTone } from "@/lib/item-text";
+import { readItemStat } from "@/lib/item-stats";
+import type { ItemLine, TextTone } from "@/lib/item-text";
 
 /** Width of a tip, and the room kept between it and the edges of the window or its item. */
 const WIDTH = 288;
@@ -26,6 +29,43 @@ const Context = createContext<ItemTips | null>(null);
 
 /** The tips of the list this item is drawn in; `null` outside one: the item is then drawn alone. */
 export const useItemTips = () => useContext(Context);
+
+const STAT_ICON = 16;
+// The drawing, not its cell, fills the 16 px.
+const SHEET = STAT_ICON / STAT_ICONS.drawing;
+
+/** A line of the tip: a statistic the game has an icon for, drawn with it, or the text as it is. */
+function Line({ line }: { line: ItemLine }) {
+  const stat = readItemStat(line);
+  if (!stat) {
+    return (
+      <p>
+        {line.map((segment, part) => (
+          <span key={part} className={TONES[segment.tone]}>
+            {segment.text}
+          </span>
+        ))}
+      </p>
+    );
+  }
+  const [column, row] = stat.icon;
+  return (
+    <p className="flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className="size-4 shrink-0 bg-no-repeat"
+        style={{
+          backgroundImage: `url(${statIconsUrl})`,
+          backgroundSize: `${STAT_ICONS.width * SHEET}px ${STAT_ICONS.height * SHEET}px`,
+          backgroundPosition: `${-column * STAT_ICONS.cell * SHEET}px ${-row * STAT_ICONS.cell * SHEET}px`,
+        }}
+      />
+      <span>
+        <strong className={cn("font-semibold", stat.ink)}>{stat.figure}</strong> {stat.label}
+      </span>
+    </p>
+  );
+}
 
 /** Marks a slot, so that a touch on one is told from a touch elsewhere. */
 const SLOT = "data-item-slot";
@@ -63,13 +103,7 @@ function Tip({ shown, version }: { shown: Shown; version: string }) {
       {item.text.length > 0 ? (
         <div className="flex flex-col gap-1">
           {item.text.map((line, index) => (
-            <p key={index}>
-              {line.map((segment, part) => (
-                <span key={part} className={TONES[segment.tone]}>
-                  {segment.text}
-                </span>
-              ))}
-            </p>
+            <Line key={index} line={line} />
           ))}
         </div>
       ) : null}

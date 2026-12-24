@@ -31,3 +31,12 @@ export function masteryCrestUrl(level: number): string {
 export function rankCrestUrl(emblem: RankEmblem): string {
   return `${CDN}/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/${emblem}.svg`;
 }
+
+/** On the sheet of `statIconsUrl`: the side of a cell, of the drawing in its top left corner, and the size of the sheet. */
+export const STAT_ICONS = { cell: 24, drawing: 20, width: 256, height: 512 } as const;
+
+/**
+ * The sheet of small icons the game client sets in its texts (statistics, currencies…), in cells
+ * of 24 px. Tied to one patch: where an icon sits on the sheet may change with a later one.
+ */
+export const statIconsUrl = "https://raw.communitydragon.org/16.24/game/assets/ux/fonts/texticons.png";

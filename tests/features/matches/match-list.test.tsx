@@ -377,7 +377,7 @@ describe("MatchList", () => {
       expect(row.querySelector("img")).toHaveAttribute("width", "40");
       expect(row.querySelectorAll(".size-10")).toHaveLength(2);
       // After the champion of the player and the three items, and before the button that unfolds the row.
-      expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+)\.png/.exec(image)?.[1])).toEqual(["champion/MonkeyKing", "item/3089", "item/3020", "item/3363", "champion/Zed"]);
+      expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+|Electrocute)\.png/.exec(image)?.[1])).toEqual(["champion/MonkeyKing", "Electrocute", "item/3089", "item/3020", "item/3363", "champion/Zed"]);
       expect((name as HTMLElement).compareDocumentPosition(toggleOf(row) as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // Outside the button, whose name stays the one of the match.
       expect(toggleOf(row)).not.toContainElement(name);
@@ -671,6 +671,158 @@ describe("MatchList", () => {
     expect(images.slice(1).map((image) => /item\/(\d+)\.png/.exec(image)?.[1])).toEqual(["3089", "3020", "3363"]);
   });
 
+  describe("runes of the player", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    const ELECTROCUTE = { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" };
+    const SORCERY = { name: "Sorcellerie", image: "perk-images/Styles/7202_Sorcery.png" };
+    const PRECISION = { name: "Précision", image: "perk-images/Styles/7201_Precision.png" };
+    /** The player of the profile among the ten, with these runes or those of the others. */
+    const withMe = (over: Parameters<typeof player>[0] = {}) => tenPlayers({ 7: { puuid: PUUID, win: false, ...over } });
+    /** The two slots of the runes of a row, the keystone first, or none. */
+    const runeSlots = (row: HTMLElement) => [...row.querySelectorAll<HTMLElement>("span.size-7.rounded-full")];
+
+    beforeEach(() => {
+      jest.mocked(getRunes).mockResolvedValue(new Map([[8112, ELECTROCUTE], [8200, SORCERY], [8000, PRECISION]]));
+    });
+
+    it("draws the keystone and the secondary tree of the player of the profile, named in French", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      const slots = runeSlots(row);
+      expect(slots).toHaveLength(2);
+      const [keystone, tree] = slots.map((one) => one.querySelector("img") as HTMLImageElement);
+      expect(keystone).toHaveAttribute("alt", "Électrocution");
+      expect(keystone).toHaveAttribute("title", "Électrocution");
+      expect(src(keystone as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png");
+      expect(tree).toHaveAttribute("alt", "Sorcellerie");
+      expect(tree).toHaveAttribute("title", "Sorcellerie");
+      expect(src(tree as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7202_Sorcery.png");
+      // A screen reader has both by their name.
+      expect(within(row).getByRole("img", { name: "Électrocution" })).toBe(keystone);
+      expect(within(row).getByRole("img", { name: "Sorcellerie" })).toBe(tree);
+      expect(getRunes).toHaveBeenCalledWith("16.24.1");
+    });
+
+    it("draws them one over the other, as tall as an item, the emblem of the tree with a little room", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+
+      await show();
+
+      const [keystone, tree] = runeSlots(rows()[0] as HTMLElement) as [HTMLElement, HTMLElement];
+      expect(keystone.parentElement).toBe(tree.parentElement);
+      expect(keystone.parentElement).toHaveClass("flex", "flex-col", "shrink-0");
+      expect(keystone.parentElement?.children).toHaveLength(2);
+      for (const image of [keystone, tree].map((one) => one.querySelector("img"))) {
+        expect(image).toHaveAttribute("width", "28");
+        expect(image).toHaveAttribute("height", "28");
+      }
+      expect(keystone.querySelector("img")).not.toHaveClass("p-1");
+      expect(tree.querySelector("img")).toHaveClass("p-1");
+    });
+
+    it("draws them on the left of the items, after the champion and the figures of the player", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+|Electrocute|7202_Sorcery)\.png/.exec(image)?.[1])).toEqual([
+        "champion/MonkeyKing",
+        "Electrocute",
+        "7202_Sorcery",
+        "item/3089",
+        "item/3020",
+        "item/3363",
+      ]);
+      const block = runeSlots(row)[0]?.parentElement as HTMLElement;
+      const items = (row.querySelector("[data-item-slot]") as HTMLElement).closest(".grid")?.parentElement as HTMLElement;
+      // Just before the items, in the same line of the row.
+      expect(block.nextElementSibling).toBe(items);
+      expect(within(row).getByText(fr.profile.matches.cs(231)).compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("draws the runes of the player of the profile, not those of another player of the match", async () => {
+      const players = tenPlayers({ 0: { keystone: 8000, secondaryStyle: 8000 }, 7: { puuid: PUUID, win: false, keystone: 8112, secondaryStyle: 8000 } });
+      listed([match("a", at, { win: false, players })]);
+
+      await show();
+
+      expect(runeSlots(rows()[0] as HTMLElement).map((one) => one.querySelector("img")?.getAttribute("alt"))).toEqual(["Électrocution", "Précision"]);
+    });
+
+    it("draws the runes of each row from its own match", async () => {
+      listed([match("a", at, { win: false, players: withMe() }), match("b", at, { win: false, players: withMe({ keystone: 8000, secondaryStyle: 8112 }) })]);
+
+      await show();
+
+      expect(rows().map((row) => runeSlots(row).map((one) => one.querySelector("img")?.getAttribute("alt")))).toEqual([
+        ["Électrocution", "Sorcellerie"],
+        ["Précision", "Électrocution"],
+      ]);
+    });
+
+    it.each([
+      ["the keystone", { keystone: 9999 }, [null, "Sorcellerie"]],
+      ["the secondary tree", { secondaryStyle: 9999 }, ["Électrocution", null]],
+    ])("keeps both slots, one empty, when Data Dragon knows one rune of the two but not %s", async (_label, runes, names) => {
+      listed([match("a", at, { win: false, players: withMe(runes) })]);
+
+      await show();
+
+      const slots = runeSlots(rows()[0] as HTMLElement);
+      expect(slots).toHaveLength(2);
+      expect(slots.map((one) => one.querySelector("img")?.getAttribute("alt") ?? null)).toEqual(names);
+      for (const [index, name] of names.entries()) if (name === null) expect(slots[index]).toBeEmptyDOMElement();
+    });
+
+    it.each<[string, Parameters<typeof player>[0], Map<number, { name: string; image: string }> | null]>([
+      ["the match was played in a mode without runes", { keystone: 0, secondaryStyle: 0 }, null],
+      ["Data Dragon knows neither of the two", { keystone: 9999, secondaryStyle: 9998 }, null],
+      ["Data Dragon gave no rune at all", {}, new Map()],
+    ])("draws no slot at all, and keeps the items, when %s", async (_label, runes, known) => {
+      if (known) jest.mocked(getRunes).mockResolvedValue(known);
+      listed([match("a", at, { win: false, players: withMe(runes) })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      expect(runeSlots(row)).toHaveLength(0);
+      expect(row.querySelector(".rounded-full")).toBeNull();
+      expect([...row.querySelectorAll("img")].map(src).some((image) => image.includes("perk-images"))).toBe(false);
+      // The items stay where they are, alone in the block they share with the runes.
+      expect([...row.querySelectorAll("img")].map(src).filter((image) => image.includes("/img/item/"))).toHaveLength(3);
+      const items = (row.querySelector("[data-item-slot]") as HTMLElement).closest(".grid")?.parentElement as HTMLElement;
+      expect(items.previousElementSibling).toBeNull();
+    });
+
+    it.each<[string, MatchRow["players"]]>([
+      ["the players of the match could not be read", null],
+      ["the player of the profile is not among them", tenPlayers()],
+    ])("draws no rune and no slot when %s", async (_label, players) => {
+      listed([match("a", at, { players })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      expect(runeSlots(row)).toHaveLength(0);
+      expect(row.querySelector(".rounded-full")).toBeNull();
+      expect(within(row).queryByRole("img", { name: "Électrocution" })).not.toBeInTheDocument();
+      expect([...row.querySelectorAll("img")].map(src).some((image) => image.includes("perk-images"))).toBe(false);
+      expect([...row.querySelectorAll("img")].map(src).filter((image) => image.includes("/img/item/"))).toHaveLength(3);
+    });
+
+    it("draws the runes of a remake as well", async () => {
+      listed([match("a", at, { remake: true, players: withMe() })]);
+
+      await show();
+
+      expect(runeSlots(rows()[0] as HTMLElement).map((one) => one.querySelector("img")?.getAttribute("alt"))).toEqual(["Électrocution", "Sorcellerie"]);
+    });
+  });
+
   describe("items of Data Dragon", () => {
     const at = "2026-12-23T10:00:00.000Z";
     const tip = () => screen.queryByRole("tooltip");
@@ -716,8 +868,9 @@ describe("MatchList", () => {
       const shown = tip() as HTMLElement;
       expect(within(shown).getByText("Coiffe de Rabadon")).toBeInTheDocument();
       expect(within(shown).getByText(/^3\s600 or$/)).toBeInTheDocument();
-      expect(within(shown).getByText("+120")).toHaveClass("text-gold");
-      expect(shown.querySelector("p")?.textContent).toBe("+120 puissance");
+      // A statistic the game has an icon for: the figure takes the colour of the icon.
+      expect(within(shown).getByText("120")).toHaveClass("text-stat-magic");
+      expect(shown.querySelector("p")?.textContent).toBe("120 puissance");
       expect(src(shown.querySelector("img") as Element)).toContain("/cdn/16.24.1/img/item/3089.png");
 
       fireEvent.pointerLeave(slot);
@@ -958,7 +1111,9 @@ describe("MatchList", () => {
       expect(within(row as HTMLElement).getAllByRole("list").map((team) => within(team).getAllByRole("listitem").length)).toEqual([5, 5]);
       expect(within(row as HTMLElement).getByText("Moi").closest("li")).toHaveClass("bg-self");
       expect(within(row as HTMLElement).getAllByRole("img", { name: "Saut éclair" })).toHaveLength(10);
-      expect(within(row as HTMLElement).getAllByRole("img", { name: "Électrocution" })).toHaveLength(10);
+      // One for each player of the detail, and the one of the row itself.
+      expect(within(row as HTMLElement).getAllByRole("list").flatMap((team) => within(team).getAllByRole("img", { name: "Électrocution" }))).toHaveLength(10);
+      expect(within(row as HTMLElement).getAllByRole("img", { name: "Électrocution" })).toHaveLength(11);
       expect(getSummonerSpells).toHaveBeenCalledWith("16.24.1");
       expect(getRunes).toHaveBeenCalledWith("16.24.1");
       // Its data came with the list.
