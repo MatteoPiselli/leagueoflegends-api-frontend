@@ -153,7 +153,7 @@ describe("MatchList", () => {
 
     await show();
 
-    expect(within(list()).getByRole("heading", { level: 3 }).parentElement?.textContent).toBe("Aujourd'hui1 V1 D1 victoire, 1 défaite+3 LP");
+    expect(within(list()).getByRole("heading", { level: 3 }).parentElement?.textContent).toBe("Aujourd'hui1 Victoire1 Défaite+3 LP");
     expect(within(list()).getAllByRole("listitem").map((row) => row.textContent?.includes("LP"))).toEqual([false, false]);
   });
 
@@ -169,8 +169,8 @@ describe("MatchList", () => {
 
     expect(query).toHaveBeenCalledWith(PUUID, "all", 20, USER);
     expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent)).toEqual([
-      "Aujourd'hui1 V1 D1 victoire, 1 défaite+4 LP",
-      "Hier1 V0 D1 victoire, 0 défaite",
+      "Aujourd'hui1 Victoire1 Défaite+4 LP",
+      "Hier1 Victoire0 Défaite",
       // A day of remakes only has no record.
       "20 décembre",
     ]);
@@ -197,29 +197,29 @@ describe("MatchList", () => {
     const WON = "bg-win/15 text-win";
     const LOST = "bg-loss/15 text-loss";
 
-    it("writes the wins on blue and the losses on red, and says both in words to a screen reader", async () => {
+    it("writes the wins on blue and the losses on red, in words that a screen reader reads too", async () => {
       listed([match("a", at(23, 10), { queueId: 400 }), match("b", at(23, 9), { queueId: 400 }), match("c", at(23, 8), { queueId: 400 }), match("d", at(22), { queueId: 400, win: false }), match("e", at(22, 9), { queueId: 400, win: false })]);
 
       await show();
 
       const [today, yesterday] = records();
       expect(today?.map(({ text, hidden }) => [text, hidden])).toEqual([
-        ["3 V", true],
-        // A day without a loss still writes its zero, on red.
-        ["0 D", true],
-        ["3 victoires, 0 défaite", false],
+        // Plural above one only.
+        ["3 Victoires", false],
+        // A day without a loss still writes its zero, on red, in the singular.
+        ["0 Défaite", false],
       ]);
       expect(yesterday?.map(({ text, hidden }) => [text, hidden])).toEqual([
-        ["0 V", true],
-        ["2 D", true],
-        ["0 victoire, 2 défaites", false],
+        ["0 Victoire", false],
+        ["2 Défaites", false],
       ]);
+      // The words on the plates are all there is: no second wording for a screen reader next to them.
+      expect(list().querySelector("h3 + span .sr-only")).toBeNull();
       for (const day of [today, yesterday]) {
         expect(day?.[0]?.classes).toContain(WON);
         expect(day?.[0]?.classes).not.toContain("loss");
         expect(day?.[1]?.classes).toContain(LOST);
         expect(day?.[1]?.classes).not.toContain("win");
-        expect(day?.[2]?.classes).toBe("sr-only");
       }
     });
 
@@ -239,14 +239,14 @@ describe("MatchList", () => {
 
       const lp = records().map((day) => day.at(-1));
       expect(lp.map((plate) => plate?.text)).toEqual(["+4 LP", "\u221226 LP", "0 LP"]);
-      // Read aloud, unlike the two letters of the record.
+      // Read aloud, like the words of the record.
       expect(lp.map((plate) => plate?.hidden)).toEqual([false, false, false]);
       expect(lp[0]?.classes).toContain(WON);
       expect(lp[1]?.classes).toContain(LOST);
       expect(lp[1]?.classes).not.toContain("win");
       expect(lp[2]?.classes).toContain("bg-raised");
       expect(lp[2]?.classes).not.toMatch(/win|loss/);
-      expect(records().map((day) => day.length)).toEqual([4, 4, 4]);
+      expect(records().map((day) => day.length)).toEqual([3, 3, 3]);
     });
 
     it("writes the LP that a group of matches lost together on red", async () => {
@@ -270,8 +270,8 @@ describe("MatchList", () => {
       await show();
 
       expect(records().map((day) => day.map(({ text }) => text))).toEqual([
-        ["1 V", "1 D", "1 victoire, 1 défaite"],
-        ["1 V", "0 D", "1 victoire, 0 défaite"],
+        ["1 Victoire", "1 Défaite"],
+        ["1 Victoire", "0 Défaite"],
       ]);
       expect(within(list()).getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent?.includes("LP"))).toEqual([false, false]);
     });
@@ -285,7 +285,7 @@ describe("MatchList", () => {
       expect(today?.parentElement?.textContent).toBe("Aujourd'hui");
       expect(today?.nextElementSibling).toBeNull();
       // A remake of another day takes nothing from the record of this one.
-      expect(yesterday?.parentElement?.textContent).toBe("Hier0 V1 D0 victoire, 1 défaite\u221218 LP");
+      expect(yesterday?.parentElement?.textContent).toBe("Hier0 Victoire1 Défaite\u221218 LP");
     });
   });
 
@@ -365,7 +365,11 @@ describe("MatchList", () => {
       expect(versus).toHaveAttribute("aria-hidden", "true");
       expect(portrait).toHaveAttribute("aria-hidden", "true");
       expect(src(portrait?.querySelector("img") as Element)).toContain("/cdn/16.24.1/img/champion/Zed.png");
-      expect(portrait?.querySelector("img")).toHaveAttribute("width", "32");
+      // As large as the portrait of the player of the profile, the first of the row.
+      expect(portrait?.querySelector("img")).toHaveAttribute("width", "40");
+      expect(portrait).toHaveClass("size-10", "rounded-[10px]");
+      expect(row.querySelector("img")).toHaveAttribute("width", "40");
+      expect(row.querySelectorAll(".size-10")).toHaveLength(2);
       // After the champion of the player and the three items, and before the button that unfolds the row.
       expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+)\.png/.exec(image)?.[1])).toEqual(["champion/MonkeyKing", "item/3089", "item/3020", "item/3363", "champion/Zed"]);
       expect((name as HTMLElement).compareDocumentPosition(toggleOf(row) as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -439,7 +443,7 @@ describe("MatchList", () => {
       expect(within(row).queryByText("vs")).not.toBeInTheDocument();
       // The champion of the player alone: no second portrait, no empty frame of one either.
       expect(portraits(row)).toHaveLength(1);
-      expect(row.querySelectorAll(".size-8")).toHaveLength(0);
+      expect(row.querySelectorAll(".size-10")).toHaveLength(1);
       expect(row).toHaveTextContent("9 / 2 / 7");
     });
 
