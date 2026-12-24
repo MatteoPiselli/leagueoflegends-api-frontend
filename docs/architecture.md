@@ -84,7 +84,7 @@ flowchart LR
 - Pas de page ni de lien pour un match : son détail se déplie dans la liste du profil.
 - Session Auth.js de 30 jours, sans base de données côté Next. L'accès est revérifié auprès du backend à la connexion, puis au plus une fois toutes les 2 minutes : un accès retiré ou expiré est coupé en 2 minutes au pire (une heure si le backend est en panne). Détail dans « Connexion et accès ».
 - Aucune variable d'environnement n'est préfixée par `NEXT_PUBLIC_`. L'URL du backend est dans `BACKEND_URL`.
-- Les tests vivent dans `tests/`, écrits dans la même PR que le code testé. La CI lance lint, typage, tests et build.
+- Les tests vivent dans `tests/`, écrits dans la même PR que le code testé. La CI lance lint, typage, tests avec seuils de couverture et build.
 
 ### Connexion et accès
 
@@ -247,6 +247,8 @@ sequenceDiagram
 
 Deux projets Jest : les fichiers `.test.ts` tournent dans Node (code serveur), les `.test.tsx` dans jsdom (composants). Un test qui a besoin du DOM s'appelle `.test.tsx`, même sans JSX. Jest ne sait pas rendre un Server Component `async` : la logique à tester vit dans `queries.ts`, `actions.ts` et des composants synchrones, et les pages `async` restent minces.
 
+La couverture se mesure avec `yarn test:coverage`, sur tout `src/` sauf les fichiers de types (`types.ts`, `*.d.ts`). `jest.config.mjs` porte quatre seuils globaux : instructions 95 %, branches 94 %, fonctions 94 %, lignes 96 %. Ils sont posés deux points sous la mesure du 2026-12-24 (97,49 / 96,18 / 96,10 / 98,24), et la CI échoue si la couverture passe sous l'un d'eux. Quand la couverture monte, les seuils se relèvent à la main.
+
 ### Versions et Node
 
 Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9 : ESLint 10 tire une dépendance qui exige Node 22.18, et le poste de développement est en 22.14. TypeScript reste en 6.0 : `eslint-config-next` 16.5 n'accepte pas TypeScript 7.
@@ -291,6 +293,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-24 : Rangs des joueurs d'un match lus par une action serveur au premier dépliage, pas avec la liste : jusqu'à dix lectures chez Riot par match, à ne payer que pour un match réellement ouvert. KP et CS par minute calculés sur le serveur Next à partir des joueurs déjà reçus.
 
 - 2026-12-24 : Infobulle des objets : description de Data Dragon lue en segments de texte sur le serveur plutôt qu'injectée en HTML ; une table d'objets par liste, limitée aux objets affichés ; une seule infobulle en position fixe, au survol et au toucher, sans arrêt de tabulation par objet.
+- 2026-12-24 : Couverture mesurée sur tout `src/` hors fichiers de types, `fr.ts` compris : ses fonctions de pluriel et de repli sont de la logique. Seuils globaux seulement, deux points sous la mesure, sans seuil par dossier : `src/app` n'a que 87 % de lignes couvertes, à cause de trois fichiers sans test (`layout.tsx`, `error.tsx`, la route Auth.js) que la passe finale traitera. La CI lance `yarn test:coverage` à la place de `yarn test`, en un seul passage.
 
 - 2026-12-24 : Onglet du profil sur téléphone dans l'adresse (`?onglet=`) plutôt que dans un état côté client : rendu serveur, lien partageable, même mécanisme que la file et la longueur de la liste. Les panneaux masqués restent dans la page.
 

@@ -30,6 +30,14 @@ const [server, components] = await Promise.all([
 /** @type {import('jest').Config} */
 const config = {
   projects: [server, components],
+  // Type-only files have nothing to run. fr.ts stays in: its plural and fallback helpers are logic.
+  collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/*.d.ts", "!src/**/types.ts"],
+  coverageReporters: ["text"],
+  // Measured on 2026-12-24: statements 97.49, branches 96.18, functions 96.10, lines 98.24.
+  // Each floor sits two points under the rounded-down figure; raise them when coverage rises.
+  coverageThreshold: {
+    global: { statements: 95, branches: 94, functions: 94, lines: 96 },
+  },
 };
 
 export default config;
