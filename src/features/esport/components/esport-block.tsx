@@ -20,7 +20,7 @@ function Frame({ league, children }: { league: LeagueKey; children: ReactNode })
   return (
     <section aria-labelledby={titleId} className="mx-auto flex w-full max-w-310 flex-col gap-5 px-4 pt-10 pb-12 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 id={titleId} className="font-display text-[28px] leading-tight font-bold">
+        <h2 id={titleId} className="font-display text-[22px] leading-tight font-semibold">
           {fr.esport.title}
         </h2>
         <LeaguePicker current={league} />
@@ -54,7 +54,7 @@ function Upcoming({ matches }: { matches: Match[] }) {
                 key={match.id}
                 match={match}
                 when={<span className="text-[13px] font-semibold text-ink-secondary">{formatHour(match.startTime)}</span>}
-                middle={match.bestOf ? <span className="text-xs font-bold text-ink-muted">{fr.esport.bestOf(match.bestOf)}</span> : null}
+                middle={match.bestOf ? <span className="text-xs font-semibold text-ink-muted">{fr.esport.bestOf(match.bestOf)}</span> : null}
               />
             ))}
           </ul>
@@ -74,7 +74,7 @@ function Results({ matches }: { matches: Match[] }) {
             match={match}
             when={formatShortDay(match.startTime)}
             middle={
-              <strong className="font-display text-[17px] font-bold">
+              <strong className="font-display text-lg font-semibold">
                 {fr.esport.score(match.teams[0].gameWins, match.teams[1].gameWins)}
               </strong>
             }

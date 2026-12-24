@@ -24,11 +24,14 @@ export function EmptyCard({ title, aside, children }: { title: string; aside?: R
   );
 }
 
-/** The card of a section that is loading. `row` sizes one of its rows, e.g. `h-11`; `loading` names what is awaited when it is not the title. */
+/**
+ * The card of a section that is loading. `row` sizes one of its rows, e.g. `h-11`; `loading` names what is awaited when it is
+ * not the title. The rows are spaced like those of the lists they stand for: the card keeps its height when the list arrives.
+ */
 export function SkeletonCard({ title, rows, row, loading = title }: { title: string; rows: number; row: string; loading?: string }) {
   return (
     <Card title={title}>
-      <div role="status" className="flex flex-col gap-2.5">
+      <div role="status" className="flex flex-col gap-1">
         <span className="sr-only">{fr.profile.stats.loading(loading)}</span>
         {Array.from({ length: rows }, (_, index) => (
           <Skeleton key={index} className={row} />

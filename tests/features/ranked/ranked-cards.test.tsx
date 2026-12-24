@@ -23,16 +23,17 @@ describe("RankedCards", () => {
 
     expect(query).toHaveBeenCalledWith(PUUID, USER);
     const solo = card(fr.profile.ranked.solo);
-    expect(solo.getByText("Diamant II · 64 LP")).toBeInTheDocument();
+    expect(solo.getByRole("strong")).toHaveTextContent(/^Diamant II · 64 LP$/);
     expect(emblem(fr.profile.ranked.solo)).toContain("/images/diamond.png");
     expect(solo.getByText("142 V · 121 D")).toBeInTheDocument();
     expect(solo.getByText("142 victoires, 121 défaites")).toHaveClass("sr-only");
+    // The share of wins is written; no bar draws it.
     expect(solo.getByText(/· 54 %/)).toBeInTheDocument();
-    // The bar is as wide as the share of wins.
-    expect(container.querySelector(".bg-win")).toHaveStyle({ width: `${(142 / 263) * 100}%` });
+    expect(container.querySelector(".bg-win, .bg-track")).not.toBeInTheDocument();
+    expect(container.querySelector("[style*='width']")).not.toBeInTheDocument();
 
     const flex = card(fr.profile.ranked.flex);
-    expect(flex.getByText("Platine I · 12 LP")).toBeInTheDocument();
+    expect(flex.getByRole("strong")).toHaveTextContent(/^Platine I · 12 LP$/);
     expect(flex.getByText("18 V · 14 D")).toBeInTheDocument();
     expect(emblem(fr.profile.ranked.flex)).toContain("/images/platinum.png");
   });
@@ -42,9 +43,31 @@ describe("RankedCards", () => {
 
     await show();
 
-    expect(card(fr.profile.ranked.solo).getByText("Grand Maître · 512 LP")).toBeInTheDocument();
+    expect(card(fr.profile.ranked.solo).getByRole("strong")).toHaveTextContent(/^Grand Maître · 512 LP$/);
     expect(emblem(fr.profile.ranked.solo)).toContain("/images/grandmaster.png");
     expect(card(fr.profile.ranked.solo).getByText("1 victoire, 0 défaite")).toBeInTheDocument();
+  });
+
+  it("on a phone, puts the two cards side by side, the emblem above the rank and the LP under it", async () => {
+    query.mockResolvedValue({ solo: { tier: "GRANDMASTER", division: null, lp: 1234, wins: 1, losses: 0 }, flex: diamond });
+
+    const { container } = await show();
+
+    expect(container.firstElementChild).toHaveClass("grid", "grid-cols-2", "lg:grid-cols-1");
+    for (const name of [fr.profile.ranked.solo, fr.profile.ranked.flex]) {
+      const rank = card(name).getByRole("strong");
+      // The rank and the LP are two lines there, without the dot that joins them on a wide screen.
+      expect(rank).toHaveClass("max-sm:flex", "max-sm:flex-col");
+      expect([...rank.children].map((part) => [part.textContent, part.className])).toEqual([
+        [name === fr.profile.ranked.solo ? "Grand Maître" : "Diamant II", ""],
+        [" · ", "max-sm:hidden"],
+        [name === fr.profile.ranked.solo ? "1234 LP" : "64 LP", ""],
+      ]);
+      expect(rank.closest(".max-sm\\:flex-col.items-center")).toContainElement(screen.getByRole("region", { name }).querySelector("img"));
+    }
+    // Side by side, the two cards space their title and their content the same way.
+    const gaps = [fr.profile.ranked.solo, fr.profile.ranked.flex].map((name) => screen.getByRole("region", { name }).className.match(/\bgap-\S+/g));
+    expect(gaps).toEqual([["gap-3"], ["gap-3"]]);
   });
 
   it("says when the player is not placed in a queue", async () => {

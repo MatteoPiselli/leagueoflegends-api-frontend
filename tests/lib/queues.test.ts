@@ -1,4 +1,6 @@
-import { matchesFromParam, queueFromParam, queueHref } from "@/lib/queues";
+import { matchesFromParam, profileHref, queueFromParam, tabFromParam } from "@/lib/queues";
+
+const PATH = "/summoner/Kazuya-EUW";
 
 describe("queueFromParam", () => {
   it.each([
@@ -15,10 +17,35 @@ describe("queueFromParam", () => {
   });
 });
 
-describe("queueHref", () => {
+describe("tabFromParam", () => {
+  it.each([
+    ["matchs", "matchs"],
+    ["champions", "champions"],
+    ["maitrises", "maitrises"],
+    [undefined, "matchs"],
+    ["Champions", "matchs"],
+    ["maîtrises", "matchs"],
+    ["apercu", "matchs"],
+    [["champions", "maitrises"], "matchs"],
+  ])("reads %p as %s", (value, tab) => {
+    expect(tabFromParam(value)).toBe(tab);
+  });
+});
+
+describe("profileHref", () => {
   it("leaves the address bare for all the queues, and names any other", () => {
-    expect(queueHref("/summoner/Kazuya-EUW", "all")).toBe("/summoner/Kazuya-EUW");
-    expect(queueHref("/summoner/Kazuya-EUW", "flex")).toBe("/summoner/Kazuya-EUW?file=flex");
+    expect(profileHref(PATH, { queue: "all", tab: "matchs" })).toBe(PATH);
+    expect(profileHref(PATH, { queue: "flex", tab: "matchs" })).toBe(`${PATH}?file=flex`);
+  });
+
+  it("names the tab only when it is not the one of the matches", () => {
+    expect(profileHref(PATH, { queue: "all", tab: "champions" })).toBe(`${PATH}?onglet=champions`);
+    expect(profileHref(PATH, { queue: "all", tab: "maitrises" })).toBe(`${PATH}?onglet=maitrises`);
+  });
+
+  it("carries the queue, the length and the tab together", () => {
+    expect(profileHref(PATH, { queue: "solo", tab: "champions", matches: 30 })).toBe(`${PATH}?file=solo&matchs=30&onglet=champions`);
+    expect(profileHref(PATH, { queue: "solo", tab: "matchs", matches: 20 })).toBe(`${PATH}?file=solo`);
   });
 });
 
@@ -43,8 +70,8 @@ describe("length of the list of matches", () => {
   });
 
   it("writes the length in the address only when it is not the default", () => {
-    expect(queueHref("/summoner/Kazuya-EUW", "all", 20)).toBe("/summoner/Kazuya-EUW");
-    expect(queueHref("/summoner/Kazuya-EUW", "all", 30)).toBe("/summoner/Kazuya-EUW?matchs=30");
-    expect(queueHref("/summoner/Kazuya-EUW", "solo", 30)).toBe("/summoner/Kazuya-EUW?file=solo&matchs=30");
+    expect(profileHref(PATH, { queue: "all", tab: "matchs", matches: 20 })).toBe(PATH);
+    expect(profileHref(PATH, { queue: "all", tab: "matchs", matches: 30 })).toBe(`${PATH}?matchs=30`);
+    expect(profileHref(PATH, { queue: "solo", tab: "matchs", matches: 30 })).toBe(`${PATH}?file=solo&matchs=30`);
   });
 });

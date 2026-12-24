@@ -51,7 +51,7 @@ export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCa
           const known = champions.get(champion.championId);
           return (
             <li key={champion.championId} className="flex min-h-11 items-center gap-3">
-              <ChampionIcon version={version} championId={known?.id ?? champion.championName} size={40} className="size-10 rounded-[10px]" />
+              <ChampionIcon version={version} championId={known?.id ?? champion.championName} size={40} className="size-10" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate font-semibold">{known?.name ?? champion.championName}</strong>
                 <span className="text-xs text-ink-muted">

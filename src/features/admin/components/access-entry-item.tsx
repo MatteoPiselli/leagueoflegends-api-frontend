@@ -36,12 +36,13 @@ export function AccessEntryItem({ entry }: { entry: AccessEntry }) {
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-3">
         <Avatar name={entry.name} url={entry.avatarUrl} />
-        <div className="min-w-0 flex-1">
+        {/* Wide enough for a name: the two buttons of the confirmation go to the next line on a phone. */}
+        <div className="min-w-0 flex-[1_1_9rem]">
           <p className="truncate font-semibold text-ink">{entry.name}</p>
           <p className="text-sm text-ink-muted">{expiry(entry)}</p>
         </div>
         {confirming ? (
-          <form action={action} className="flex flex-wrap items-center gap-2">
+          <form action={action} className="flex flex-wrap items-center gap-2 max-sm:w-full">
             <input type="hidden" name="id" value={entry.id} />
             <Button type="submit" disabled={pending} aria-label={text.confirmName(entry.name)}>
               {text.confirm}

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { Team } from "../types";
 
-const PIXELS = 30;
+const PIXELS = 32;
 
 /** "Karmine Corp" → "KC", "Fnatic" → "FNA". */
 function initials(name: string): string {
@@ -27,7 +27,7 @@ export function TeamBadge({ team }: { team: Pick<Team, "name" | "code" | "image"
   return (
     <span
       aria-hidden="true"
-      className={cn("flex size-7.5 shrink-0 items-center justify-center text-[10px] font-bold", !logo && "overflow-hidden rounded-lg bg-line-strong")}
+      className={cn("flex size-8 shrink-0 items-center justify-center text-xs font-semibold", !logo && "overflow-hidden rounded-lg bg-line-strong")}
     >
       {logo ? (
         <Image

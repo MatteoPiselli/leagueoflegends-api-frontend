@@ -4,26 +4,17 @@ import { ChampionIcon } from "@/components/ui/champion-icon";
 import { RiotName } from "@/components/ui/riot-name";
 import { cn } from "@/lib/cn";
 import { emblemOf, rankCrestUrl } from "@/lib/cdragon";
-import { runeUrl, spellUrl, type GameIcon } from "@/lib/ddragon";
 import { formatDecimal, formatKilo, formatPercent } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import { rankName, type Rank } from "@/lib/rank";
 import type { DetailPlayer, DetailTeam, MatchDetail } from "../detail";
 import { resultOf } from "../results";
 import type { MatchRanks } from "../types";
+import { GameIconSlot } from "./game-icon";
 import { Items } from "./items";
 
 const matches = fr.profile.matches;
 const text = matches.detail;
-
-/** A spell or a rune in its 14 px slot; the slot stays, empty, for one Data Dragon does not name. */
-function Icon({ icon, url, round }: { icon: GameIcon | null; url: string | null; round?: boolean }) {
-  return (
-    <span className={cn("block size-3.5 overflow-hidden bg-line-strong", round ? "rounded-full" : "rounded-[3px]")}>
-      {icon && url ? <Image src={url} alt={icon.name} title={icon.name} width={14} height={14} sizes="14px" className="size-full" /> : null}
-    </span>
-  );
-}
 
 /** What stands under the name: the rank, "Non classé", a grey dash while it loads, nothing when it could not be read. */
 type RankState = Rank | "unranked" | "loading" | "unknown";
@@ -34,7 +25,7 @@ function RankLine({ rank }: { rank: RankState }) {
     // Said once for the whole detail, by `MatchDetailView`.
     return (
       <span aria-hidden="true" className="flex h-4 items-center">
-        <span className="block h-1.5 w-12 rounded-sm bg-line-strong" />
+        <span className="block h-2 w-12 rounded bg-line-strong" />
       </span>
     );
   }
@@ -47,53 +38,62 @@ function RankLine({ rank }: { rank: RankState }) {
   );
 }
 
+// On a phone a player is two lines, the same for the ten: each of these blocks is one. From 640 px
+// the blocks are not drawn and their content joins the single line of the player.
+const PHONE_LINE = "max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-3 sm:contents";
+
 function Player({ player, rank, version, maxDamage }: { player: DetailPlayer; rank: RankState; version: string; maxDamage: number }) {
   // A bot has no Riot ID: a name alone, rather than a lone "#".
   const name = <span className="truncate">{player.gameName ? <RiotName gameName={player.gameName} tagLine={player.tagLine} /> : text.unnamed}</span>;
-  // As tall as the row, so that a finger finds the link.
-  const riotId = "flex min-h-10 min-w-0 flex-[1_1_140px] flex-col justify-center gap-0.5 text-[13px] font-semibold";
+  // 44 px tall, so that a finger finds the link.
+  const riotId = "flex min-h-11 min-w-0 flex-[1_1_140px] flex-col justify-center gap-1 text-[13px] font-semibold";
   return (
-    <li className={cn("flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-0.5", player.self && "bg-self")}>
-      <ChampionIcon version={version} championId={player.champion.id} size={32} className="size-8 rounded-lg" />
-      <span className="sr-only">{player.champion.name}</span>
-      {/* Spells in the first column, the keystone and the second tree in the next. */}
-      <span className="grid shrink-0 grid-flow-col grid-rows-2 gap-1">
-        {player.spells.map((spell, slot) => (
-          <Icon key={slot} icon={spell} url={spell && spellUrl(version, spell.image)} />
-        ))}
-        <Icon icon={player.keystone} url={player.keystone && runeUrl(player.keystone.image)} round />
-        <Icon icon={player.secondary} url={player.secondary && runeUrl(player.secondary.image)} round />
-      </span>
-      {player.href ? (
-        // Nothing is asked of Riot for another player before a click.
-        <Link href={player.href} prefetch={false} className={cn(riotId, "hover:text-white")}>
-          {name}
-          <RankLine rank={rank} />
-        </Link>
-      ) : (
-        <span className={riotId}>
-          {name}
-          <RankLine rank={rank} />
+    <li className={cn("flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 max-sm:py-2", player.self && "bg-self")}>
+      <div className={PHONE_LINE}>
+        <ChampionIcon version={version} championId={player.champion.id} size={32} className="size-8" />
+        <span className="sr-only">{player.champion.name}</span>
+        {/* Spells in the first column, the keystone and the second tree in the next. */}
+        <span className="grid shrink-0 grid-flow-col grid-rows-2 gap-1">
+          {player.spells.map((spell, slot) => (
+            <GameIconSlot key={slot} kind="spell" icon={spell} version={version} size="detail" />
+          ))}
+          <GameIconSlot kind="keystone" icon={player.keystone} version={version} size="detail" />
+          <GameIconSlot kind="tree" icon={player.secondary} version={version} size="detail" />
         </span>
-      )}
-      <span className="flex w-21 shrink-0 flex-col gap-0.5 text-[13px] font-semibold">
-        {matches.score(player.kills, player.deaths, player.assists)}
-        {player.killParticipation === null ? null : <span className="text-xs font-normal text-ink-muted">{matches.kp(formatPercent(player.killParticipation))}</span>}
-      </span>
-      <span className="flex w-16 shrink-0 flex-col gap-0.5 text-[13px]">
-        {matches.cs(player.cs)}
-        <span className="text-xs text-ink-muted">{matches.csRate(formatDecimal(player.csPerMinute))}</span>
-      </span>
-      <span className="flex w-37.5 shrink-0 items-center gap-2">
-        <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded bg-track">
-          <span className="block h-full bg-damage" style={{ width: `${maxDamage > 0 ? (player.damage / maxDamage) * 100 : 0}%` }} />
+        {player.href ? (
+          // Nothing is asked of Riot for another player before a click.
+          <Link href={player.href} prefetch={false} className={cn(riotId, "hover:text-ink-secondary")}>
+            {name}
+            <RankLine rank={rank} />
+          </Link>
+        ) : (
+          <span className={riotId}>
+            {name}
+            <RankLine rank={rank} />
+          </span>
+        )}
+        {/* Against the right edge on a phone, where the name takes the room left. */}
+        <span className="flex shrink-0 flex-col gap-1 text-[13px] font-semibold max-sm:items-end sm:w-21">
+          {matches.score(player.kills, player.deaths, player.assists)}
+          {player.killParticipation === null ? null : <span className="text-xs font-normal text-ink-muted">{matches.kp(formatPercent(player.killParticipation))}</span>}
         </span>
-        <span className="w-11 text-right text-xs text-ink-secondary">
-          {formatKilo(player.damage)}
-          <span className="sr-only">{text.damage}</span>
+      </div>
+      <div className={PHONE_LINE}>
+        <span className="flex w-16 shrink-0 flex-col gap-1 text-[13px]">
+          {matches.cs(player.cs)}
+          <span className="text-xs text-ink-muted">{matches.csRate(formatDecimal(player.csPerMinute))}</span>
         </span>
-      </span>
-      <Items version={version} items={player.items} size="detail" />
+        <span className="flex items-center gap-2 max-sm:min-w-0 max-sm:flex-1 sm:w-38 sm:shrink-0">
+          <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded bg-track">
+            <span className="block h-full bg-damage" style={{ width: `${maxDamage > 0 ? (player.damage / maxDamage) * 100 : 0}%` }} />
+          </span>
+          <span className="w-11 text-right text-xs text-ink-secondary">
+            {formatKilo(player.damage)}
+            <span className="sr-only">{text.damage}</span>
+          </span>
+        </span>
+        <Items version={version} items={player.items} size="detail" />
+      </div>
     </li>
   );
 }
@@ -103,8 +103,8 @@ function Team({ team, remake, version, maxDamage, rankOf }: { team: DetailTeam; 
   const label = text.team(result.label, text.sides[team.side]);
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-3 px-1 pb-1.5">
-        <strong className={cn("text-sm", result.ink)}>{label}</strong>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pb-1">
+        <strong className={cn("text-sm font-semibold", result.ink)}>{label}</strong>
         <span className="text-xs text-ink-muted">{text.totals(matches.score(team.kills, team.deaths, team.assists), formatKilo(team.gold))}</span>
       </div>
       <ul aria-label={label} className="flex flex-col gap-1">

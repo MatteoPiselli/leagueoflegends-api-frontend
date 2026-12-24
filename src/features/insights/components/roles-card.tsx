@@ -10,7 +10,7 @@ const text = fr.profile.roles;
 const stats = fr.profile.stats;
 
 export function RolesSkeleton() {
-  return <SkeletonCard title={text.title} rows={ROLES.length} row="h-10" />;
+  return <SkeletonCard title={text.title} rows={ROLES.length} row="h-11" />;
 }
 
 /** The five posts, the ones the player took first: how often each was played, and how well. */
@@ -36,12 +36,12 @@ export async function RolesCard({ puuid, userId, queue }: { puuid: string; userI
   ];
   return (
     <Card title={text.title} aside={scope}>
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-1">
         {rows.map(({ role, games, winrate }) => (
-          <li key={role} className="flex min-h-10 items-center gap-3">
+          <li key={role} className="flex min-h-11 items-center gap-3">
             <strong className="w-16 shrink-0 font-semibold">{text.names[role]}</strong>
             {/* Decorative: the number of games is written next to it. */}
-            <div aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded-sm bg-track">
+            <div aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded bg-track">
               <div className="h-full bg-share" style={{ width: `${(games / total) * 100}%` }} />
             </div>
             <span className="w-16 shrink-0 text-right text-xs text-ink-muted">{stats.games(games)}</span>

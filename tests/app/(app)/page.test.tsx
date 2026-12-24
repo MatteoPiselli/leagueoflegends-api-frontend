@@ -78,10 +78,35 @@ describe("HomePage", () => {
     expect(screen.getByRole("textbox", { name: fr.search.label })).toHaveValue("Kazuya");
   });
 
-  it("puts the search inside the main content", async () => {
+  it("puts the search inside the main content, as a search landmark", async () => {
     render(await home());
 
-    expect(screen.getByRole("main")).toContainElement(screen.getByRole("textbox", { name: fr.search.label }));
+    const field = screen.getByRole("textbox", { name: fr.search.label });
+    expect(screen.getByRole("main")).toContainElement(field);
+    expect(screen.getByRole("search")).toContainElement(field);
+    expect(screen.getByRole("search").tagName).toBe("FORM");
+    expect(screen.getByRole("search")).toContainElement(screen.getByRole("button", { name: fr.search.submit }));
+  });
+
+  it("rings the whole field, not the bare input, when the keyboard is in it", async () => {
+    render(await home());
+
+    const field = screen.getByRole("textbox", { name: fr.search.label });
+    expect(field).toHaveClass("outline-none");
+    expect(field.closest("label")).toHaveClass("focus-within:outline-2", "focus-within:outline-offset-2", "focus-within:outline-ink");
+  });
+
+  it("puts the actions of the account in a header, outside the main content", async () => {
+    user.mockResolvedValue({ ...guest, owner: true });
+    render(await home());
+
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("link", { name: fr.admin.link })).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: fr.auth.signOut })).toBeInTheDocument();
+    expect(screen.getByRole("main")).not.toContainElement(header);
+    expect(within(screen.getByRole("main")).queryByRole("button", { name: fr.auth.signOut })).not.toBeInTheDocument();
+    // Before the main content, as it is on screen: the keyboard reaches it first.
+    expect(header.compareDocumentPosition(screen.getByRole("main")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hands the league of the address to the esport block", async () => {
@@ -106,6 +131,11 @@ describe("HomePage", () => {
     const list = screen.getByRole("navigation", { name: "Recherches récentes" });
     expect(within(list).getByRole("link", { name: "Kazuya#EUW" })).toHaveAttribute("href", "/summoner/Kazuya-EUW");
     expect(within(list).getByRole("link", { name: "Mid Or Feed#2468" })).toHaveAttribute("href", "/summoner/Mid%20Or%20Feed-2468");
+    // 44 px tall at every width, in the colours of the theme.
+    for (const link of within(list).getAllByRole("link")) {
+      expect(link).toHaveClass("h-11", "border-line-strong", "bg-raised");
+      expect(link.className).not.toMatch(/white|sm:h-/);
+    }
   });
 
   it("shows no list before the first search", async () => {
@@ -120,6 +150,8 @@ describe("HomePage", () => {
     const link = screen.getByRole("link", { name: /Patch 16\.24 · lire les notes du patch/ });
     expect(link).toHaveAttribute("href", "https://www.leagueoflegends.com/fr-fr/news/tags/patch-notes/");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    // 44 px for a finger.
+    expect(link).toHaveClass("min-h-11", "inline-flex");
   });
 
   it("offers the access page to the owner only", async () => {

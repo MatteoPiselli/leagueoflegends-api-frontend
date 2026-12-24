@@ -35,7 +35,7 @@ export function AccessRequestItem({ request }: { request: PendingRequest }) {
           // React resets the form after every action: remounting puts a failed choice back.
           key={state.duration}
           defaultValue={state.duration ?? DEFAULT_DURATION}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-line-strong bg-inset px-3 text-base text-ink sm:flex-none sm:text-sm"
+          className="h-11 w-full min-w-0 rounded-xl border border-line-strong bg-inset px-3 text-base text-ink sm:w-auto sm:text-sm"
         >
           {DURATIONS.map((duration) => (
             <option key={duration} value={duration}>

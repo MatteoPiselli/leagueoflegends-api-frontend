@@ -9,7 +9,7 @@ function TeamSide({ team, side, dim }: { team: Team; side: "left" | "right"; dim
   return (
     <span
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2.5",
+        "flex min-w-0 flex-1 items-center gap-2",
         side === "left" && "flex-row-reverse",
         !telling && "max-sm:flex-col max-sm:gap-1",
         // The loser is dimmed: its name and short name by their colour, its logo by its opacity.
@@ -43,7 +43,7 @@ type MatchRowProps = {
 export function MatchRow({ match, when, middle }: MatchRowProps) {
   const [first, second] = match.teams;
   return (
-    <li className="flex min-h-13 items-center gap-3 rounded-xl bg-raised px-3.5 py-2">
+    <li className="flex min-h-13 items-center gap-3 rounded-xl bg-raised px-3 py-2">
       <span className="w-12 shrink-0 text-xs text-ink-muted">{when}</span>
       <TeamSide team={first} side="left" dim={first.outcome === "loss"} />
       <span className="w-14 shrink-0 text-center">{middle}</span>

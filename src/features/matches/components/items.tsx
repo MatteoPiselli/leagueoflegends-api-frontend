@@ -3,11 +3,11 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 import { itemUrl } from "@/lib/ddragon";
-import { ItemSlot, useItemTips } from "./item-tips";
+import { TipSlot, useTips } from "./tips";
 
 const SIZES = {
   row: { px: 28, slot: "size-7 rounded-md" },
-  detail: { px: 22, slot: "size-5.5 rounded-[5px]" },
+  detail: { px: 20, slot: "size-5 rounded" },
 } as const;
 
 /**
@@ -16,14 +16,15 @@ const SIZES = {
  * tip under the pointer.
  */
 export function Items({ version, items, size, className }: { version: string; items: number[]; size: keyof typeof SIZES; className?: string }) {
-  const tips = useItemTips();
+  const tips = useTips();
   const { px, slot } = SIZES[size];
-  const draw = (item: number, key: number) => {
-    const url = itemUrl(version, item);
+  const draw = (id: number, key: number) => {
+    const url = itemUrl(version, id);
+    const item = tips?.item(id);
     return (
-      <ItemSlot key={key} id={item} className={cn("block shrink-0 overflow-hidden bg-line-strong", slot)}>
-        {url ? <Image src={url} alt={tips?.find(item)?.name ?? ""} width={px} height={px} sizes={`${px}px`} className="size-full" /> : null}
-      </ItemSlot>
+      <TipSlot key={key} tip={item && { icon: url, name: item.name, gold: item.gold, lines: item.text }} className={cn("block shrink-0 overflow-hidden bg-line-strong", slot)}>
+        {url ? <Image src={url} alt={item?.name ?? ""} width={px} height={px} sizes={`${px}px`} className="size-full" /> : null}
+      </TipSlot>
     );
   };
   const trinket = items.at(-1);

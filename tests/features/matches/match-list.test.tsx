@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { readMatchRanks } from "@/features/matches/actions";
 import { MatchList } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
 import { getMatches } from "@/features/matches/queries";
 import type { LpGroup, MatchRow } from "@/features/matches/types";
-import { ItemTipsProvider } from "@/features/matches/components/item-tips";
+import { TipsProvider } from "@/features/matches/components/tips";
 import { getChampionsByKey, getItems, getRunes, getSummonerSpells, spellUrl, type GameItem } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
 import { lanedPlayers, player, tenPlayers } from "../../helpers/matches";
@@ -51,8 +51,8 @@ const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): 
 /** What Data Dragon says of an item, with a price and a line of text. */
 const gameItem = (name: string, gold = 3000): GameItem => ({ name, gold, text: [[{ text: "+120", tone: "strong" }, { text: " puissance", tone: "plain" }]] });
 const PATH = "/summoner/Kazuya-EUW";
-const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20) =>
-  render(await MatchList({ puuid: PUUID, userId: USER, queue, count, path: PATH, after }));
+const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20, tab: "matchs" | "champions" | "maitrises" = "matchs") =>
+  render(await MatchList({ puuid: PUUID, userId: USER, queue, tab, count, path: PATH, after }));
 /** What the backend answers next: these matches, or why not. */
 const listed = (matches: MatchRow[] | "busy", hasMore = false, lpGroups: LpGroup[] = []) =>
   query.mockResolvedValueOnce(typeof matches === "string" ? matches : { matches, lpGroups, hasMore });
@@ -61,11 +61,22 @@ const list = () => screen.getByRole("region", { name: fr.profile.matches.title }
 const src = (img: Element) => decodeURIComponent(img.getAttribute("src") ?? "");
 /** The rows of the matches, without the players that an unfolded detail lists. */
 const rows = () => screen.getAllByRole("listitem").filter((item) => !item.parentElement?.closest("li"));
+/** Testing Library reads a non-breaking space as a plain one, in the page but not in the text it is given. */
+const plain = (text: string) => text.replace(/\u00a0/g, " ");
 /** The button that unfolds a row, or nothing for a row without a detail. */
-const toggleOf = (row: HTMLElement) => within(row).queryByRole("button", { name: /^Détail du match : / });
+const toggleOf = (row: HTMLElement) => within(row).queryByRole("button", { name: /^Détail du match\u00a0: / });
 const expanded = () => rows().map((row) => toggleOf(row)?.getAttribute("aria-expanded") ?? null);
 /** Unfolds or folds a row, and lets the answer about its ranks come in. */
 const press = (row: HTMLElement | undefined) => act(async () => fireEvent.click(toggleOf(row as HTMLElement) as HTMLElement));
+
+// jsdom has no PointerEvent: the kind of pointer is written on the event, where React reads it.
+const byTouch = (event: Event) => Object.defineProperty(event, "pointerType", { value: "touch" });
+/** A finger comes on an element, then lifts: the pointer enters and leaves at once. */
+const touchOn = (target: Element) => {
+  fireEvent(target, byTouch(createEvent.pointerOver(target)));
+  fireEvent(target, byTouch(createEvent.pointerOut(target)));
+};
+const touchDown = (target: Element) => fireEvent(target, byTouch(createEvent.pointerDown(target)));
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "nextTick", "setImmediate", "queueMicrotask"] });
@@ -356,7 +367,27 @@ describe("MatchList", () => {
     const spoken = (row: HTMLElement) => within(row).queryByText(/^contre /);
     const portraits = (row: HTMLElement) => [...row.querySelectorAll("img")].map(src).filter((image) => image.includes("/img/champion/"));
 
-    it("draws between the items and the button the portrait of the player at the same post on the other team", async () => {
+    it("on a phone, draws a row on three lines: the match and the two champions, the score, then the spells, runes and items", async () => {
+      listed([match("a", at, { win: false, players: facing(zed) })]);
+
+      await show();
+
+      const [row] = rows() as [HTMLElement];
+      const lines = [...(within(row).getByText("Défaite").parentElement?.parentElement?.parentElement?.children ?? [])];
+      expect(lines).toHaveLength(3);
+      // The first two are boxes on a phone only: from 640 px their content joins the single line of the row.
+      for (const line of lines.slice(0, 2)) expect(line).toHaveClass("max-sm:flex", "max-sm:w-full", "sm:contents");
+      expect(lines[2]).toHaveClass("max-sm:w-full");
+      expect(lines[0]).toContainElement(within(row).getByText("Défaite"));
+      expect(lines[0]).toContainElement(spoken(row));
+      expect(portraits(lines[0] as HTMLElement)).toHaveLength(2);
+      expect([...(lines[1]?.children ?? [])].map((part) => part.firstElementChild?.textContent)).toEqual(["9 / 2 / 7", fr.profile.matches.cs(231)]);
+      expect(lines[2]?.querySelectorAll('img[src*="item"]')).toHaveLength(3);
+      // The date stays on one line there.
+      expect(within(row).getByText(/ · \d+:\d\d$/)).toHaveClass("max-sm:min-[360px]:whitespace-nowrap");
+    });
+
+    it("draws the portrait of the player at the same post on the other team, after the items on a wide screen", async () => {
       listed([match("a", at, { win: false, players: facing(zed) })]);
 
       await show();
@@ -373,15 +404,18 @@ describe("MatchList", () => {
       expect(src(portrait?.querySelector("img") as Element)).toContain("/cdn/16.24.1/img/champion/Zed.png");
       // As large as the portrait of the player of the profile, the first of the row.
       expect(portrait?.querySelector("img")).toHaveAttribute("width", "40");
-      expect(portrait).toHaveClass("size-10", "rounded-[10px]");
+      expect(portrait).toHaveClass("size-10", "rounded-lg");
       expect(row.querySelector("img")).toHaveAttribute("width", "40");
       expect(row.querySelectorAll(".size-10")).toHaveLength(2);
-      // After the champion of the player and the three items, and before the button that unfolds the row.
-      expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+|SummonerFlash|Electrocute)\.png/.exec(image)?.[1])).toEqual(["champion/MonkeyKing", "SummonerFlash", "Electrocute", "item/3089", "item/3020", "item/3363", "champion/Zed"]);
+      // Written right after the champion of the player, with whom it shares the first line of a phone. From
+      // 640 px that line is not a box any more, and the portrait goes after the items, before the button.
+      expect([...row.querySelectorAll("img")].map(src).map((image) => /(champion\/\w+|item\/\d+|SummonerFlash|Electrocute)\.png/.exec(image)?.[1])).toEqual(["champion/MonkeyKing", "champion/Zed", "SummonerFlash", "Electrocute", "item/3089", "item/3020", "item/3363"]);
+      expect(name?.parentElement).toHaveClass("max-sm:ml-auto", "sm:order-last");
+      expect(name?.parentElement?.parentElement).toHaveClass("max-sm:flex", "max-sm:w-full", "sm:contents");
       expect((name as HTMLElement).compareDocumentPosition(toggleOf(row) as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // Outside the button, whose name stays the one of the match.
       expect(toggleOf(row)).not.toContainElement(name);
-      expect(toggleOf(row)).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
+      expect(toggleOf(row)).toHaveAccessibleName("Détail du match\u00a0: Wukong, 9 / 2 / 7");
     });
 
     it("names the champion in front as Data Dragon does, or as the match does when Data Dragon does not know it", async () => {
@@ -681,7 +715,7 @@ describe("MatchList", () => {
     /** The two slots of the runes of a row, the keystone first, or none. */
     const runeSlots = (row: HTMLElement) => [...row.querySelectorAll<HTMLElement>("span.size-7.rounded-full")];
     /** The items of a row, and what stands on their left in the block they share: the spells and the runes, or nothing. */
-    const itemsOf = (row: HTMLElement) => (row.querySelector("[data-item-slot]") as HTMLElement).closest(".grid")?.parentElement as HTMLElement;
+    const itemsOf = (row: HTMLElement) => row.querySelector(".grid.grid-cols-3")?.parentElement as HTMLElement;
     const sideOf = (row: HTMLElement) => itemsOf(row).previousElementSibling;
 
     beforeEach(() => {
@@ -698,10 +732,11 @@ describe("MatchList", () => {
       expect(slots).toHaveLength(2);
       const [keystone, tree] = slots.map((one) => one.querySelector("img") as HTMLImageElement);
       expect(keystone).toHaveAttribute("alt", "Électrocution");
-      expect(keystone).toHaveAttribute("title", "Électrocution");
+      // The name is in the tip, which a finger can open: no `title`, that a mouse alone shows.
+      expect(keystone).not.toHaveAttribute("title");
       expect(src(keystone as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png");
       expect(tree).toHaveAttribute("alt", "Sorcellerie");
-      expect(tree).toHaveAttribute("title", "Sorcellerie");
+      expect(tree).not.toHaveAttribute("title");
       expect(src(tree as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7202_Sorcery.png");
       // A screen reader has both by their name.
       expect(within(row).getByRole("img", { name: "Électrocution" })).toBe(keystone);
@@ -750,6 +785,41 @@ describe("MatchList", () => {
       expect(block.children).toHaveLength(2);
       expect(block.lastElementChild).toBe(runeSlots(row)[0]?.parentElement);
       expect(within(row).getByText(fr.profile.matches.cs(231)).compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows the tip of a rune under the pointer: its image and its French name, nothing else", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+      await show();
+      const [keystone, tree] = runeSlots(rows()[0] as HTMLElement) as [HTMLElement, HTMLElement];
+      const tip = () => screen.queryByRole("tooltip");
+
+      fireEvent.pointerEnter(keystone);
+
+      // Neither a price nor a line of text: the name alone, next to the image.
+      expect(tip()?.textContent).toBe("Électrocution");
+      expect(tip()?.querySelector("p")).toBeNull();
+      expect([...(tip()?.querySelectorAll("img") ?? [])].map(src)).toEqual([expect.stringContaining("/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png")]);
+      expect(tip()?.querySelector("img")).toHaveAttribute("alt", "");
+
+      fireEvent.pointerLeave(keystone);
+      expect(tip()).not.toBeInTheDocument();
+
+      fireEvent.pointerEnter(tree);
+      expect(tip()?.textContent).toBe("Sorcellerie");
+    });
+
+    it("opens the tip of a rune at a touch, and closes it at a touch elsewhere", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+      await show();
+      const [keystone] = runeSlots(rows()[0] as HTMLElement) as [HTMLElement];
+
+      touchOn(keystone);
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Électrocution");
+
+      touchDown(document.body);
+
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     });
 
     it("draws the runes of the player of the profile, not those of another player of the match", async () => {
@@ -841,7 +911,7 @@ describe("MatchList", () => {
     const SMITE = { name: "Châtiment", image: "SummonerSmite.png" };
     /** The player of the profile among the ten, with these spells or those of the others: 4 and 14. */
     const withMe = (over: Parameters<typeof player>[0] = {}) => tenPlayers({ 7: { puuid: PUUID, win: false, ...over } });
-    const itemsOf = (row: HTMLElement) => (row.querySelector("[data-item-slot]") as HTMLElement).closest(".grid")?.parentElement as HTMLElement;
+    const itemsOf = (row: HTMLElement) => row.querySelector(".grid.grid-cols-3")?.parentElement as HTMLElement;
     /** What stands on the left of the items of a row, in the block they share: the spells, then the runes. */
     const sideOf = (row: HTMLElement) => itemsOf(row).previousElementSibling;
     /** The slots of the spells of a row, the first spell first, or none. */
@@ -862,11 +932,11 @@ describe("MatchList", () => {
       expect(slots).toHaveLength(2);
       const [first, second] = slots.map((one) => one.querySelector("img") as HTMLImageElement);
       expect(first).toHaveAttribute("alt", "Saut éclair");
-      expect(first).toHaveAttribute("title", "Saut éclair");
+      expect(first).not.toHaveAttribute("title");
       expect(src(first as Element)).toContain(spellUrl("16.24.1", "SummonerFlash.png"));
       expect(src(first as Element)).toContain("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png");
       expect(second).toHaveAttribute("alt", "Embrasement");
-      expect(second).toHaveAttribute("title", "Embrasement");
+      expect(second).not.toHaveAttribute("title");
       expect(src(second as Element)).toContain(spellUrl("16.24.1", "SummonerDot.png"));
       // A screen reader has both by their name.
       expect(within(row).getByRole("img", { name: "Saut éclair" })).toBe(first);
@@ -919,6 +989,52 @@ describe("MatchList", () => {
       expect(side.parentElement).toHaveClass("flex", "shrink-0", "items-center", "gap-3");
       expect(side.parentElement).not.toHaveClass("gap-2");
       expect(within(row).getByText(fr.profile.matches.cs(231)).compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows the tip of a spell under the pointer: its image and its French name, nothing else", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+      await show();
+      const [first, second] = spellSlots(rows()[0] as HTMLElement) as [HTMLElement, HTMLElement];
+      const tip = () => screen.queryByRole("tooltip");
+
+      fireEvent.pointerEnter(first);
+
+      expect(tip()?.textContent).toBe("Saut éclair");
+      expect(tip()?.querySelector("p")).toBeNull();
+      expect([...(tip()?.querySelectorAll("img") ?? [])].map(src)).toEqual([expect.stringContaining("/cdn/16.24.1/img/spell/SummonerFlash.png")]);
+
+      fireEvent.pointerEnter(second);
+      expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+      expect(tip()?.textContent).toBe("Embrasement");
+
+      fireEvent.pointerLeave(second);
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("opens the tip of a spell at a touch, keeps it when the finger lifts, and closes it at a touch elsewhere", async () => {
+      listed([match("a", at, { win: false, players: withMe() })]);
+      await show();
+      const [first] = spellSlots(rows()[0] as HTMLElement) as [HTMLElement];
+
+      touchOn(first);
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Saut éclair");
+
+      // A touch on the slot itself keeps it.
+      touchDown(first);
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Saut éclair");
+
+      touchDown(document.body);
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("shows no tip for the empty slot of a spell Data Dragon does not know", async () => {
+      listed([match("a", at, { win: false, players: withMe({ summonerSpells: [9999, 14] }) })]);
+      await show();
+      const [unknown] = spellSlots(rows()[0] as HTMLElement) as [HTMLElement];
+
+      fireEvent.pointerEnter(unknown);
+
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     });
 
     it("draws the spells of the player of the profile, in their order, not those of another player of the match", async () => {
@@ -1016,9 +1132,9 @@ describe("MatchList", () => {
     const itemImages = (within_: HTMLElement) => [...within_.querySelectorAll("img")].filter((image) => /\/img\/item\//.test(src(image)));
     /** The items that the list hands to the browser for its tips, by id. */
     const handed = async (queue: Parameters<typeof show>[0] = "all") => {
-      const drawn = await MatchList({ puuid: PUUID, userId: USER, queue, count: 20, path: PATH });
-      expect(drawn.type).toBe(ItemTipsProvider);
-      return drawn.props as { version: string; items: Record<number, GameItem> };
+      const drawn = await MatchList({ puuid: PUUID, userId: USER, queue, tab: "matchs", count: 20, path: PATH });
+      expect(drawn.type).toBe(TipsProvider);
+      return drawn.props as { items: Record<number, GameItem> };
     };
 
     it("asks Data Dragon for the items of the version of the game", async () => {
@@ -1080,9 +1196,8 @@ describe("MatchList", () => {
     it("hands to the browser the items of the rows listed, and no other", async () => {
       listed([match("a", at), match("b", at, { items: [1001, 3089, 0, 0, 0, 0, 3363] })]);
 
-      const { version, items } = await handed();
+      const { items } = await handed();
 
-      expect(version).toBe("16.24.1");
       // Neither the 6655 that no match shows, nor the 3363 and the empty slot that Data Dragon does not know.
       expect(Object.keys(items).map(Number).sort((a, b) => a - b)).toEqual([1001, 3020, 3089]);
       expect(items[3089]).toEqual(gameItem("Coiffe de Rabadon", 3600));
@@ -1136,9 +1251,9 @@ describe("MatchList", () => {
     it("draws no tip, and wraps nothing, where there is no match to list", async () => {
       listed([]);
 
-      const drawn = await MatchList({ puuid: PUUID, userId: USER, queue: "all", count: 20, path: PATH });
+      const drawn = await MatchList({ puuid: PUUID, userId: USER, queue: "all", tab: "matchs", count: 20, path: PATH });
 
-      expect(drawn.type).not.toBe(ItemTipsProvider);
+      expect(drawn.type).not.toBe(TipsProvider);
     });
   });
 
@@ -1146,12 +1261,12 @@ describe("MatchList", () => {
     listed([match("a", "2026-12-23T10:00:00.000Z")]);
 
     const { unmount } = await show("solo");
-    expect(screen.getByText(fr.profile.matches.lpNote)).toBeInTheDocument();
+    expect(screen.getByText(plain(fr.profile.matches.lpNote))).toBeInTheDocument();
     unmount();
 
     listed([match("a", "2026-12-23T10:00:00.000Z", { queueId: 400 })]);
     await show("normal");
-    expect(screen.queryByText(fr.profile.matches.lpNote)).not.toBeInTheDocument();
+    expect(screen.queryByText(plain(fr.profile.matches.lpNote))).not.toBeInTheDocument();
   });
 
   it("waits for the read it is given before asking for its own", async () => {
@@ -1196,6 +1311,14 @@ describe("MatchList", () => {
       expect(more()).toHaveAttribute("href", `${PATH}?file=flex&matchs=40`);
     });
 
+    it("keeps the open tab of the profile in the longer list", async () => {
+      listed(some, true);
+
+      await show("flex", undefined, 30, "champions");
+
+      expect(more()).toHaveAttribute("href", `${PATH}?file=flex&matchs=40&onglet=champions`);
+    });
+
     it("offers nothing more at the end of the matches", async () => {
       listed(some, false);
 
@@ -1230,7 +1353,7 @@ describe("MatchList", () => {
 
       expect(query.mock.calls.map(([, , count]) => count)).toEqual([40, 30]);
       expect(within(list()).getAllByRole("listitem")).toHaveLength(1);
-      expect(screen.getByRole("status")).toHaveTextContent(fr.profile.matches.moreProblems.busy);
+      expect(screen.getByRole("status")).toHaveTextContent(plain(fr.profile.matches.moreProblems.busy));
       // The same length again, not ten more.
       expect(more()).toHaveAttribute("href", `${PATH}?matchs=40`);
     });
@@ -1270,8 +1393,8 @@ describe("MatchList", () => {
       expect(rows().map((row) => toggleOf(row)?.getAttribute("aria-label"))).toEqual([
         fr.profile.matches.detail.toggle("Wukong", "9 / 2 / 7"),
         // Without Data Dragon's name, the one of the match.
-        "Détail du match : TwistedFate, 2 / 0 / 5",
-        "Détail du match : Wukong, 0 / 11 / 1",
+        "Détail du match\u00a0: TwistedFate, 2 / 0 / 5",
+        "Détail du match\u00a0: Wukong, 0 / 11 / 1",
       ]);
     });
 
@@ -1282,7 +1405,7 @@ describe("MatchList", () => {
 
       await act(async () => fireEvent.click(button));
 
-      expect(button).toHaveAccessibleName("Détail du match : Wukong, 9 / 2 / 7");
+      expect(button).toHaveAccessibleName("Détail du match\u00a0: Wukong, 9 / 2 / 7");
       expect(button).toHaveAttribute("aria-expanded", "true");
     });
 

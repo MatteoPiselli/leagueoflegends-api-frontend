@@ -21,7 +21,7 @@ function Figure({ label, children, detail }: { label: string; children: ReactNod
     <div className="flex flex-col gap-1">
       <dt className="text-xs text-ink-muted">{label}</dt>
       <dd className="flex flex-col gap-1">
-        <span className="font-display text-2xl font-semibold">{children}</span>
+        <span className="font-display text-[22px] leading-8 font-semibold">{children}</span>
         {detail ? <span className="text-xs text-ink-muted">{detail}</span> : null}
       </dd>
     </div>

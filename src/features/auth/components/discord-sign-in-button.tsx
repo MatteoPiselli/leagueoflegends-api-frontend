@@ -18,7 +18,8 @@ export function DiscordSignInButton({ callbackUrl }: DiscordSignInButtonProps) {
     <Button
       variant="discord"
       size="lg"
-      className="w-full"
+      // A narrow phone: less padding keeps the words on one line.
+      className="w-full whitespace-nowrap max-sm:px-4"
       disabled={pending}
       onClick={() => {
         setPending(true);

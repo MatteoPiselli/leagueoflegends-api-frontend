@@ -15,7 +15,7 @@ export const fr = {
     errors: {
       unavailable: "Le service ne répond pas pour le moment. Réessaie dans quelques minutes.",
       generic: "La connexion avec Discord n'a pas abouti. Réessaie.",
-      code: (code: string) => `Code : ${code}`,
+      code: (code: string) => `Code\u00a0: ${code}`,
     },
     access: {
       sent: {
@@ -46,7 +46,7 @@ export const fr = {
     requests: {
       title: (count: number) => (count > 0 ? `Demandes en attente (${count})` : "Demandes en attente"),
       empty: "Aucune demande en attente.",
-      full: "La file est pleine : les nouvelles demandes ne sont plus enregistrées. Réponds à celles-ci pour faire de la place.",
+      full: "Trop de demandes en attente\u00a0: les nouvelles ne sont plus enregistrées. Réponds à celles-ci pour faire de la place.",
       askedOn: (day: string) => `Demande du ${day}`,
       duration: (name: string) => `Durée de l'accès de ${name}`,
       accept: "Accepter",
@@ -78,7 +78,7 @@ export const fr = {
   },
   home: {
     title: "Retrouve le profil de n'importe quel joueur EUW",
-    patchNotes: (patch: string) => `Patch ${patch} · lire les notes du patch →`,
+    patchNotes: (patch: string) => `Patch ${patch} · lire les notes du patch`,
   },
   esport: {
     title: "Esport",
@@ -89,10 +89,10 @@ export const fr = {
     results: "Derniers résultats",
     score: (first: number | null, second: number | null) => (first === null || second === null ? "–" : `${first} – ${second}`),
     empty: "Aucun match annoncé pour cette ligue en ce moment.",
-    unavailable: "Les données de cette ligue ne répondent pas pour le moment.",
+    unavailable: "Les matchs de cette ligue ne sont pas disponibles pour le moment.",
     loading: "Chargement des matchs",
-    leaguepedia: "Données : Leaguepedia, CC BY-SA 3.0",
-    staleSince: (day: string, hour: string) => `La source ne répond plus : données du ${day} à ${hour}.`,
+    leaguepedia: "Données\u00a0: Leaguepedia, CC BY-SA 3.0",
+    staleSince: (day: string, hour: string) => `La source ne répond plus\u00a0: données du ${day} à ${hour}.`,
   },
   search: {
     label: "Riot ID, serveur EUW",
@@ -101,11 +101,11 @@ export const fr = {
     submit: "Rechercher",
     pending: "Recherche…",
     recent: "Recherches récentes",
-    recentPrefix: "Récents :",
+    recentPrefix: "Récents\u00a0:",
     problems: {
       empty: "Écris un Riot ID, par exemple Kazuya#EUW.",
       noTag: "Il manque le # et le tag. Écris le Riot ID en entier, par exemple Kazuya#EUW.",
-      name: "Le nom, avant le #, fait 1 à 16 caractères : lettres, chiffres, espaces, points et tirets bas.",
+      name: "Le nom, avant le #, fait 1 à 16 caractères\u00a0: lettres, chiffres, espaces, points et tirets bas.",
       tag: "Le tag, après le #, fait 2 à 5 lettres ou chiffres.",
     },
   },
@@ -146,6 +146,11 @@ export const fr = {
       /** What a card is computed from, at the right of its title, where "Toutes" alone would not say of what. */
       scopes: { all: "Toutes files", solo: "Solo/Duo", flex: "Flex", normal: "Normal" },
     },
+    /** The panels of a profile on a phone. */
+    tabs: {
+      label: "Sections du profil",
+      names: { matchs: "Matchs", champions: "Champions", maitrises: "Maîtrises" },
+    },
     stats: {
       games: (count: number) => `${count} ${count > 1 ? "parties" : "partie"}`,
       record: (wins: number, losses: number) => `${wins} V · ${losses} D`,
@@ -155,7 +160,7 @@ export const fr = {
       cs: (cs: string) => `${cs} CS/min`,
       /** In place of a winrate when there is no game. */
       none: "–",
-      loading: (section: string) => `Chargement : ${section}`,
+      loading: (section: string) => `Chargement\u00a0: ${section}`,
     },
     ranked: {
       title: "Classement",
@@ -182,7 +187,7 @@ export const fr = {
     },
     roles: {
       title: "Performance par rôle",
-      empty: "Aucun poste joué sur ces matchs.",
+      empty: "Aucun rôle joué sur ces matchs.",
       names: { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support" },
     },
     playedWith: {
@@ -213,7 +218,7 @@ export const fr = {
       results: { win: "Victoire", loss: "Défaite", remake: "Partie annulée" },
       lp: (change: string) => `${change} LP`,
       /** Why some ranked matches show no LP. */
-      lpNote: "Les LP d'un match ne s'affichent que s'ils sont certains : une seule partie classée entre deux mises à jour. Avec plusieurs parties, seul le total du jour est connu.",
+      lpNote: "Les LP d'un match ne s'affichent que s'ils sont certains\u00a0: un seul match classé entre deux mises à jour. Avec plusieurs matchs, seul le total du jour est connu.",
       /** "il y a 2 h · 28:14". */
       when: (ago: string, duration: string) => `${ago} · ${duration}`,
       score: (kills: number, deaths: number, assists: number) => `${kills} / ${deaths} / ${assists}`,
@@ -251,7 +256,7 @@ export const fr = {
       otherQueue: "Autre mode",
       detail: {
         /** Name of the button that unfolds a row: it says which match, its state says whether it is unfolded. */
-        toggle: (champion: string, score: string) => `Détail du match : ${champion}, ${score}`,
+        toggle: (champion: string, score: string) => `Détail du match\u00a0: ${champion}, ${score}`,
         /** A player without a Riot ID, a bot for instance. */
         unnamed: "Joueur sans nom",
         sides: { blue: "côté bleu", red: "côté rouge" },
@@ -268,8 +273,8 @@ export const fr = {
       moreLoading: "Chargement des matchs…",
       /** Under the list, when a longer one could not be read: the matches already shown stay. */
       moreProblems: {
-        notFound: "Riot ne trouve plus ce joueur : les matchs plus anciens n'ont pas pu être chargés.",
-        busy: "Trop de demandes pour le moment : les matchs plus anciens ne sont pas chargés. Réessaie dans une minute ou deux.",
+        notFound: "Riot ne trouve plus ce joueur\u00a0: les matchs plus anciens n'ont pas pu être chargés.",
+        busy: "Trop de demandes pour le moment\u00a0: les matchs plus anciens ne sont pas chargés. Réessaie dans une minute ou deux.",
         unavailable: "Les matchs plus anciens n'ont pas pu être chargés. Réessaie dans quelques minutes.",
       },
     },
@@ -279,11 +284,13 @@ export const fr = {
       points: (points: string) => `${points} points`,
       /** Read before the number on the crest, for a screen reader. */
       level: "Maîtrise ",
+      /** In place of the name of a champion Data Dragon does not know. */
+      unknown: "Champion inconnu",
     },
     sectionProblems: {
       notFound: { title: "Riot ne trouve plus ce joueur", message: "Relance la recherche depuis la barre du haut." },
       busy: { title: "Trop de demandes pour le moment", message: "Recharge la page dans une minute ou deux." },
-      unavailable: { title: "Cette partie n'a pas pu être chargée", message: "Recharge la page dans quelques minutes." },
+      unavailable: { title: "Cette section n'a pas pu être chargée", message: "Recharge la page dans quelques minutes." },
     },
     refresh: {
       submit: "Mettre à jour",
