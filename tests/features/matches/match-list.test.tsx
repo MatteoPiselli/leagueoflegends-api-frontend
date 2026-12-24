@@ -1272,16 +1272,12 @@ describe("MatchList", () => {
     });
   });
 
-  it("explains the missing LP where ranked matches can be listed", async () => {
+  it("writes no note about the LP under the list", async () => {
     listed([match("a", "2026-12-23T10:00:00.000Z")]);
 
-    const { unmount } = await show("solo");
-    expect(screen.getByText(plain(fr.profile.matches.lpNote))).toBeInTheDocument();
-    unmount();
+    await show("solo");
 
-    listed([match("a", "2026-12-23T10:00:00.000Z", { queueId: 400 })]);
-    await show("normal");
-    expect(screen.queryByText(plain(fr.profile.matches.lpNote))).not.toBeInTheDocument();
+    expect(screen.queryByText(/s'ils sont certains/)).not.toBeInTheDocument();
   });
 
   it("waits for the read it is given before asking for its own", async () => {

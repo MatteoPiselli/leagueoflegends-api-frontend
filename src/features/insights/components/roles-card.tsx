@@ -1,6 +1,8 @@
+import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { EmptyCard, ProblemCard, SkeletonCard } from "@/components/ui/section-state";
 import { Winrate } from "@/components/ui/winrate";
+import { postIconUrl } from "@/lib/cdragon";
 import { fr } from "@/lib/i18n/fr";
 import type { Queue } from "@/lib/queues";
 import { getInsights } from "../queries";
@@ -39,7 +41,11 @@ export async function RolesCard({ puuid, userId, queue }: { puuid: string; userI
       <ul className="flex flex-col gap-1">
         {rows.map(({ role, games, winrate }) => (
           <li key={role} className="flex min-h-11 items-center gap-3">
-            <strong className="w-16 shrink-0 font-semibold">{text.names[role]}</strong>
+            <strong className="flex w-22 shrink-0 items-center gap-2 font-semibold">
+              {/* An SVG of the game, decorative: the name of the post is written next to it. */}
+              <Image src={postIconUrl(role)} alt="" width={20} height={20} unoptimized className="size-5" />
+              {text.names[role]}
+            </strong>
             {/* Decorative: the number of games is written next to it. */}
             <div aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded bg-track">
               <div className="h-full bg-share" style={{ width: `${(games / total) * 100}%` }} />

@@ -69,6 +69,9 @@ describe("RolesCard", () => {
       "Jungle0 match–",
       "ADC0 match–",
     ]);
+    // Each post carries the icon of the game, decorative.
+    expect(rows(fr.profile.roles.title).map((row) => row.querySelector("img")?.getAttribute("src")?.match(/position-(\w+)\.svg/)?.[1])).toEqual(["middle", "top", "utility", "jungle", "bottom"]);
+    expect(rows(fr.profile.roles.title)[0]?.querySelector("img")).toHaveAttribute("alt", "");
     // 18 games have a post: the bars share those, not the 20 matches.
     expect([...container.querySelectorAll<HTMLElement>(".bg-share")].map((bar) => bar.style.width)).toEqual([`${(14 / 18) * 100}%`, `${(3 / 18) * 100}%`, `${(1 / 18) * 100}%`, "0%", "0%"]);
   });
