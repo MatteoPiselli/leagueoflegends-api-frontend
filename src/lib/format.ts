@@ -46,3 +46,18 @@ export function formatSigned(value: number): string {
   if (value === 0) return "0";
   return `${value > 0 ? "+" : "\u2212"}${WHOLE.format(Math.abs(value))}`;
 }
+
+/** The colour of a KDA: grey under 1, white up to 3, blue up to 5, gold from 5 and for a game without a death (`null`). */
+export function kdaInk(kda: number | null): string {
+  if (kda === null) return "text-gold";
+  // The colour follows the figure as it is written, to one decimal: "5,0" is never blue.
+  const shown = Math.round(kda * 10) / 10;
+  if (shown >= 5) return "text-gold";
+  if (shown >= 3) return "text-win";
+  return shown >= 1 ? "text-ink" : "text-ink-muted";
+}
+
+/** `3000` → "3 000". */
+export function formatWhole(value: number): string {
+  return WHOLE.format(value);
+}

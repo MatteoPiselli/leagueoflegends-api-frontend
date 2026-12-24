@@ -159,6 +159,42 @@ describe("SummaryCard", () => {
     expect(screen.getByText("1 D").parentElement).toHaveClass("text-loss");
   });
 
+  it.each([
+    // Grey under 1, white up to 3, blue up to 5, gold from 5: by the figure as it is written.
+    [0, "0,0", "text-ink-muted"],
+    [0.9, "0,9", "text-ink-muted"],
+    [0.96, "1,0", "text-ink"],
+    [1, "1,0", "text-ink"],
+    [2.96, "3,0", "text-win"],
+    [3, "3,0", "text-win"],
+    [4.9, "4,9", "text-win"],
+    [4.94, "4,9", "text-win"],
+    [4.96, "5,0", "text-gold"],
+    [5, "5,0", "text-gold"],
+    [8.25, "8,3", "text-gold"],
+  ])("colours an average KDA of %d, written %s, with %s", async (kda, written, ink) => {
+    query.mockResolvedValue(insights({ summary: { ...insights().summary, kda } }));
+
+    render(await SummaryCard(props));
+
+    const figure = [...screen.getByRole("region", { name: fr.profile.summary.title }).querySelectorAll("dl > div")][1] as HTMLElement;
+    const ratio = within(figure).getByText(written);
+    expect(ratio.tagName).toBe("SPAN");
+    expect(ratio.className).toBe(ink);
+    // The ratio alone is wrapped: the label and the average score keep their own ink.
+    expect(ratio.textContent).toBe(written);
+    expect(figure.textContent).toBe(`KDA moyen${written}6,2 / 4,1 / 6,5`);
+  });
+
+  it("colours an average KDA without a death in gold", async () => {
+    query.mockResolvedValue(insights({ summary: { ...insights().summary, kda: null, deaths: 0 } }));
+
+    render(await SummaryCard(props));
+
+    expect(screen.getByText(fr.profile.summary.perfectKda)).toHaveClass("text-gold");
+    expect(screen.getByText(fr.profile.summary.perfectKda).className).toBe("text-gold");
+  });
+
   it("says when the queue has no recent match", async () => {
     query.mockResolvedValue(insights({ summary: { games: 0, wins: 0, losses: 0, winrate: 0, kills: 0, deaths: 0, assists: 0, kda: null, csPerMinute: 0, streak: null } }));
 

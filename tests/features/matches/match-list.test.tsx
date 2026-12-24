@@ -4,7 +4,8 @@ import { MatchList } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
 import { getMatches } from "@/features/matches/queries";
 import type { LpGroup, MatchRow } from "@/features/matches/types";
-import { getChampionsByKey, getRunes, getSummonerSpells } from "@/lib/ddragon";
+import { ItemTipsProvider } from "@/features/matches/components/item-tips";
+import { getChampionsByKey, getItems, getRunes, getSummonerSpells, type GameItem } from "@/lib/ddragon";
 import { fr } from "@/lib/i18n/fr";
 import { lanedPlayers, player, tenPlayers } from "../../helpers/matches";
 
@@ -18,6 +19,7 @@ jest.mock("@/lib/ddragon", () => ({
   getChampionsByKey: jest.fn(),
   getSummonerSpells: jest.fn(),
   getRunes: jest.fn(),
+  getItems: jest.fn(),
 }));
 
 const query = jest.mocked(getMatches);
@@ -46,6 +48,8 @@ const match = (matchId: string, endedAt: string, over: Partial<MatchRow> = {}): 
   ranks: null,
   ...over,
 });
+/** What Data Dragon says of an item, with a price and a line of text. */
+const gameItem = (name: string, gold = 3000): GameItem => ({ name, gold, text: [[{ text: "+120", tone: "strong" }, { text: " puissance", tone: "plain" }]] });
 const PATH = "/summoner/Kazuya-EUW";
 const show = async (queue: "all" | "solo" | "flex" | "normal" = "all", after?: Promise<unknown>, count = 20) =>
   render(await MatchList({ puuid: PUUID, userId: USER, queue, count, path: PATH, after }));
@@ -70,6 +74,8 @@ beforeEach(() => {
   jest.mocked(getChampionsByKey).mockReset().mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
   jest.mocked(getSummonerSpells).mockReset().mockResolvedValue(new Map([[4, { name: "Saut éclair", image: "SummonerFlash.png" }]]));
   jest.mocked(getRunes).mockReset().mockResolvedValue(new Map([[8112, { name: "Électrocution", image: "perk-images/Styles/Domination/Electrocute/Electrocute.png" }]]));
+  // Data Dragon knows more items than the matches show, and not the trinket 3363.
+  jest.mocked(getItems).mockReset().mockResolvedValue(new Map([[3089, gameItem("Coiffe de Rabadon", 3600)], [3020, gameItem("Chaussures de sorcier", 1100)], [6655, gameItem("Tempête de Luden", 2850)], [1001, gameItem("Bottes", 300)]]));
 });
 
 afterEach(() => jest.useRealTimers());
@@ -471,6 +477,64 @@ describe("MatchList", () => {
     /** The line under the score of each row, then its minions and their rate. */
     const figures = () => rows().map((row) => [underScore(row)?.textContent ?? null, ...minions(row)]);
 
+    it("colours the ratio by its value, and leaves the share of kills after it in grey", async () => {
+      // 8 kills and 5 assists of the 21 kills of the side, whatever the row says of its own score.
+      const scored = (matchId: string, kills: number, deaths: number, assists: number) => match(matchId, at, { win: false, kills, deaths, assists, players: played() });
+      listed([scored("a", 1, 2, 0), scored("b", 1, 1, 0), scored("c", 3, 2, 2), scored("d", 4, 2, 2), scored("e", 5, 2, 4), scored("f", 6, 2, 4), scored("g", 20, 1, 7), scored("h", 2, 0, 3)]);
+
+      await show();
+
+      const lines = rows().map((row) => {
+        const line = underScore(row) as HTMLElement;
+        const ratio = line.firstElementChild as HTMLElement;
+        return [ratio.textContent, ratio.className, line.textContent, line.className, line.children.length, ratio.tagName];
+      });
+      const grey = "text-xs text-ink-muted";
+      expect(lines).toEqual([
+        // Grey under 1.
+        ["0,5 KDA", "text-ink-muted", "0,5 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        // White from 1 to less than 3.
+        ["1,0 KDA", "text-ink", "1,0 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        ["2,5 KDA", "text-ink", "2,5 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        // Blue from 3 to less than 5.
+        ["3,0 KDA", "text-win", "3,0 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        ["4,5 KDA", "text-win", "4,5 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        // Gold from 5, and for a match without a death.
+        ["5,0 KDA", "text-gold", "5,0 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        ["27,0 KDA", "text-gold", "27,0 KDA · 62\u00a0% KP", grey, 1, "SPAN"],
+        ["KDA parfait", "text-gold", "KDA parfait · 62\u00a0% KP", grey, 1, "SPAN"],
+      ]);
+    });
+
+    it("colours the ratio that stands alone too", async () => {
+      listed([match("a", at, { kills: 0, deaths: 4, assists: 2 }), match("b", at, { kills: 4, deaths: 0, assists: 2 }), match("c", at)]);
+
+      await show();
+
+      expect(rows().map((row) => [underScore(row)?.firstElementChild?.textContent, underScore(row)?.firstElementChild?.className, underScore(row)?.textContent])).toEqual([
+        ["0,5 KDA", "text-ink-muted", "0,5 KDA"],
+        ["KDA parfait", "text-gold", "KDA parfait"],
+        ["8,0 KDA", "text-gold", "8,0 KDA"],
+      ]);
+    });
+
+    it("goes by the decimal the ratio is written with, not by the ratio itself", async () => {
+      // 2,96 and 4,96: written "3,0" and "5,0", in the colour of what is read. 4,92: written "4,9", still blue.
+      listed([
+        match("a", at, { kills: 40, deaths: 25, assists: 34 }),
+        match("b", at, { kills: 60, deaths: 25, assists: 64 }),
+        match("c", at, { kills: 60, deaths: 25, assists: 63 }),
+      ]);
+
+      await show();
+
+      expect(rows().map((row) => [underScore(row)?.firstElementChild?.textContent, underScore(row)?.firstElementChild?.className])).toEqual([
+        ["3,0 KDA", "text-win"],
+        ["5,0 KDA", "text-gold"],
+        ["4,9 KDA", "text-win"],
+      ]);
+    });
+
     it("writes the minions per minute under the minions, each on its own line", async () => {
       listed([
         match("a", at, { cs: 189, durationSeconds: 1575 }),
@@ -605,6 +669,137 @@ describe("MatchList", () => {
     // The same 40 px portrait as in the Champions card.
     expect(list().querySelector("img")).toHaveAttribute("width", "40");
     expect(images.slice(1).map((image) => /item\/(\d+)\.png/.exec(image)?.[1])).toEqual(["3089", "3020", "3363"]);
+  });
+
+  describe("items of Data Dragon", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    const tip = () => screen.queryByRole("tooltip");
+    const itemImages = (within_: HTMLElement) => [...within_.querySelectorAll("img")].filter((image) => /\/img\/item\//.test(src(image)));
+    /** The items that the list hands to the browser for its tips, by id. */
+    const handed = async (queue: Parameters<typeof show>[0] = "all") => {
+      const drawn = await MatchList({ puuid: PUUID, userId: USER, queue, count: 20, path: PATH });
+      expect(drawn.type).toBe(ItemTipsProvider);
+      return drawn.props as { version: string; items: Record<number, GameItem> };
+    };
+
+    it("asks Data Dragon for the items of the version of the game", async () => {
+      listed([match("a", at)]);
+
+      await show();
+
+      expect(getItems).toHaveBeenCalledTimes(1);
+      expect(getItems).toHaveBeenCalledWith("16.24.1");
+    });
+
+    it("names the image of each item it knows in French, and leaves the others without a name", async () => {
+      listed([match("a", at)]);
+
+      await show();
+
+      const [row] = rows();
+      expect(itemImages(row as HTMLElement).map((image) => [/item\/(\d+)\.png/.exec(src(image))?.[1], image.getAttribute("alt")])).toEqual([
+        ["3089", "Coiffe de Rabadon"],
+        ["3020", "Chaussures de sorcier"],
+        ["3363", ""],
+      ]);
+      expect(within(row as HTMLElement).getAllByRole("img").map((image) => image.getAttribute("alt"))).toEqual(["Coiffe de Rabadon", "Chaussures de sorcier"]);
+    });
+
+    it("shows the tip of an item of a row under the pointer, and takes it away after", async () => {
+      listed([match("a", at)]);
+      await show();
+      const slot = within(rows()[0] as HTMLElement).getByRole("img", { name: "Coiffe de Rabadon" }).parentElement as HTMLElement;
+      expect(tip()).not.toBeInTheDocument();
+
+      fireEvent.pointerEnter(slot);
+
+      const shown = tip() as HTMLElement;
+      expect(within(shown).getByText("Coiffe de Rabadon")).toBeInTheDocument();
+      expect(within(shown).getByText(/^3\s600 or$/)).toBeInTheDocument();
+      expect(within(shown).getByText("+120")).toHaveClass("text-gold");
+      expect(shown.querySelector("p")?.textContent).toBe("+120 puissance");
+      expect(src(shown.querySelector("img") as Element)).toContain("/cdn/16.24.1/img/item/3089.png");
+
+      fireEvent.pointerLeave(slot);
+
+      expect(tip()).not.toBeInTheDocument();
+    });
+
+    it("shows no tip for an empty slot or an item it does not know", async () => {
+      listed([match("a", at)]);
+      await show();
+
+      const grid = itemImages(rows()[0] as HTMLElement)[0]?.parentElement?.parentElement as HTMLElement;
+      const trinket = itemImages(rows()[0] as HTMLElement)[2]?.parentElement as HTMLElement;
+      for (const slot of [grid.children[2] as HTMLElement, trinket]) {
+        fireEvent.pointerEnter(slot);
+        expect(tip()).not.toBeInTheDocument();
+      }
+    });
+
+    it("hands to the browser the items of the rows listed, and no other", async () => {
+      listed([match("a", at), match("b", at, { items: [1001, 3089, 0, 0, 0, 0, 3363] })]);
+
+      const { version, items } = await handed();
+
+      expect(version).toBe("16.24.1");
+      // Neither the 6655 that no match shows, nor the 3363 and the empty slot that Data Dragon does not know.
+      expect(Object.keys(items).map(Number).sort((a, b) => a - b)).toEqual([1001, 3020, 3089]);
+      expect(items[3089]).toEqual(gameItem("Coiffe de Rabadon", 3600));
+      expect(items[1001]).toEqual(gameItem("Bottes", 300));
+    });
+
+    it("hands the items of the ten players of each match too", async () => {
+      const players = tenPlayers({ 2: { items: [6655, 0, 0, 0, 0, 0, 0] }, 7: { puuid: PUUID, win: false }, 9: { items: [1001, 0, 0, 0, 0, 0, 3363] } });
+      listed([match("a", at, { win: false, items: [0, 0, 0, 0, 0, 0, 0], players }), match("b", at, { items: [0, 0, 0, 0, 0, 0, 0], players: null })]);
+
+      const { items } = await handed();
+
+      // 3089 and 3020 are those of the eight other players.
+      expect(Object.keys(items).map(Number).sort((a, b) => a - b)).toEqual([1001, 3020, 3089, 6655]);
+    });
+
+    it("hands no item when no match shows one that Data Dragon knows", async () => {
+      listed([match("a", at, { items: [0, 0, 0, 0, 0, 0, 3363] })]);
+
+      expect((await handed()).items).toEqual({});
+    });
+
+    it("names and explains the items of the players of a match unfolded", async () => {
+      const players = tenPlayers({ 2: { gameName: "Lux", items: [6655, 0, 0, 0, 0, 0, 0] }, 7: { puuid: PUUID, gameName: "Moi", win: false } });
+      listed([match("a", at, { win: false, players })]);
+      await show();
+
+      await press(rows()[0]);
+
+      const lux = within(rows()[0] as HTMLElement).getByText("Lux").closest("li") as HTMLElement;
+      const luden = within(lux).getByRole("img", { name: "Tempête de Luden" });
+      fireEvent.pointerEnter(luden.parentElement as HTMLElement);
+      expect(tip()).toHaveTextContent("Tempête de Luden");
+      expect(within(tip() as HTMLElement).getByText(/^2\s850 or$/)).toBeInTheDocument();
+      expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    });
+
+    it("draws the items without a name and without a tip when Data Dragon gives none", async () => {
+      jest.mocked(getItems).mockResolvedValue(new Map());
+      listed([match("a", at)]);
+
+      await show();
+
+      const images = itemImages(rows()[0] as HTMLElement);
+      expect(images.map((image) => image.getAttribute("alt"))).toEqual(["", "", ""]);
+      fireEvent.pointerEnter(images[0]?.parentElement as HTMLElement);
+      expect(tip()).not.toBeInTheDocument();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it("draws no tip, and wraps nothing, where there is no match to list", async () => {
+      listed([]);
+
+      const drawn = await MatchList({ puuid: PUUID, userId: USER, queue: "all", count: 20, path: PATH });
+
+      expect(drawn.type).not.toBe(ItemTipsProvider);
+    });
   });
 
   it("explains the missing LP where ranked matches can be listed", async () => {

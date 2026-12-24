@@ -1,4 +1,4 @@
-import { formatCompact, formatDecimal, formatKilo, formatPercent, winrateOf, formatDuration, formatSigned } from "@/lib/format";
+import { formatCompact, formatDecimal, formatKilo, formatPercent, winrateOf, formatDuration, formatSigned, formatWhole, kdaInk } from "@/lib/format";
 
 describe("formats", () => {
   it("writes decimals with a comma and one digit", () => {
@@ -55,5 +55,75 @@ describe("formats", () => {
     expect(formatSigned(22)).toBe("+22");
     expect(formatSigned(-18)).toBe("\u221218");
     expect(formatSigned(0)).toBe("0");
+  });
+
+  it.each([
+    [0, "0"],
+    [450, "450"],
+    [999, "999"],
+    [1000, "1 000"],
+    [3000, "3 000"],
+    [12_480, "12 480"],
+    [1_250_000, "1 250 000"],
+  ])("writes the whole number %d as %s, thousands apart", (value, text) => {
+    // Whatever the space Intl sets between the thousands: one that does not break, thin or not.
+    expect(formatWhole(value).replace(/[\u00a0\u202f]/g, " ")).toBe(text);
+  });
+
+  it("keeps the thousands of a whole number on one line, and writes no decimal", () => {
+    expect(formatWhole(3000)).toMatch(/^3[\u00a0\u202f]000$/);
+    expect(formatWhole(2999.6)).toMatch(/^3[\u00a0\u202f]000$/);
+    expect(formatWhole(449.4)).toBe("449");
+  });
+});
+
+describe("kdaInk", () => {
+  it.each([
+    // Grey under 1.
+    [0, "text-ink-muted"],
+    [0.5, "text-ink-muted"],
+    [0.94, "text-ink-muted"],
+    // White from 1 to less than 3.
+    [1, "text-ink"],
+    [2.5, "text-ink"],
+    [2.94, "text-ink"],
+    // Blue from 3 to less than 5.
+    [3, "text-win"],
+    [4.5, "text-win"],
+    [4.94, "text-win"],
+    // Gold from 5 on.
+    [5, "text-gold"],
+    [6, "text-gold"],
+    [27, "text-gold"],
+  ])("colours a KDA of %d with %s", (kda, ink) => {
+    expect(kdaInk(kda)).toBe(ink);
+  });
+
+  it("colours a game without a death in gold", () => {
+    expect(kdaInk(null)).toBe("text-gold");
+  });
+
+  it.each([
+    // Written "1,0", "3,0" and "5,0": the colour of the figure read.
+    [0.96, "text-ink"],
+    [0.99, "text-ink"],
+    [2.96, "text-win"],
+    [2.99, "text-win"],
+    [4.96, "text-gold"],
+    [4.99, "text-gold"],
+    // Written "0,9", "2,9" and "4,9".
+    [0.94, "text-ink-muted"],
+    [2.94, "text-ink"],
+    [4.94, "text-win"],
+  ])("goes by the one decimal a KDA of %d is written with: %s", (kda, ink) => {
+    expect(kdaInk(kda)).toBe(ink);
+  });
+
+  it("gives a ratio the colour of the figure it is written with, all along the scale", () => {
+    const band = (value: number) => (value >= 5 ? "text-gold" : value >= 3 ? "text-win" : value >= 1 ? "text-ink" : "text-ink-muted");
+    for (let hundredths = 0; hundredths <= 700; hundredths += 1) {
+      const kda = hundredths / 100;
+      expect([kda, kdaInk(kda)]).toEqual([kda, band(Number(formatDecimal(kda).replace(",", ".")))]);
+    }
   });
 });

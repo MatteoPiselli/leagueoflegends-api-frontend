@@ -3,7 +3,7 @@ import { ChampionIcon } from "@/components/ui/champion-icon";
 import { EmptyCard, ProblemCard, SkeletonCard } from "@/components/ui/section-state";
 import { Winrate } from "@/components/ui/winrate";
 import { getChampionsByKey, getGameVersion } from "@/lib/ddragon";
-import { formatDecimal } from "@/lib/format";
+import { formatDecimal, kdaInk } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import type { Queue } from "@/lib/queues";
 import { getChampionStats } from "../queries";
@@ -55,7 +55,7 @@ export async function ChampionsCard({ puuid, userId, queue, after }: ChampionsCa
               <div className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate font-semibold">{known?.name ?? champion.championName}</strong>
                 <span className="text-xs text-ink-muted">
-                  {champion.kda === null ? stats.perfectKda : stats.kda(formatDecimal(champion.kda))} · {stats.cs(formatDecimal(champion.csPerMinute))}
+                  <span className={kdaInk(champion.kda)}>{champion.kda === null ? stats.perfectKda : stats.kda(formatDecimal(champion.kda))}</span> · {stats.cs(formatDecimal(champion.csPerMinute))}
                 </span>
               </div>
               <div className="flex flex-col items-end">

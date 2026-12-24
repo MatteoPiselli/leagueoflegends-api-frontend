@@ -3,8 +3,8 @@ import { EmptyCard, ProblemCard } from "@/components/ui/section-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatDayName } from "@/lib/dates";
-import { getChampionsByKey, getGameVersion, getRunes, getSummonerSpells } from "@/lib/ddragon";
-import { formatDecimal, formatDuration, formatPercent, formatSigned } from "@/lib/format";
+import { getChampionsByKey, getGameVersion, getItems, getRunes, getSummonerSpells, type GameItem } from "@/lib/ddragon";
+import { formatDecimal, formatDuration, formatPercent, formatSigned, kdaInk } from "@/lib/format";
 import { fr } from "@/lib/i18n/fr";
 import { DEFAULT_MATCHES, MATCHES_STEP, MAX_MATCHES, queueHref, type Queue } from "@/lib/queues";
 import { groupByDay } from "../days";
@@ -12,6 +12,7 @@ import { csPerMinute, detailOf, killParticipation, opponentOf, type Lookups } fr
 import { getMatches } from "../queries";
 import { resultOf } from "../results";
 import type { MatchRow } from "../types";
+import { ItemTipsProvider } from "./item-tips";
 import { Items } from "./items";
 import { MatchDisclosure } from "./match-disclosure";
 import { MoreLink } from "./more-link";
@@ -48,7 +49,8 @@ type RowContext = {
 
 function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRow }) {
   const result = resultOf(match);
-  const ratio = match.deaths > 0 ? stats.kda(formatDecimal((match.kills + match.assists) / match.deaths)) : stats.perfectKda;
+  const kda = match.deaths > 0 ? (match.kills + match.assists) / match.deaths : null;
+  const ratio = <span className={kdaInk(kda)}>{kda === null ? stats.perfectKda : stats.kda(formatDecimal(kda))}</span>;
   // A few minutes of play say nothing about how the player did.
   const showRatio = !match.remake;
   const champion = lookups.champions.get(match.championId);
@@ -71,7 +73,12 @@ function Match({ match, puuid, version, lookups }: RowContext & { match: MatchRo
       <div className="flex w-36 flex-col gap-0.5">
         <span className="sr-only">{champion?.name ?? match.championName}</span>
         <strong className="font-display text-[17px] font-semibold">{score}</strong>
-        {showRatio ? <span className="text-xs text-ink-muted">{kp === null ? ratio : text.pair(ratio, text.kp(formatPercent(kp)))}</span> : null}
+        {showRatio ? (
+          <span className="text-xs text-ink-muted">
+            {ratio}
+            {kp === null ? null : text.afterRatio(text.kp(formatPercent(kp)))}
+          </span>
+        ) : null}
       </div>
       <div className="flex w-20 flex-col gap-0.5 text-xs text-ink-secondary">
         <span>{text.cs(match.cs)}</span>
@@ -118,12 +125,27 @@ type MatchListProps = {
   after?: Promise<unknown>;
 };
 
+/**
+ * What Data Dragon says of the items these matches show, and of no other: the table goes to the
+ * browser once for the whole list, where the same item sits in many rows.
+ */
+function itemsOf(matches: MatchRow[], known: Map<number, GameItem>): Record<number, GameItem> {
+  const used: Record<number, GameItem> = {};
+  for (const match of matches) {
+    for (const id of [...match.items, ...(match.players ?? []).flatMap((player) => player.items)]) {
+      const item = known.get(id);
+      if (item) used[id] = item;
+    }
+  }
+  return used;
+}
+
 /** The last matches of a queue, grouped by the day they ended on, each day with its record. */
 export async function MatchList({ puuid, userId, queue, count, path, after }: MatchListProps) {
   await after;
   const version = getGameVersion();
   // Names and images of Data Dragon, kept an hour: asked for at once, awaited when the rows are drawn.
-  const tables = version.then((latest) => Promise.all([getChampionsByKey(latest), getSummonerSpells(latest), getRunes(latest)]));
+  const tables = version.then((latest) => Promise.all([getChampionsByKey(latest), getSummonerSpells(latest), getRunes(latest), getItems(latest)]));
   const asked = await getMatches(puuid, queue, count, userId);
   // A longer list that fails should not take away the matches already on screen: the list of
   // before is read again, and the link stays to try once more. Its matches are in the backend's
@@ -143,45 +165,47 @@ export async function MatchList({ puuid, userId, queue, count, path, after }: Ma
   if (matches.length === 0) {
     return <EmptyCard title={text.title}>{text.empty}</EmptyCard>;
   }
-  const [champions, spells, runes] = await tables;
+  const [champions, spells, runes, items] = await tables;
   const context: RowContext = { puuid, version: await version, lookups: { champions, spells, runes } };
   return (
-    <section aria-labelledby={HEADING_ID} className="flex flex-col gap-4">
-      <h2 id={HEADING_ID} className="sr-only">
-        {text.title}
-      </h2>
-      {groupByDay(matches, lpGroups).map((day) => (
-        <div key={day.date} className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3 px-0.5 py-1.5">
-            <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
-            {day.wins + day.losses > 0 ? (
-              <span className="flex items-center gap-1.5 text-[13px]">
-                <span className={cn(PLATE, WON)}>{text.dayWins(day.wins)}</span>
-                <span className={cn(PLATE, LOST)}>{text.dayLosses(day.losses)}</span>
-                {day.lp === null ? null : (
-                  // Blue for LP won over the day, red for LP lost, grey for none either way.
-                  <span className={cn(PLATE, day.lp > 0 ? WON : day.lp < 0 ? LOST : "bg-raised text-ink-muted")}>
-                    {text.lp(formatSigned(day.lp))}
-                  </span>
-                )}
-              </span>
-            ) : null}
+    <ItemTipsProvider version={context.version} items={itemsOf(matches, items)}>
+      <section aria-labelledby={HEADING_ID} className="flex flex-col gap-4">
+        <h2 id={HEADING_ID} className="sr-only">
+          {text.title}
+        </h2>
+        {groupByDay(matches, lpGroups).map((day) => (
+          <div key={day.date} className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-3 px-0.5 py-1.5">
+              <h3 className="font-display text-[15px] font-semibold">{formatDayName(day.date)}</h3>
+              {day.wins + day.losses > 0 ? (
+                <span className="flex items-center gap-1.5 text-[13px]">
+                  <span className={cn(PLATE, WON)}>{text.dayWins(day.wins)}</span>
+                  <span className={cn(PLATE, LOST)}>{text.dayLosses(day.losses)}</span>
+                  {day.lp === null ? null : (
+                    // Blue for LP won over the day, red for LP lost, grey for none either way.
+                    <span className={cn(PLATE, day.lp > 0 ? WON : day.lp < 0 ? LOST : "bg-raised text-ink-muted")}>
+                      {text.lp(formatSigned(day.lp))}
+                    </span>
+                  )}
+                </span>
+              ) : null}
+            </div>
+            <ul className="flex flex-col gap-2">
+              {day.matches.map((match) => (
+                <Match key={match.matchId} match={match} {...context} />
+              ))}
+            </ul>
           </div>
-          <ul className="flex flex-col gap-2">
-            {day.matches.map((match) => (
-              <Match key={match.matchId} match={match} {...context} />
-            ))}
-          </ul>
-        </div>
-      ))}
-      {/* Only ranked matches carry LP: the note would say nothing under normal games. */}
-      {queue === "normal" ? null : <p className="text-xs text-ink-muted">{text.lpNote}</p>}
-      {problem ? (
-        <p role="status" className="text-[13px] text-ink-secondary">
-          {text.moreProblems[problem]}
-        </p>
-      ) : null}
-      {more ? <MoreLink href={queueHref(path, queue, problem ? count : Math.min(count + MATCHES_STEP, MAX_MATCHES))} /> : null}
-    </section>
+        ))}
+        {/* Only ranked matches carry LP: the note would say nothing under normal games. */}
+        {queue === "normal" ? null : <p className="text-xs text-ink-muted">{text.lpNote}</p>}
+        {problem ? (
+          <p role="status" className="text-[13px] text-ink-secondary">
+            {text.moreProblems[problem]}
+          </p>
+        ) : null}
+        {more ? <MoreLink href={queueHref(path, queue, problem ? count : Math.min(count + MATCHES_STEP, MAX_MATCHES))} /> : null}
+      </section>
+    </ItemTipsProvider>
   );
 }

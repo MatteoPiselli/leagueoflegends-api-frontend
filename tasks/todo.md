@@ -78,6 +78,11 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
       - [x] Bilan du jour : victoires sur fond bleu, défaites sur fond rouge, LP sur fond bleu ou rouge selon leur signe
       - [x] Tests, `docs/ecrans.md`, décisions, essai sur le banc d'essai
     - [x] Bilan d'un jour en toutes lettres et portrait du vis-à-vis en 40 px, à la demande de Matteo (2026-12-24) — [PR #43](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/43), CI et preview Vercel verts
+    - [ ] Code couleur du KDA et infobulle des objets, à la demande de Matteo (2026-12-24)
+      - [x] KDA coloré en quatre paliers : ligne de match, Résumé, Champions
+      - [x] Objets lus sur Data Dragon (`getItems`), description lue en segments de texte (`lib/item-text.ts`)
+      - [x] Infobulle au survol et au toucher, sur la ligne de match et dans le détail
+      - [x] Tests, `docs/ecrans.md`, `docs/architecture.md`, décisions, essai sur le banc d'essai
 12. [ ] Responsive (maquette C), accessibilité (44 px, contrastes), textes passés au humaniser
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
 

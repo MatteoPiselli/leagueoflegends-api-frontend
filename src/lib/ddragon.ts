@@ -2,7 +2,8 @@
 // builders are pure, so client components may import them.
 
 import { cache } from "react";
-import { isRecord } from "@/lib/read";
+import { readItemText, type ItemLine } from "@/lib/item-text";
+import { isCount, isRecord } from "@/lib/read";
 
 const CDN = "https://ddragon.leagueoflegends.com";
 const LOCALE = "fr_FR";
@@ -113,6 +114,32 @@ export const getRunes = cache(async (version: string): Promise<Map<number, GameI
     if (isRecord(first) && Array.isArray(first.runes)) first.runes.forEach(add);
   }
   return runes;
+});
+
+/** An item as its tip shows it: French name, price in the shop, and what it does. */
+export type GameItem = {
+  name: string;
+  /** Full price; 0 for an item that is not bought (a trinket). */
+  gold: number;
+  /** Statistics and effects, line by line. */
+  text: ItemLine[];
+};
+
+/** Items by the numeric id a match carries. An empty map when Data Dragon fails: the items stay, without a tip. */
+export const getItems = cache(async (version: string): Promise<Map<number, GameItem>> => {
+  const items = new Map<number, GameItem>();
+  const payload = await fetchData(version, "item.json");
+  // Unlike the other files, the id of an item is only the key of its entry.
+  for (const [key, item] of isRecord(payload) && isRecord(payload.data) ? Object.entries(payload.data) : []) {
+    const id = /^\d+$/.test(key) ? Number(key) : 0;
+    if (id <= 0 || !isRecord(item) || !isName(item.name)) continue;
+    // A few names carry the tags of a description, and a subtitle after a line break.
+    const name = readItemText(item.name)[0]?.map((segment) => segment.text).join("");
+    if (!name) continue;
+    const gold = isRecord(item.gold) && isCount(item.gold.total) ? item.gold.total : 0;
+    items.set(id, { name, gold, text: typeof item.description === "string" ? readItemText(item.description) : [] });
+  }
+  return items;
 });
 
 export function profileIconUrl(version: string, profileIconId: number): string {
