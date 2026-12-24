@@ -22,6 +22,8 @@ beforeEach(() => {
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
+afterEach(() => jest.restoreAllMocks());
+
 describe("reads of the profile sections", () => {
   it("reads the ranking of a player", async () => {
     backend.mockResolvedValue({ solo: { queue: "solo", tier: "MASTER", division: "I", lp: 312, wins: 80, losses: 60, hotStreak: false }, flex: null, updatedAt: "x" });
@@ -52,6 +54,28 @@ describe("reads of the profile sections", () => {
     backend.mockResolvedValue({ champions: [{ championId: "../x", points: 1 }] });
 
     await expect(getMasteries(`${PUUID}x`, USER)).resolves.toBe("unavailable");
+  });
+
+  it.each<[string, unknown]>([
+    ["no list", { updatedAt: "x" }],
+    ["a list that is not one", { champions: { 0: { championId: 103, level: 30, points: 1 } } }],
+    ["a word", { champions: "Ahri" }],
+    ["nothing", null],
+  ])("does not show masteries that come with %s of champions", async (_what, answer) => {
+    backend.mockResolvedValue(answer);
+
+    await expect(getMasteries(`${PUUID}l`, USER)).resolves.toBe("unavailable");
+  });
+
+  it("does not show champion stats, nor insights, whose lists are not lists", async () => {
+    backend.mockResolvedValue({ games: 2, champions: { 0: { ...stats, championId: 103, championName: "Ahri" } } });
+    await expect(getChampionStats(`${PUUID}l`, "solo", USER)).resolves.toBe("unavailable");
+
+    backend.mockResolvedValue({ summary: stats, byRole: "MIDDLE", playedWith: [] });
+    await expect(getInsights(`${PUUID}l`, "solo", USER)).resolves.toBe("unavailable");
+
+    backend.mockResolvedValue({ summary: stats, byRole: [] });
+    await expect(getInsights(`${PUUID}m`, "solo", USER)).resolves.toBe("unavailable");
   });
 
   it("reads the champion stats of a queue, with time for Riot to serve the matches", async () => {

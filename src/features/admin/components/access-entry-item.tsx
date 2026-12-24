@@ -20,6 +20,8 @@ export function AccessEntryItem({ entry }: { entry: AccessEntry }) {
   const [state, action, pending] = useActionState(removeEntry, initial);
   // Removing cuts someone's access: it takes a second click.
   const [confirming, setConfirming] = useState(false);
+  // An error given up on with "Annuler" does not come back with the next confirmation.
+  const [dismissed, setDismissed] = useState<ActionState>(initial);
   const text = fr.admin.entries;
 
   // The focused button is replaced on each step: keep the keyboard where the action is.
@@ -31,6 +33,11 @@ export function AccessEntryItem({ entry }: { entry: AccessEntry }) {
     else if (wasConfirming.current) removeButton.current?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
+
+  const cancel = () => {
+    setDismissed(state);
+    setConfirming(false);
+  };
 
   return (
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
@@ -47,7 +54,7 @@ export function AccessEntryItem({ entry }: { entry: AccessEntry }) {
             <Button type="submit" disabled={pending} aria-label={text.confirmName(entry.name)}>
               {text.confirm}
             </Button>
-            <Button ref={cancelButton} variant="ghost" disabled={pending} onClick={() => setConfirming(false)}>
+            <Button ref={cancelButton} variant="ghost" disabled={pending} onClick={cancel}>
               {text.cancel}
             </Button>
           </form>
@@ -57,7 +64,7 @@ export function AccessEntryItem({ entry }: { entry: AccessEntry }) {
           </Button>
         )}
       </div>
-      {confirming && state.error ? (
+      {confirming && state !== dismissed && state.error ? (
         <p role="alert" className="text-sm text-loss">
           {state.error}
         </p>

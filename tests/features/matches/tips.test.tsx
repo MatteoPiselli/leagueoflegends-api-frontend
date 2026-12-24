@@ -22,6 +22,10 @@ const KNOWN: Record<number, GameItem> = { 6691: EDGE, 1001: BOOTS, 3363: LENS };
 
 const src = (img: Element | null) => decodeURIComponent(img?.getAttribute("src") ?? "");
 const tip = () => screen.queryByRole("tooltip");
+
+// The spies on the window are taken away even when the test that set them fails.
+afterEach(() => jest.restoreAllMocks());
+
 /** The slot of an item as `Items` draws one: its tip is what the list knows of the item. */
 function ItemSlot({ id, className, children }: { id: number; className?: string; children: ReactNode }) {
   const item = useTips()?.item(id);
@@ -386,8 +390,6 @@ describe("TipSlot of an item", () => {
       // What is taken away is what was set.
       const listeners = (spy: jest.SpyInstance) => spy.mock.calls.filter(([type]) => type === "pointerdown").map(([, listener]) => listener as unknown);
       expect(listeners(remove)).toEqual(listeners(add));
-      add.mockRestore();
-      remove.mockRestore();
     });
 
     it("hears no touch once the tip is gone", () => {

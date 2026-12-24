@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { RankedCards } from "@/features/ranked/components/ranked-cards";
+import { RankedCards, RankedSkeleton } from "@/features/ranked/components/ranked-cards";
 import { getRanked } from "@/features/ranked/queries";
 import type { RankedEntry } from "@/features/ranked/types";
 import { fr } from "@/lib/i18n/fr";
@@ -14,6 +14,30 @@ const show = async () => render(await RankedCards({ puuid: PUUID, userId: USER }
 const card = (name: string) => within(screen.getByRole("region", { name }));
 /** Address of the emblem of a card; the image is decorative, so it has no role to ask for. */
 const emblem = (name: string) => decodeURIComponent(screen.getByRole("region", { name }).querySelector("img")?.getAttribute("src") ?? "");
+
+beforeEach(() => query.mockReset());
+
+describe("RankedSkeleton", () => {
+  it("draws the two cards of the ranking, each under its own title and laid out like the real ones", () => {
+    const { container } = render(<RankedSkeleton />);
+
+    expect(screen.getAllByRole("region").map((region) => within(region).getByRole("heading").textContent)).toEqual([fr.profile.ranked.solo, fr.profile.ranked.flex]);
+    // The same grid as the cards that come: nothing moves when they arrive.
+    expect(container.firstElementChild).toHaveClass("grid", "grid-cols-2", "gap-4", "lg:grid-cols-1");
+    for (const name of [fr.profile.ranked.solo, fr.profile.ranked.flex]) {
+      const blocks = [...screen.getByRole("region", { name }).querySelectorAll('[aria-hidden="true"]')];
+      expect(blocks).toHaveLength(1);
+      expect(blocks[0]).toHaveClass("h-14");
+    }
+  });
+
+  it("says that the ranking is loading, not each of its queues", () => {
+    render(<RankedSkeleton />);
+
+    expect(screen.getAllByRole("status").map((status) => status.textContent)).toEqual(["Chargement\u00a0: Classement", "Chargement\u00a0: Classement"]);
+    expect(query).not.toHaveBeenCalled();
+  });
+});
 
 describe("RankedCards", () => {
   it("shows the rank of each queue in French, with the record of the season", async () => {
@@ -68,6 +92,15 @@ describe("RankedCards", () => {
     // Side by side, the two cards space their title and their content the same way.
     const gaps = [fr.profile.ranked.solo, fr.profile.ranked.flex].map((name) => screen.getByRole("region", { name }).className.match(/\bgap-\S+/g));
     expect(gaps).toEqual([["gap-3"], ["gap-3"]]);
+  });
+
+  it("writes the record of a queue without a share of wins before its first game", async () => {
+    query.mockResolvedValue({ solo: { tier: "IRON", division: "IV", lp: 0, wins: 0, losses: 0 }, flex: null });
+
+    await show();
+
+    expect(card(fr.profile.ranked.solo).getByText("0 V · 0 D").parentElement?.textContent).toBe("0 V · 0 D0 victoire, 0 défaite");
+    expect(screen.getByRole("region", { name: fr.profile.ranked.solo }).textContent).not.toMatch(/%|NaN/);
   });
 
   it("says when the player is not placed in a queue", async () => {

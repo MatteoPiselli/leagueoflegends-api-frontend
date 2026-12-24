@@ -47,6 +47,8 @@ beforeEach(() => {
   jest.spyOn(Date, "now").mockReturnValue(NOW);
 });
 
+afterEach(() => jest.restoreAllMocks());
+
 describe("refreshProfile", () => {
   it("has the backend read the player again, with time to do it, then redraws the page", async () => {
     await expect(refreshProfile(none, form())).resolves.toEqual(none);
@@ -92,11 +94,44 @@ describe("refreshProfile", () => {
 
     await expect(refreshProfile(none, form())).resolves.toEqual({ message, failed: true });
     expect(redraw).toHaveBeenCalledTimes(1);
+    // The status and the code for the log, never the words of the backend.
+    expect(jest.mocked(console.error).mock.calls).toEqual([[`Profile refresh failed: ${error.status} ${error.code}`]]);
+  });
+
+  it("lets through an error that is not one of the backend, without redrawing the page", async () => {
+    backend.mockRejectedValue(new TypeError("boom"));
+
+    await expect(refreshProfile(none, form())).rejects.toThrow("boom");
+    expect(redraw).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it.each([{ puuid: "../../internal/access/entries" }, { puuid: "" }, { puuid: "short" }])("calls nothing for a form it does not understand (%p)", async (fields) => {
     await expect(refreshProfile(none, form(fields))).resolves.toEqual({ message: text.failed, failed: true });
     expect(backend).not.toHaveBeenCalled();
+  });
+
+  it("calls nothing for a form whose PUUID is a file, or is missing", async () => {
+    const withFile = form();
+    withFile.set("puuid", new Blob([PUUID]), "puuid.txt");
+    const without = form();
+    without.delete("puuid");
+
+    await expect(refreshProfile(none, withFile)).resolves.toEqual({ message: text.failed, failed: true });
+    await expect(refreshProfile(none, without)).resolves.toEqual({ message: text.failed, failed: true });
+    expect(backend).not.toHaveBeenCalled();
+  });
+
+  it("takes a field that is missing, or is a file, for an empty one", async () => {
+    // No date to compare: the player is shown without a word about coming back later.
+    const noDate = form();
+    noDate.delete("updatedAt");
+    await expect(refreshProfile(none, noDate)).resolves.toEqual(none);
+
+    // No Riot ID to compare: the address follows the player the backend names.
+    const noName = form();
+    noName.set("gameName", new Blob(["Kazuya"]), "name.txt");
+    await expect(refreshProfile(none, noName)).rejects.toThrow("REDIRECT /summoner/Kazuya-EUW");
   });
 
   it("fails without a redirect when the answer is not a player", async () => {

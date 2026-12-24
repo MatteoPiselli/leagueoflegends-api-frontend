@@ -98,6 +98,8 @@ describe("SignInPage", () => {
     account.mockResolvedValue({ discordId: "123456789012345678", name: "kazuya", avatarUrl: null });
 
     await expect(show({ callbackUrl: "/admin" })).rejects.toThrow("REDIRECT /admin");
-    await expect(show({ callbackUrl: "//evil.test" })).rejects.toThrow("REDIRECT /");
+    // The whole address: "REDIRECT //evil.test" starts with "REDIRECT /" too.
+    await expect(show({ callbackUrl: "//evil.test" })).rejects.toThrow(new Error("REDIRECT /"));
+    expect(jest.mocked(redirect).mock.calls).toEqual([["/admin"], ["/"]]);
   });
 });

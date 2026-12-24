@@ -32,13 +32,53 @@ describe("Button", () => {
 
   it("gives a link the same look as a button", () => {
     render(
-      <a href="/connexion" className={buttonClasses({ variant: "secondary" })}>
-        Se connecter
-      </a>,
+      <>
+        <a href="/connexion" className={buttonClasses({ variant: "secondary" })}>
+          Se connecter
+        </a>
+        <Button variant="secondary">Rechercher</Button>
+      </>,
     );
 
-    expect(screen.getByRole("link", { name: "Se connecter" }).className).toBe(
-      buttonClasses({ variant: "secondary" }),
-    );
+    const link = screen.getByRole("link", { name: "Se connecter" });
+    expect(link.className).toBe(screen.getByRole("button", { name: "Rechercher" }).className);
+    expect(link).toHaveClass("inline-flex", "rounded-xl", "font-semibold", "border-line-strong", "bg-surface", "h-11");
+  });
+
+  it("is the primary button of 44 px unless asked otherwise", () => {
+    render(<Button>Rechercher</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass("bg-brand", "text-white", "h-11", "px-4", "text-sm");
+    // The same look for an element that asks for nothing.
+    expect(buttonClasses()).toBe(screen.getByRole("button").className);
+    expect(buttonClasses({})).toBe(buttonClasses());
+  });
+
+  it.each([
+    ["primary", "bg-brand", "bg-discord"],
+    ["secondary", "bg-surface", "bg-brand"],
+    ["ghost", "text-ink-secondary", "bg-brand"],
+    ["discord", "bg-discord", "bg-brand"],
+  ] as const)("draws the %s variant in its own colours", (variant, own, other) => {
+    render(<Button variant={variant}>Rechercher</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass(own);
+    expect(screen.getByRole("button")).not.toHaveClass(other);
+  });
+
+  it.each([
+    ["md", "h-11"],
+    ["lg", "h-13"],
+    ["xl", "h-15"],
+  ] as const)("keeps the 44 px of a finger at the %s size, which is %s tall", (size, height) => {
+    render(<Button size={size}>Rechercher</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass(height);
+  });
+
+  it("submits a form when asked to", () => {
+    render(<Button type="submit">Rechercher</Button>);
+
+    expect(screen.getByRole("button")).toHaveAttribute("type", "submit");
   });
 });

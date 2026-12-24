@@ -97,6 +97,10 @@ Arrêts pour que Matteo regarde (preview Vercel, en local si elle n'est pas prê
     - [x] Tests, docs, essai téléphone et ordinateur, revue
 13. [ ] Passe finale sur les tests, couverture avec seuils en CI, preview Vercel protégée par la connexion, bilan de phase 2
     - [x] Couverture mesurée sur `src/` (`yarn test:coverage`), seuils globaux dans `jest.config.mjs`, vérifiés par la CI (2026-12-24) — [PR #51](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/51)
+    - [x] Passe finale sur les tests (2026-12-24) : 1 384 tests, squelettes et petites branches couverts, six tests qui ne prouvaient rien corrigés, deux tests qui dépendaient de l'ordre réparés, seuils relevés à 96 / 97 / 97 / 97
+    - [x] Preview Vercel fermée : sans session, l'accueil, un profil, `/admin` et `/connexion` renvoient vers la connexion Vercel (vérifié le 2026-12-24 sur la preview de `refonte`) ; derrière, l'app renvoie elle-même vers `/connexion` (tests de `proxy` et essai local)
+    - [x] Correctif trouvé par la passe : dans `/admin`, l'erreur d'un retrait raté revenait après « Annuler » puis « Retirer »
+    - [x] Bilan de phase 2 écrit plus bas
 
 Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée par la connexion, bilan écrit ci-dessous. La phase 3 ne démarre que sur demande de Matteo.
 
@@ -114,3 +118,15 @@ Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée
 - `main` local était en retard de 9 commits sur `origin/main` (README, petits correctifs) : avance rapide avant de créer `refonte`, poussée sur GitHub.
 - `yarn build` de `main` passe (Next 12.1.6, Node 22.14), donc CI corrigée : install + build seulement, déclenchée sur `main` et `refonte`, droits en lecture seule. Retirés : les `test -f` sur d'anciens chemins, la recherche de `console.log`, le démarrage du serveur de dev.
 - PR [MatteoPiselli/leagueoflegends-api-frontend#1](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/1) ouverte vers `refonte`, liée à [MatteoPiselli/leagueoflegends-api-backend#1](https://github.com/MatteoPiselli/leagueoflegends-api-backend/pull/1) (fusionnée). CI verte sur la PR. Job CI gardé sous le nom `test` pour la phase 2. Variables Vercel inchangées.
+
+### Phase 2 (2026-12-21 au 2026-12-24)
+
+- Les 13 tâches sont faites sur `refonte`, par petites PR : une par tâche, une de suivi pour cocher, et une par série de retours de Matteo.
+- L'app est réécrite en Next 16 (App Router), React 19, TypeScript strict et Tailwind 4. Le navigateur n'appelle jamais le backend : tout passe par le serveur Next.
+- Écrans livrés : connexion Discord sur invitation, `/admin` (demandes et invités), accueil (recherche, recherches récentes, notes du patch, bloc esport), profil (en-tête, classement, champions, rôles, « Joué avec », maîtrises, résumé, matchs par jour, détail d'un match), le tout utilisable à 375 px.
+- Tests : 1 384, tous verts ; couverture de 98,8 % des instructions et 99 % des branches, avec des seuils vérifiés par la CI. La CI lance lint, typage, tests avec couverture et build.
+- Écarts avec le plan du 2026-12-21, tous décidés par Matteo : pas de lien magique par e-mail (Discord seul) ; esport par Leaguepedia seule, sans direct ni classement ; pas de « Copier le lien du match » ; pas de relevé automatique des LP (LP d'un match seulement quand il est certain, total par groupe de matchs) ; « Charger plus de matchs » ajouté (10 par clic, 100 au plus).
+- Ajouts venus des retours : emblèmes et icônes du jeu, vis-à-vis, runes et sorts sur la ligne de match, infobulle des objets, code couleur du KDA.
+- Non vérifié : le toucher sur un vrai téléphone ; `/admin` à l'écran sur téléphone ; la connexion Discord de bout en bout par quelqu'un d'autre que Matteo.
+- Reste ouvert pour Matteo : son avis sur l'accueil (arrêt 2) ; un seul mot ou deux pour « match » et « partie » ; les icônes devinées de l'omnivampirisme et de la régénération de PV.
+- La phase 3 (bascule vers `main`) ne démarre que sur sa demande.

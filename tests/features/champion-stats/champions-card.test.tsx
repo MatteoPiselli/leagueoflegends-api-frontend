@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { ChampionsCard } from "@/features/champion-stats/components/champions-card";
+import { ChampionsCard, ChampionsSkeleton } from "@/features/champion-stats/components/champions-card";
 import { getChampionStats } from "@/features/champion-stats/queries";
 import type { ChampionStats } from "@/features/champion-stats/types";
 import { getChampionsByKey } from "@/lib/ddragon";
@@ -33,6 +33,20 @@ const rows = () => within(screen.getByRole("region", { name: fr.profile.champion
 beforeEach(() => {
   query.mockReset();
   jest.mocked(getChampionsByKey).mockResolvedValue(new Map([[62, { id: "MonkeyKing", name: "Wukong" }]]));
+});
+
+describe("ChampionsSkeleton", () => {
+  it("holds the place of the five champions under the title of the card, and says that they are loading", () => {
+    render(<ChampionsSkeleton />);
+
+    const card = within(screen.getByRole("region", { name: fr.profile.champions.title }));
+    expect(card.getByRole("status").textContent).toBe("Chargement\u00a0: Champions");
+    // As many rows, as tall, as the list that comes: the card does not grow when it arrives.
+    const blocks = [...card.getByRole("status").querySelectorAll('[aria-hidden="true"]')];
+    expect(blocks).toHaveLength(5);
+    for (const block of blocks) expect(block).toHaveClass("h-11");
+    expect(query).not.toHaveBeenCalled();
+  });
 });
 
 describe("ChampionsCard", () => {

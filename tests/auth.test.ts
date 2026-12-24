@@ -95,6 +95,13 @@ describe("signIn callback", () => {
     });
   });
 
+  it("hands over no avatar for an account that has none", async () => {
+    decide.mockResolvedValue(true);
+
+    await expect(signIn({ account, user: { id: "x", name: "kazuya" } })).resolves.toBe(true);
+    expect(decide).toHaveBeenCalledWith({ id: "123456789012345678", username: "kazuya", avatarUrl: null });
+  });
+
   it.each([
     ["another provider", { account: { ...account, provider: "github" }, user: { id: "x", name: "kazuya" } }],
     ["no account", { account: null, user: { id: "x", name: "kazuya" } }],
@@ -112,5 +119,13 @@ describe("session callback", () => {
     const result = await getAuthOptions().callbacks!.session!({ session, token: { sub: "123456789012345678" } } as never);
 
     expect((result as Session).user.id).toBe("123456789012345678");
+  });
+
+  it("gives no ID to a session whose token names nobody", async () => {
+    const session = { user: { name: "kazuya" }, expires: "" } as Session;
+
+    const result = await getAuthOptions().callbacks!.session!({ session, token: {} } as never);
+
+    expect((result as Session).user).toEqual({ name: "kazuya" });
   });
 });

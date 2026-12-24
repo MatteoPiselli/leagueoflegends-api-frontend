@@ -1,6 +1,6 @@
 import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { readMatchRanks } from "@/features/matches/actions";
-import { MatchList } from "@/features/matches/components/match-list";
+import { MatchList, MatchListSkeleton } from "@/features/matches/components/match-list";
 import { groupByDay } from "@/features/matches/days";
 import { getMatches } from "@/features/matches/queries";
 import type { LpGroup, MatchRow } from "@/features/matches/types";
@@ -161,6 +161,22 @@ describe("groupByDay", () => {
     const days = groupByDay([match("a", "2026-12-23T10:00:00.000Z", { lpChange: 22 })], [{ matchIds: ["a", "z"], lpChange: 40 }]);
 
     expect(days[0]?.lp).toBeNull();
+  });
+});
+
+describe("MatchListSkeleton", () => {
+  it("tells screen readers that the matches are loading, and draws a heading and five rows for the eye", () => {
+    const { container } = render(<MatchListSkeleton />);
+
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("Chargement\u00a0: Matchs");
+    expect(status.firstElementChild).toHaveClass("sr-only");
+    const blocks = [...status.querySelectorAll('[aria-hidden="true"]')];
+    expect(blocks.map((block) => block.classList.contains("h-20"))).toEqual([false, true, true, true, true, true]);
+    expect(blocks[0]).toHaveClass("h-6", "w-32");
+    // Nothing to read or to press before the list is there.
+    expect(container.querySelector("a, button, img")).toBeNull();
+    expect(query).not.toHaveBeenCalled();
   });
 });
 
@@ -592,7 +608,6 @@ describe("MatchList", () => {
       for (const row of rows()) {
         const cs = within(row).getByText(/ CS$/);
         expect(cs.parentElement?.children).toHaveLength(2);
-        expect(cs.nextElementSibling).not.toBe(cs);
         expect(cs.textContent).not.toContain("/min");
       }
       expect(list().textContent).not.toMatch(/vision/i);

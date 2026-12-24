@@ -247,7 +247,7 @@ sequenceDiagram
 
 Deux projets Jest : les fichiers `.test.ts` tournent dans Node (code serveur), les `.test.tsx` dans jsdom (composants). Un test qui a besoin du DOM s'appelle `.test.tsx`, même sans JSX. Jest ne sait pas rendre un Server Component `async` : la logique à tester vit dans `queries.ts`, `actions.ts` et des composants synchrones, et les pages `async` restent minces.
 
-La couverture se mesure avec `yarn test:coverage`, sur tout `src/` sauf les fichiers de types (`types.ts`, `*.d.ts`). `jest.config.mjs` porte quatre seuils globaux : instructions 95 %, branches 94 %, fonctions 94 %, lignes 96 %. Ils sont posés deux points sous la mesure du 2026-12-24 (97,49 / 96,18 / 96,10 / 98,24), et la CI échoue si la couverture passe sous l'un d'eux. Quand la couverture monte, les seuils se relèvent à la main.
+La couverture se mesure avec `yarn test:coverage`, sur tout `src/` sauf les fichiers de types (`types.ts`, `*.d.ts`). `jest.config.mjs` porte quatre seuils globaux : instructions 96 %, branches 97 %, fonctions 97 %, lignes 97 %. Ils sont posés deux points sous la mesure du 2026-12-24, après la passe finale sur les tests (98,81 / 99,01 / 99,48 / 99,27), et la CI échoue si la couverture passe sous l'un d'eux. Quand la couverture monte, les seuils se relèvent à la main.
 
 ### Versions et Node
 
