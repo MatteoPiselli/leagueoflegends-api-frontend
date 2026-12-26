@@ -47,3 +47,4 @@ Journal des décisions frontend. Les décisions communes aux deux parties sont d
 | 2026-12-24 | Couverture des tests mesurée sur `src/` hors fichiers de types, avec quatre seuils globaux deux points sous la mesure ; la CI lance `yarn test:coverage` et échoue si la couverture recule | [architecture.md](../docs/architecture.md) |
 | 2026-12-24 | Un seul mot dans l'interface : « match », plus « partie » (sauf « Partie rapide », nom de la file chez Riot) | [ecrans.md](../docs/ecrans.md) |
 | 2026-12-24 | Phrase sur les LP retirée sous la liste des matchs ; icône du jeu devant chaque poste de « Performance par rôle » (CommunityDragon, fichiers nommés par poste) | [ecrans.md](../docs/ecrans.md) |
+| 2026-12-26 | Bascule faite, `refonte` supprimée, PR vers `main` ; connexion Discord en production et en local seulement, pas sur les previews | [architecture.md](../docs/architecture.md) |

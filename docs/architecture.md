@@ -4,7 +4,7 @@ Voir aussi : [ecrans.md](ecrans.md) (écrans et design). Accès et esport sont d
 
 ## État avant la refonte (audit du 2026-12-21)
 
-Ce code a été supprimé de `refonte` à la tâche 1 de la phase 2 ; il tourne encore sur `main` jusqu'à la bascule.
+Ce code a été remplacé le 2026-12-26, à la bascule de `refonte` vers `main`. Cette partie est gardée pour mémoire.
 
 Next 12.1.6 (Pages Router), React 18.1, JavaScript/JSX, Tailwind 3.4, tout le fetch côté client.
 
@@ -24,7 +24,7 @@ Problèmes majeurs : trois instances indépendantes de `usePlayerData` (« Updat
 
 ## Cible
 
-Réécriture complète sur la branche `refonte` : nouveau squelette Next (App Router), TypeScript, Tailwind. Versions : Next 16.5, React 19.3, Tailwind 4.3 (thème écrit en CSS avec `@theme`, sans `tailwind.config.js`), TypeScript 6.0, Jest 30 avec Testing Library, ESLint 9. Le navigateur n'appelle jamais le backend : tout passe par le serveur Next.
+App réécrite, en production depuis le 2026-12-26 : squelette Next (App Router), TypeScript, Tailwind. Versions : Next 16.5, React 19.3, Tailwind 4.3 (thème écrit en CSS avec `@theme`, sans `tailwind.config.js`), TypeScript 6.0, Jest 30 avec Testing Library, ESLint 9. Le navigateur n'appelle jamais le backend : tout passe par le serveur Next.
 
 ```
 src/
@@ -111,7 +111,7 @@ sequenceDiagram
 ```
 
 - `proxy.ts` est la première barrière : sans cookie de session valide, toute page mène à `/connexion`, sauf `/connexion` et `/acces`. Il ne fait aucun appel réseau. Seuls `/api/auth/*` et les fichiers statiques lui échappent.
-- Une seule adresse : l'app répond sur plusieurs adresses (sur Vercel, une par déploiement et une par branche), mais Discord ne renvoie que vers `NEXTAUTH_URL`, et les cookies qui protègent la connexion appartiennent à l'adresse de départ. `proxy.ts` déplace donc toute visite vers `NEXTAUTH_URL` avant le reste. Conséquences : les adresses propres à chaque déploiement de `refonte` mènent toutes à l'adresse de la branche ; sur Vercel, `NEXTAUTH_URL` doit être en `https://` et limitée à la branche `refonte`, sinon la preview de chaque PR renverrait vers `refonte`. Hors Vercel, derrière un proxy qui masque l'adresse publique, cette règle serait à revoir.
+- Une seule adresse : l'app répond sur plusieurs adresses (sur Vercel, une par déploiement et une par branche), mais Discord ne renvoie que vers `NEXTAUTH_URL`, et les cookies qui protègent la connexion appartiennent à l'adresse de départ. `proxy.ts` déplace donc toute visite vers `NEXTAUTH_URL` avant le reste. Conséquences : sur Vercel, `NEXTAUTH_URL` doit être en `https://` et limitée à l'environnement Production, sinon la preview de chaque PR renverrait vers la prod. Hors Vercel, derrière un proxy qui masque l'adresse publique, cette règle serait à revoir.
 - Si la connexion échoue, `/connexion` affiche le code d'erreur d'Auth.js (`OAuthCallback`, `AccessDenied`…) sous le message ; le détail est dans les journaux du serveur.
 - `requireUser()` (`lib/session.ts`) est la vraie barrière : chaque page et chaque Server Action de l'app l'appelle avant tout. Un layout ne suffirait pas, il n'est pas rejoué à chaque navigation. Sans session il redirige vers `/connexion`, sans accès vers `/acces`. Il rend `userId`, à passer à `backendFetch`.
 - Contrôle d'accès (`features/auth/access.ts`) : un accès confirmé par le backend est gardé en mémoire 2 minutes par compte et par instance du serveur ; un refus n'est jamais gardé, pour qu'une personne tout juste acceptée entre aussitôt. Si le backend est en panne (erreur 5xx ou délai de 5 s dépassé), un accès confirmé depuis moins d'une heure reste valable, avec un nouvel essai toutes les 30 secondes. Toute autre erreur, ou l'absence d'accès connu, remonte à `(app)/error.tsx`.
@@ -119,7 +119,7 @@ sequenceDiagram
 - À la connexion, le nom envoyé au backend est le `username` Discord (ce que le fournisseur v4 met dans `user.name`), jamais le nom d'affichage.
 - L'adresse de retour (`callbackUrl`) n'est acceptée que si c'est un chemin du site.
 - Les options d'Auth.js sont construites à chaque requête (`getAuthOptions()`) : `next build` n'a pas besoin des secrets, et un secret absent ou de moins de 32 caractères, ou une `NEXTAUTH_URL` sans `http://` ou `https://`, lève une erreur claire.
-- Variables : `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, et `NEXTAUTH_URL`, l'adresse publique de l'app. Discord doit connaître `<NEXTAUTH_URL>/api/auth/callback/discord`. Sur Vercel, `NEXTAUTH_URL` est à définir pour la preview de `refonte` : sans elle, Auth.js prend l'adresse propre à chaque déploiement, que Discord ne connaît pas. En production, elle vaut `https://leagueoflegends-api-frontend.vercel.app`.
+- Variables : `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, et `NEXTAUTH_URL`, l'adresse publique de l'app. Discord doit connaître `<NEXTAUTH_URL>/api/auth/callback/discord`. En production, elle vaut `https://leagueoflegends-api-frontend.vercel.app`. Les previews de PR n'en ont pas, et Discord ne connaît pas leurs adresses : la connexion n'y fonctionne pas, un parcours connecté s'essaie en local.
 
 ### Page d'administration
 
@@ -298,6 +298,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-24 : Onglet du profil sur téléphone dans l'adresse (`?onglet=`) plutôt que dans un état côté client : rendu serveur, lien partageable, même mécanisme que la file et la longueur de la liste. Les panneaux masqués restent dans la page.
 
 - 2026-12-24 : Le fournisseur d'infobulles des objets devient celui de la liste (`TipsProvider`) : il sert aussi les sorts et les runes, qui donnent leur contenu eux-mêmes. `ItemTipsProvider` et `ItemSlot` disparaissent.
+- 2026-12-26 : Bascule faite, la réécriture est sur `main` et en production, `refonte` est supprimée. La connexion Discord marche en production et en local, pas sur les previews de PR.
 
 ## Questions ouvertes
 

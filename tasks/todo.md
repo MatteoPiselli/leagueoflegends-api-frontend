@@ -108,17 +108,26 @@ Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée
 
 Le frontend est fusionné juste après le backend, une fois celui-ci en ligne.
 
-- [ ] 1. Préparation (`chore/p3-preparation`) : suivi détaillé, README et adresse de production dans la doc
-- [ ] 2. Matteo : variables Vercel de production (`BACKEND_URL`, `INTERNAL_API_TOKEN`, `OWNER_DISCORD_ID`, `AUTH_SECRET`, `NEXTAUTH_URL`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`) et adresse de retour de production ajoutée dans Discord ; `NEXT_PUBLIC_API_URL` laissée telle quelle
-- [ ] 3. PR finale `refonte` vers `main` ouverte, CI et check Vercel verts
-- [ ] 4. Feu vert de Matteo, fusion (commit de fusion), déploiement de production
-- [ ] 5. Vérification en prod sans session : tout mène à `/connexion`, console sans erreur, à 375 px et sur ordinateur
-- [ ] 6. Matteo, vérification en prod avec Discord : accueil, profil, « Mettre à jour », détail d'un match, `/admin` ; si possible un vrai téléphone et une demande d'accès par un ami
-- [ ] 7. Nettoyage : `refonte` retirée de la CI et supprimée, docs et bilan ; `NEXT_PUBLIC_API_URL`, la `NEXTAUTH_URL` de `refonte` et l'adresse de retour de la preview retirées
+- [x] 1. Préparation (`chore/p3-preparation`) : suivi détaillé, README et adresse de production dans la doc — [PR #58](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/58)
+- [x] 2. Matteo : variables Vercel de production (`BACKEND_URL`, `INTERNAL_API_TOKEN`, `OWNER_DISCORD_ID`, `AUTH_SECRET`, `NEXTAUTH_URL`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`) et adresse de retour de production ajoutée dans Discord ; `NEXT_PUBLIC_API_URL` laissée telle quelle
+- [x] 3. PR finale `refonte` vers `main` ouverte, CI et check Vercel verts — [PR #60](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/60)
+- [x] 4. Feu vert de Matteo, fusion (commit de fusion), déploiement de production
+- [x] 5. Vérification en prod sans session : tout mène à `/connexion`, console sans erreur, à 375 px et sur ordinateur
+- [x] 6. Matteo, vérification en prod avec Discord : accueil, profil, « Mettre à jour », détail d'un match, `/admin`
+- [x] 7. Nettoyage : `refonte` retirée de la CI et supprimée, docs et bilan
+- [ ] 8. Matteo : retirer de Vercel la `NEXTAUTH_URL` limitée à `refonte`, et de Discord l'adresse de retour de la preview ; après quelques jours sans incident, retirer aussi `NEXT_PUBLIC_API_URL`
 
 Retour arrière : « Instant Rollback » dans Vercel vers le déploiement de `517bf1d`, en même temps que celui du backend.
 
 ## Bilan
+
+### Phase 3 (2026-12-26)
+
+- Nouvelle app en production depuis le 2026-12-26 ([PR #60](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/60)), juste après le backend ([PR backend #38](https://github.com/MatteoPiselli/leagueoflegends-api-backend/pull/38)). Matteo l'a essayée connecté et a confirmé que tout marche.
+- Vérifié en prod sans session : l'accueil, un profil et `/admin` mènent à `/connexion`, qui s'affiche sans erreur sur ordinateur et à 375 px. `/connexion` a répondu 404 un court instant pendant le changement de déploiement.
+- La revue de sécurité avant la bascule a trouvé un défaut : une tabulation dans `callbackUrl` faisait sortir du site un invité déjà connecté. Corrigé avant la mise en ligne ([PR #59](https://github.com/MatteoPiselli/leagueoflegends-api-frontend/pull/59)).
+- `refonte` supprimée ; les PR partent désormais de `main` et y reviennent.
+- Sans confirmation à ce jour : l'essai sur un vrai téléphone et la demande d'accès déposée par une autre personne.
 
 ### Phase 0 (2026-12-21)
 
