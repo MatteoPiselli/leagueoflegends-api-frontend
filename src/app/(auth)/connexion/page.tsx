@@ -12,9 +12,14 @@ type SignInPageProps = {
 /** Error codes Auth.js puts in `?error=`. Shown as is: they tell which step failed. */
 const AUTH_ERROR_CODE = /^[A-Za-z]{1,40}$/;
 
-/** Only a path of this site: `/x`, never `//host` or `/\host`. */
+/**
+ * Only a path of this site: `/x`, never `//host`. Browsers read `\` as `/` and drop tabs and
+ * line breaks, so `/\host` and `/<tab>/host` would leave the site too: both are refused.
+ */
+const SITE_PATH = /^\/(?!\/)[^\\\p{Cc}]*$/u;
+
 function safeCallbackUrl(value: unknown): string {
-  return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : "/";
+  return typeof value === "string" && SITE_PATH.test(value) ? value : "/";
 }
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
