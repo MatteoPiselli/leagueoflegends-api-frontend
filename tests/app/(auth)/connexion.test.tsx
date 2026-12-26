@@ -52,7 +52,7 @@ describe("SignInPage", () => {
     expect(signIn).toHaveBeenCalledWith("discord", { callbackUrl: "/summoner/Kazuya-EUW?match=EUW1_1" });
   });
 
-  it.each(["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)"])(
+  it.each(["https://evil.test", "//evil.test", "/\\evil.test", "/\t/evil.test", "/\n/evil.test", "javascript:alert(1)"])(
     "falls back to the home page for the return address %s",
     async (callbackUrl) => {
       await show({ callbackUrl });
@@ -100,6 +100,8 @@ describe("SignInPage", () => {
     await expect(show({ callbackUrl: "/admin" })).rejects.toThrow("REDIRECT /admin");
     // The whole address: "REDIRECT //evil.test" starts with "REDIRECT /" too.
     await expect(show({ callbackUrl: "//evil.test" })).rejects.toThrow(new Error("REDIRECT /"));
-    expect(jest.mocked(redirect).mock.calls).toEqual([["/admin"], ["/"]]);
+    // Browsers drop tabs from an address: this one would read as "//evil.test".
+    await expect(show({ callbackUrl: "/\t/evil.test" })).rejects.toThrow(new Error("REDIRECT /"));
+    expect(jest.mocked(redirect).mock.calls).toEqual([["/admin"], ["/"], ["/"]]);
   });
 });
