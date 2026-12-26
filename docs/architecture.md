@@ -119,7 +119,7 @@ sequenceDiagram
 - À la connexion, le nom envoyé au backend est le `username` Discord (ce que le fournisseur v4 met dans `user.name`), jamais le nom d'affichage.
 - L'adresse de retour (`callbackUrl`) n'est acceptée que si c'est un chemin du site.
 - Les options d'Auth.js sont construites à chaque requête (`getAuthOptions()`) : `next build` n'a pas besoin des secrets, et un secret absent ou de moins de 32 caractères, ou une `NEXTAUTH_URL` sans `http://` ou `https://`, lève une erreur claire.
-- Variables : `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, et `NEXTAUTH_URL`, l'adresse publique de l'app. Discord doit connaître `<NEXTAUTH_URL>/api/auth/callback/discord`. Sur Vercel, `NEXTAUTH_URL` est à définir pour la preview de `refonte` : sans elle, Auth.js prend l'adresse propre à chaque déploiement, que Discord ne connaît pas.
+- Variables : `AUTH_SECRET`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`, et `NEXTAUTH_URL`, l'adresse publique de l'app. Discord doit connaître `<NEXTAUTH_URL>/api/auth/callback/discord`. Sur Vercel, `NEXTAUTH_URL` est à définir pour la preview de `refonte` : sans elle, Auth.js prend l'adresse propre à chaque déploiement, que Discord ne connaît pas. En production, elle vaut `https://leagueoflegends-api-frontend.vercel.app`.
 
 ### Page d'administration
 

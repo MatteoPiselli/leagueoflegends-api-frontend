@@ -106,8 +106,17 @@ Fin de la phase 2 : 13 cases cochées, CI de `refonte` verte, preview protégée
 
 ## Phase 3 : bascule
 
-- [ ] PR finale `refonte` vers `main`, fusionnée en même temps que celle du backend
-- [ ] Variables Vercel de prod à jour, vérification en prod
+Le frontend est fusionné juste après le backend, une fois celui-ci en ligne.
+
+- [ ] 1. Préparation (`chore/p3-preparation`) : suivi détaillé, README et adresse de production dans la doc
+- [ ] 2. Matteo : variables Vercel de production (`BACKEND_URL`, `INTERNAL_API_TOKEN`, `OWNER_DISCORD_ID`, `AUTH_SECRET`, `NEXTAUTH_URL`, `AUTH_DISCORD_ID`, `AUTH_DISCORD_SECRET`) et adresse de retour de production ajoutée dans Discord ; `NEXT_PUBLIC_API_URL` laissée telle quelle
+- [ ] 3. PR finale `refonte` vers `main` ouverte, CI et check Vercel verts
+- [ ] 4. Feu vert de Matteo, fusion (commit de fusion), déploiement de production
+- [ ] 5. Vérification en prod sans session : tout mène à `/connexion`, console sans erreur, à 375 px et sur ordinateur
+- [ ] 6. Matteo, vérification en prod avec Discord : accueil, profil, « Mettre à jour », détail d'un match, `/admin` ; si possible un vrai téléphone et une demande d'accès par un ami
+- [ ] 7. Nettoyage : `refonte` retirée de la CI et supprimée, docs et bilan ; `NEXT_PUBLIC_API_URL`, la `NEXTAUTH_URL` de `refonte` et l'adresse de retour de la preview retirées
+
+Retour arrière : « Instant Rollback » dans Vercel vers le déploiement de `517bf1d`, en même temps que celui du backend.
 
 ## Bilan
 
