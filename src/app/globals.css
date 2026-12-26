@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Colors come from the validated mockups (docs/ecrans.md). The default palette is
+   removed so that only these tokens can be used. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* Neutral ramp: page, cards, controls */
+  --color-canvas: #0e0e10;
+  --color-surface: #16161a;
+  /* Bar at the top of the inner pages */
+  --color-bar: #121215;
+  --color-raised: #1b1b1f;
+  --color-inset: #26262b;
+  --color-line: #222226;
+  --color-line-strong: #2e2e34;
+
+  /* Text roles */
+  --color-ink: #f2f2f3;
+  --color-ink-secondary: #c9c9cf;
+  --color-ink-muted: #9a9aa3;
+
+  /* Brand red: primary action and selection only, never "defeat" */
+  --color-brand: #dd1029;
+  --color-brand-hover: #c50e24;
+  --color-brand-soft: #3a0f18;
+  --color-brand-on-soft: #ffd6dc;
+  --color-brand-text: #ff8a99;
+  --color-hero: #140a0d;
+  --color-hero-line: #2a1218;
+  /* Edge of a text field: 3:1 against the field it surrounds, which the mockup's #3a2a2f does not reach. */
+  --color-field-line: #7a6f73;
+
+  /* Match results, always shown with the word next to the color */
+  --color-win: #7db0ff;
+  --color-win-surface: #141b29;
+  --color-loss: #ff8a8f;
+  --color-loss-surface: #24161a;
+
+  /* Bars: the track, and a share that says nothing about winning or losing */
+  --color-track: #2a2a2f;
+  /* 3:1 against the track. */
+  --color-share: #787882;
+  /* Damage dealt, in the detail of a match: the same for both teams */
+  --color-damage: #e0663a;
+  /* Row of the profile's player among the ten of a match */
+  --color-self: #22222a;
+
+  /* A very good KDA, the price of an item and the figures of its tip */
+  --color-gold: #e6c16a;
+  /* Figures of an item's statistics, in the colour of their icon in the game. */
+  --color-stat-physical: #f0963c;
+  --color-stat-lethal: #f0604e;
+  --color-stat-magic: #a08cff;
+  --color-stat-mana: #4db8f0;
+  --color-stat-health: #35b06e;
+  --color-stat-pale: #ece3cf;
+
+  --color-discord: #5865f2;
+  --color-discord-hover: #4752c4;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
+/* A row that scrolls sideways under the finger, without the bar a desktop browser would draw under it. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    /* Figures of the same width: a column of numbers stays aligned, a number that changes does not move its line. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

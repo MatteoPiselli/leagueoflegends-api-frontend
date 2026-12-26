@@ -1,1 +1,0 @@
-export { ChampionsHeader } from "./ChampionsHeader";
