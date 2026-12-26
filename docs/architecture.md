@@ -2,26 +2,6 @@
 
 Voir aussi : [ecrans.md](ecrans.md) (écrans et design). Accès et esport sont décrits côté backend : `leagueoflegends-api-backend/docs/acces.md` et `docs/esport.md`.
 
-## État avant la refonte (audit du 2026-12-21)
-
-Ce code a été remplacé le 2026-12-26, à la bascule de `refonte` vers `main`. Cette partie est gardée pour mémoire, elle ne décrit plus l'app.
-
-Next 12.1.6 (Pages Router), React 18.1, JavaScript/JSX, Tailwind 3.4, tout le fetch côté client.
-
-```mermaid
-flowchart TD
-  P[pages/index.jsx] --> UPD1[usePlayerData #1]
-  CH[features/champions] --> UPD2[usePlayerData #2]
-  PR[features/core/Profile] --> UPD3[usePlayerData #3]
-  UPD1 --> H[hooks/data/* : fetch + URL recopiée]
-  UPD2 --> H
-  UPD3 --> H
-  H --> API[Backend Express]
-  APP[_app.jsx] --> CC[ChampionContext → Data Dragon]
-```
-
-Problèmes majeurs : trois instances indépendantes de `usePlayerData` (« Update » sans effet), pas de client API central, `alert()` pour les erreurs, doublons de même nom, 47 barrels, aucun breakpoint, pas de TypeScript ni de tests, CI toujours en échec. La réorganisation non commitée sur `dev` est abandonnée.
-
 ## Architecture
 
 App en production depuis le 2026-12-26. Versions : Next 16.5, React 19.3, Tailwind 4.3 (thème écrit en CSS avec `@theme`, sans `tailwind.config.js`), TypeScript 6.0, Jest 30 avec Testing Library, ESLint 9. Le navigateur n'appelle jamais le backend : tout passe par le serveur Next.
@@ -268,13 +248,11 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 
 ## Décisions
 
-- 2026-12-21 : Réécriture complète sur `refonte` avec un nouveau squelette Next ; la réorganisation non commitée et la branche locale `dev` sont abandonnées.
 - 2026-12-21 : App Router, TypeScript, Server Components avec streaming, Server Action pour « Mettre à jour » ; pas de TanStack Query.
 - 2026-12-21 : App privée : Auth.js (Discord + lien magique e-mail), toutes les pages derrière une session.
 - 2026-12-21 : Interface entièrement en français, textes centralisés.
-- 2026-12-21 : PR depuis des branches temporaires vers `refonte`, bascule unique vers `main`.
 - 2026-12-21 : Phase 2 en une PR par tâche, fusionnée par Claude quand la CI est verte, avec trois arrêts de revue pour Matteo (après la connexion, l'accueil et le profil).
-- 2026-12-21 : Next 16.5, React 19.3, Tailwind 4.3, TypeScript 6.0, Jest 30, ESLint 9. Ancien code supprimé dès la tâche 1, CI complète dès la tâche 1.
+- 2026-12-21 : Next 16.5, React 19.3, Tailwind 4.3, TypeScript 6.0, Jest 30, ESLint 9. CI complète dès le départ.
 - 2026-12-21 : Connexion par Discord seul ; le lien magique est reporté (voir « Plus tard »). Remplace « Discord + lien magique e-mail ».
 - 2026-12-21 : Session de 30 jours, accès revérifié toutes les 2 minutes au plus.
 - 2026-12-21 : Recherches récentes dans un cookie plutôt que dans `localStorage`.
@@ -301,7 +279,7 @@ Node 22 (`engines`), lu par la CI dans `package.json`. ESLint reste en version 9
 - 2026-12-24 : Onglet du profil sur téléphone dans l'adresse (`?onglet=`) plutôt que dans un état côté client : rendu serveur, lien partageable, même mécanisme que la file et la longueur de la liste. Les panneaux masqués restent dans la page.
 
 - 2026-12-24 : Le fournisseur d'infobulles des objets devient celui de la liste (`TipsProvider`) : il sert aussi les sorts et les runes, qui donnent leur contenu eux-mêmes. `ItemTipsProvider` et `ItemSlot` disparaissent.
-- 2026-12-26 : Bascule faite, la réécriture est sur `main` et en production, `refonte` est supprimée. La connexion Discord marche en production et en local, pas sur les previews de PR.
+- 2026-12-26 : La connexion Discord marche en production et en local, pas sur les previews de PR.
 
 ## Questions ouvertes
 

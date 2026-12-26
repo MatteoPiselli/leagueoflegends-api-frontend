@@ -207,7 +207,7 @@ Quand une page de l'app échoue, un message la remplace : « Cette page n'a pas 
 ## Décisions
 
 - 2026-12-21 : Direction A (ordinateur) + C (mobile), couleurs actuelles conservées, pas de maquette Figma préalable.
-- 2026-12-21 : Nouveau logo « S ruban rouge » à la place de l'ancien logo proche de celui de T1.
+- 2026-12-21 : Logo « S ruban rouge ».
 - 2026-12-21 : Le décor de l'en-tête de l'accueil reprend le ruban du logo, en grand et très transparent, à la place des bandes en chevron.
 - 2026-12-21 : Riot ID saisi en un seul champ `Nom#TAG`, message clair si le `#` manque.
 - 2026-12-21 : Reprises de DPM.lol en V1 : matchs groupés par jour, résumé, performance par rôle, « Joué avec », recherche dans l'en-tête. Pas de score maison type « DPM Score ».
@@ -224,7 +224,7 @@ Quand une page de l'app échoue, un message la remplace : « Cette page n'a pas 
 - 2026-12-22 : Logos d'équipe dans le bloc esport, sur ordinateur et sur téléphone (demande de Matteo à l'arrêt 2) ; le sigle reste en secours. Le sélecteur qui reste affiché quand la ligue choisie ne répond pas est validé.
 - 2026-12-21 : Lien de match en `?match=<id>` sur le profil, sans page dédiée.
 - 2026-12-21 : Logo dessiné en SVG d'après les maquettes, validé par Matteo au premier arrêt.
-- 2026-12-22 : Palette par défaut de Tailwind retirée, seules les couleurs des maquettes sont disponibles. L'ancien `favicon.ico` (ancien logo) est remplacé par `icon.svg`.
+- 2026-12-22 : Palette par défaut de Tailwind retirée, seules les couleurs des maquettes sont disponibles. L'icône de l'onglet est `icon.svg`.
 - 2026-12-22 : À la demande de Matteo, LFL retirée, LPL et EWC ajoutées, ordre LEC, LCS, LCK, LPL, LCP, International (Worlds, MSI, First Stand, EWC).
 - 2026-12-22 : Logos d'équipe aussi avec Leaguepedia, affichés sans l'optimiseur d'images ; sans clé lolesports, aucun logo n'apparaissait.
 - 2026-12-22 : À la demande de Matteo, lolesports supprimé, Leaguepedia seule source. Le bandeau « En direct », le lien « Regarder le stream » et le classement disparaissent ; « Prochains matchs » et « Derniers résultats » passent côte à côte ; la mention Leaguepedia est toujours affichée. Annule la décision du 2026-12-21 sur le lien de stream.
