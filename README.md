@@ -2,7 +2,7 @@
 
 Application privée qui affiche le profil, le classement, les maîtrises et l'historique de matchs d'un joueur League of Legends EUW. Ce dépôt contient le serveur Next ; les données viennent du backend (`leagueoflegends-api-backend`), que seul le serveur Next appelle.
 
-La branche `refonte` porte la réécriture en cours. L'avancement est dans [tasks/todo.md](tasks/todo.md), la conception dans [docs/architecture.md](docs/architecture.md) et [docs/ecrans.md](docs/ecrans.md).
+L'avancement est dans [tasks/todo.md](tasks/todo.md), la conception dans [docs/architecture.md](docs/architecture.md) et [docs/ecrans.md](docs/ecrans.md).
 
 ## Pile
 
