@@ -44,7 +44,7 @@ Dans `src/components/ui/` : `Logo` (emblème avec ou sans le texte, à plat sous
 - `ErrorState` n'a pas de cadre : il se place dans une `Card`, à la place du contenu qui n'a pas pu se charger. Il n'est annoncé aux lecteurs d'écran (`announce`) que s'il suit une action de l'utilisateur. Son titre est un paragraphe dans une carte, qui a déjà le sien. Sur la page d'erreur, qu'il remplit seul, c'est le `h1` (`titleAs="h1"`).
 - `PillLink` et `PillNav` (`pill-link.tsx`) : les pastilles d'un filtre gardé dans l'adresse (ligue, file). Pendant que la page demandée charge, le texte de la pastille cliquée clignote et le lien porte `aria-busy`. Les onglets du profil font de même.
 - `ChampionIcon` : le portrait d'un champion, avec ses coins de 8 px. L'appelant ne donne que la taille.
-- À prévoir avec les écrans : un champ de saisie en 16 px sur mobile (Safari zoome en dessous), une bordure de champ plus contrastée que `line-strong`, et ne pas placer `brand-text` près d'un résultat, sa teinte est proche de `loss`. L'icône de l'onglet est `src/app/icon.svg`.
+- Champ de recherche : texte de 16 px au moins, parce que Safari zoome en dessous sur téléphone, et bordure `field-line`, plus contrastée que `line-strong`. `brand-text` ne se place pas près d'un résultat, sa teinte est proche de `loss`. L'icône de l'onglet est `src/app/icon.svg`.
 
 ## Écrans
 
@@ -129,7 +129,7 @@ D'après les planches « A · Tableau de bord (profil) » pour l'ordinateur et �
 - Sur téléphone, la ligne de pastilles s'ouvre sur la pastille choisie, même si elle est au bout (« International »).
 - Sous 640 px, dans une carte de classement, l'emblème passe au-dessus du texte et les LP sous le rang : une demi-largeur de téléphone est trop étroite pour « Diamant II · 64 LP » sur une ligne. Les filtres de file tiennent sur une ligne qui défile sous le doigt, jusqu'aux bords de l'écran, sans barre de défilement.
 
-#### Barre du haut et en-tête (tâche 8)
+#### Barre du haut et en-tête
 
 D'après les planches « A · Tableau de bord (profil) » et « C · Mobile d'abord (profil) ».
 
@@ -141,11 +141,11 @@ D'après les planches « A · Tableau de bord (profil) » et « C · Mobile d'ab
 - La « date de mise à jour » est celle de la dernière lecture du joueur (nom, icône, niveau) chez Riot ; le classement et les matchs ont leur propre fraîcheur côté backend.
 - Écarts avec la maquette : pas de pastille « Ctrl K » (aucun raccourci n'existe) mais un bouton « Rechercher » ; pas de menu de compte, les deux liens sont posés dans la barre comme sur l'accueil ; sur téléphone la recherche reste un champ visible au lieu d'un bouton loupe.
 
-#### File et colonne de gauche (tâche 9)
+#### File et colonne de gauche
 
 D'après l'`<aside>` de la planche « A · Tableau de bord (profil) » : une colonne de 320 px, six cartes espacées de 16 px. Sur téléphone, voir « Mise en page ».
 
-- File : quatre pastilles, « Toutes », « Solo/Duo », « Flex », « Normal », dans la colonne de droite entre le résumé et les matchs depuis la tâche 10. Le choix est dans l'adresse (`?file=solo`, rien pour « Toutes ») : il survit à un rechargement et se partage. Il vaut pour les cartes Champions, Performance par rôle et Joué avec, pour le résumé et pour la liste des matchs ; le classement et les maîtrises n'en dépendent pas. « Toutes » réunit Solo/Duo, Flex et Normal et rien d'autre : l'ARAM, l'Arena et les modes temporaires ne sont comptés nulle part sur le profil.
+- File : quatre pastilles, « Toutes », « Solo/Duo », « Flex », « Normal », dans la colonne de droite entre le résumé et les matchs. Le choix est dans l'adresse (`?file=solo`, rien pour « Toutes ») : il survit à un rechargement et se partage. Il vaut pour les cartes Champions, Performance par rôle et Joué avec, pour le résumé et pour la liste des matchs ; le classement et les maîtrises n'en dépendent pas. « Toutes » réunit Solo/Duo, Flex et Normal et rien d'autre : l'ARAM, l'Arena et les modes temporaires ne sont comptés nulle part sur le profil.
 - Chaque carte calculée sur des matchs dit de quelle file elle parle à droite de son titre : « Toutes files », « Solo/Duo », « Flex » ou « Normal », sans nombre de matchs. Le backend compte les 20 derniers matchs de la file, moins les parties annulées ; avec « Toutes », Champions et Joué avec portent sur 40 matchs au lieu de 20.
 - Classé Solo/Duo : emblème du palier de 56 px (celui du jeu, lu sur CommunityDragon), « Or I · 64 LP », « 142 V · 121 D · 54 % » sur la saison. La part de victoires est écrite, aucune barre ne la dessine. Maître et au-dessus s'écrivent sans division (« Maître · 312 LP »).
 - Classé Flex : une ligne, l'emblème en 36 px, « Platine I · 12 LP » et « 18 V · 14 D ».
@@ -161,7 +161,7 @@ D'après l'`<aside>` de la planche « A · Tableau de bord (profil) » : une col
 - Maîtrises : trois bannières (un rectangle taillé en pointe vers le bas), avec le portrait du champion (le même carré arrondi que dans la carte Champions), l'écusson de son niveau de maîtrise (celui du jeu : un sans niveau sous 4, un par niveau de 4 à 9, le plus haut à partir de 10) et le niveau en chiffre en bas à droite de l'écusson, son nom et ses points (« 412 k points », « 1,3 M points »). Un champion que Data Dragon ne connaît pas garde sa bannière, avec un carré gris à la place du portrait et le nom « Champion inconnu ».
 - Écarts avec la maquette : les titres de carte gardent le style des cartes de l'app (16 px, sans capitales) ; l'emblème du jeu remplace la pastille de rang de la maquette ; le sous-titre fixe « 20 derniers matchs » devient le nom de la file ; la maquette ne dessine ni « Non classé », ni carte vide, ni chargement, ni échec. Les onglets (Aperçu, Matchs, Champions) de la maquette A ne changent rien : ils ne sont pas repris sur ordinateur. La barre de winrate de la carte Solo/Duo est retirée à la demande de Matteo.
 
-#### Colonne de droite (tâche 10)
+#### Colonne de droite
 
 D'après la `<section>` de droite de la planche « A · Tableau de bord (profil) » : elle prend la largeur qui reste à côté de la colonne de gauche (560 px au moins, sinon elle passe dessous), ses blocs espacés de 16 px.
 
@@ -176,16 +176,16 @@ D'après la `<section>` de droite de la planche « A · Tableau de bord (profil)
 - File d'un match : Riot donne un numéro, l'app nomme les plus courantes (Solo/Duo, Flex, Normal, ARAM, Swiftplay, Clash, Arena, URF) et écrit « Autre mode » pour le reste.
 - États : un squelette pour le résumé et un pour la liste ; « Aucun match récent » quand la file est vide ; l'état d'erreur des autres cartes quand la lecture échoue.
 - « Charger plus de matchs » : un bouton sur toute la largeur sous la liste, tant qu'il reste des matchs plus anciens. Un clic en ajoute 10, jusqu'à 100. La longueur est dans l'adresse (`?matchs=30`), comme la file : elle survit à un rechargement et se partage. La page ne remonte pas, la liste déjà affichée reste en place pendant le chargement et le bouton écrit « Chargement des matchs… ». Changer de file repart de 20. Si la liste plus longue ne peut pas être lue (Riot qui limite, service qui ne répond pas), les matchs déjà affichés restent quand le backend peut encore les servir, une ligne dit pourquoi et le bouton permet de réessayer ; sinon la carte d'erreur habituelle les remplace. Le résumé et la colonne de gauche ne changent pas : ils restent calculés sur les derniers matchs.
-- Écarts avec la maquette : la carte du résumé a un titre et dit sur quoi elle porte, à la place de « Winrate (20) » ; pas de « depuis hier » sous la série (le backend ne donne pas la date de son début) ; sept objets au lieu de six, la relique comprise ; le bouton qui déplie un match est décrit plus bas (tâche 11).
+- Écarts avec la maquette : la carte du résumé a un titre et dit sur quoi elle porte, à la place de « Winrate (20) » ; pas de « depuis hier » sous la série (le backend ne donne pas la date de son début) ; sept objets au lieu de six, la relique comprise ; le bouton qui déplie un match est décrit dans « Détail d'un match ».
 - Ligne de match sous 640 px, en trois rangées. La première : le résultat, les LP, la file et la date à gauche, le portrait du champion, et le vis-à-vis contre le bord droit. La deuxième : le score avec le ratio et le KP, puis les CS. La troisième : les sorts, les runes et les objets. Le bouton qui déplie le match reste à droite, à la hauteur de la première rangée.
 
-#### Détail d'un match (tâche 11)
+#### Détail d'un match
 
 D'après la ligne dépliée de la planche « A · Tableau de bord (profil) ». La planche mobile n'en dessine pas : sur téléphone, chaque joueur tient en deux rangées, décrites plus bas.
 
 - Bouton : un carré de 44 px au bout de chaque ligne de match, avec un chevron qui se retourne une fois le match déplié. Pour un lecteur d'écran il nomme son match, « Détail du match : Ahri, 9 / 2 / 7 », et dit s'il est déplié. Plusieurs matchs peuvent rester dépliés en même temps. Déplier ne demande rien au serveur, sauf les rangs la première fois (voir plus bas) : les dix joueurs arrivent avec la liste.
 - Détail : sous la ligne, dans la même carte, sur le fond de la barre du haut. Les deux équipes l'une sous l'autre, le côté bleu d'abord.
-- En-tête d'équipe : « Victoire · côté bleu » en bleu ou « Défaite · côté rouge » en rose, et à droite le score et l'or de l'équipe, « 28 / 14 / 41 · 62,4 k or ». Pour un match annulé, « Partie annulée · côté bleu » en gris.
+- En-tête d'équipe : « Victoire · côté bleu » en bleu ou « Défaite · côté rouge » en rose, et à droite le score et l'or de l'équipe, « 28 / 14 / 41 · 62,4 k or ». Pour un match annulé, « Match annulé · côté bleu » en gris.
 - Ligne de joueur, de gauche à droite : le portrait du champion en 32 px ; ses deux sorts d'invocateur l'un sous l'autre, puis sa rune clé et son arbre secondaire, en 14 px, chacun avec son infobulle (icône et nom français) ; son Riot ID, en lien de 44 px de haut vers son profil (sans lien si la recherche refuserait ce nom ; « Joueur sans nom » pour un bot, qui n'en a pas), et son rang dessous ; « 9 / 2 / 7 » et « 62 % KP » dessous ; « 189 CS » et « 7,2/min » dessous ; la barre de dégâts aux champions et son chiffre, « 29,4 k » ; ses objets en 20 px, six en deux rangées de trois, la relique à leur droite.
 - Ligne de joueur sous 640 px, en deux rangées, les mêmes pour les dix joueurs. La première : le portrait, les sorts et les runes, le Riot ID et le rang, puis le score et le KP contre le bord droit. La seconde : les CS, la barre de dégâts sur la place qui reste, les objets. L'en-tête d'une équipe passe à la ligne si son score ne tient pas à côté de son nom.
 - Barre de dégâts : orange pour les deux équipes, pleine pour le joueur qui en a infligé le plus dans le match, les autres en proportion.

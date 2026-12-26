@@ -4,7 +4,7 @@ Voir aussi : [ecrans.md](ecrans.md) (écrans et design). Accès et esport sont d
 
 ## État avant la refonte (audit du 2026-12-21)
 
-Ce code a été remplacé le 2026-12-26, à la bascule de `refonte` vers `main`. Cette partie est gardée pour mémoire.
+Ce code a été remplacé le 2026-12-26, à la bascule de `refonte` vers `main`. Cette partie est gardée pour mémoire, elle ne décrit plus l'app.
 
 Next 12.1.6 (Pages Router), React 18.1, JavaScript/JSX, Tailwind 3.4, tout le fetch côté client.
 
@@ -22,9 +22,9 @@ flowchart TD
 
 Problèmes majeurs : trois instances indépendantes de `usePlayerData` (« Update » sans effet), pas de client API central, `alert()` pour les erreurs, doublons de même nom, 47 barrels, aucun breakpoint, pas de TypeScript ni de tests, CI toujours en échec. La réorganisation non commitée sur `dev` est abandonnée.
 
-## Cible
+## Architecture
 
-App réécrite, en production depuis le 2026-12-26 : squelette Next (App Router), TypeScript, Tailwind. Versions : Next 16.5, React 19.3, Tailwind 4.3 (thème écrit en CSS avec `@theme`, sans `tailwind.config.js`), TypeScript 6.0, Jest 30 avec Testing Library, ESLint 9. Le navigateur n'appelle jamais le backend : tout passe par le serveur Next.
+App en production depuis le 2026-12-26. Versions : Next 16.5, React 19.3, Tailwind 4.3 (thème écrit en CSS avec `@theme`, sans `tailwind.config.js`), TypeScript 6.0, Jest 30 avec Testing Library, ESLint 9. Le navigateur n'appelle jamais le backend : tout passe par le serveur Next.
 
 ```
 src/
@@ -32,9 +32,10 @@ src/
     layout.tsx                          # police, fond, providers
     (auth)/connexion/page.tsx           # visible sans session
     (auth)/acces/page.tsx               # visible sans session : suite donnée à la demande d'accès, ou accès terminé
-    (app)/page.tsx                      # accueil : recherche + esport
+    (app)/page.tsx                      # accueil : recherche, notes du patch, esport
     (app)/summoner/[riotId]/page.tsx    # profil, ex. /summoner/Kazuya-EUW
-    (app)/admin/page.tsx                # liste d'accès, propriétaire seulement
+    (app)/admin/page.tsx                # demandes d'accès et invités, propriétaire seulement
+    (app)/_components/                  # assemblage des cartes du profil
     api/auth/[...nextauth]/route.ts     # Auth.js
   auth.ts                               # config Auth.js v4 (Discord), construite à chaque requête
   auth-secret.ts                        # lecture de AUTH_SECRET, partagée avec proxy.ts
@@ -50,7 +51,9 @@ src/
     backend-read.ts                     # lecture d'une section : la réponse vérifiée, ou la raison de son absence
     read.ts · game-stats.ts             # contrôles de forme des réponses, stats communes (parties, winrate, KDA, CS/min)
     queues.ts · format.ts               # file du profil dans l'adresse, écriture des nombres en français
-    ddragon.ts                          # version du patch, champions, URL d'images
+    ddragon.ts · cdragon.ts             # version du patch, noms et images du jeu
+    item-text.ts · item-stats.ts        # texte et icônes de l'infobulle d'un objet
+    riot-id.ts · rank.ts · dates.ts     # lecture d'un Riot ID, nom d'un rang, jours en heure de Paris
     session.ts                          # requireUser : l'utilisateur de la requête, ou une redirection, server-only
     cn.ts                               # assemblage de classes CSS
     i18n/fr.ts                          # textes de l'interface
@@ -156,7 +159,7 @@ sequenceDiagram
 
 ### Profil
 
-- `/summoner/[riotId]` affiche la barre du haut tout de suite, puis l'en-tête du joueur sous un `<Suspense>` dont le squelette porte déjà le nom, lu dans l'adresse. Le `<Suspense>` a pour clé le Riot ID : une recherche lancée depuis un profil montre le squelette du nouveau joueur, pas l'en-tête du précédent. Les autres sections arrivent avec les tâches 10 et 11.
+- `/summoner/[riotId]` affiche la barre du haut tout de suite, puis l'en-tête du joueur sous un `<Suspense>` dont le squelette porte déjà le nom, lu dans l'adresse. Le `<Suspense>` a pour clé le Riot ID : une recherche lancée depuis un profil montre le squelette du nouveau joueur, pas l'en-tête du précédent. Les autres sections sont décrites dans « Sections du profil ».
 - `features/profile/queries.ts` : `getSummoner(nom, tag, userId)` lit `GET /api/summoners/by-riot-id/…` et rend le joueur ou la raison de son absence (`notFound`, `busy` pour la limite de Riot comme pour celle du backend, `unavailable`). Il ne lève pas pour une erreur du backend : l'en-tête affiche le message, la barre du haut reste. La réponse passe par `readSummoner` (`types.ts`), qui ne garde que les champs attendus et refuse un identifiant d'icône qui n'est pas un entier, puisqu'il finit dans une adresse d'image.
 - « Mettre à jour » est la Server Action `refreshProfile` (`features/profile/actions.ts`) : `POST /api/summoners/:puuid/refresh`, délai de 40 s. Le `maxDuration = 60` de la page vaut pour les actions envoyées depuis elle, et doit contenir le contrôle d'accès, l'appel et le redessin de la page. Le formulaire porte le PUUID, revérifié côté serveur, ainsi que le Riot ID et la date affichés, qui ne servent qu'à comparer.
 - Après l'appel, `refresh()` de `next/cache` redessine la page ; rien n'est en cache côté Next, il n'y a donc rien à invalider. En cas d'échec, ou de réponse illisible, la page est redessinée aussi : le backend garde ce que Riot a déjà rendu.
